@@ -5,6 +5,18 @@ export 'package:spot_material/src/bottom_navigation_bar.dart'
     show BottomNavigationBarMatcher, BottomNavigationBarSelector;
 export 'package:spot_material/src/button_style_button.dart'
     show ButtonStyleButtonMatcher, ButtonStyleButtonSelector;
+export 'package:spot_material/src/chip.dart'
+    show
+        ActionChipMatcher,
+        ActionChipSelector,
+        ChipMatcher,
+        ChipSelector,
+        ChoiceChipMatcher,
+        ChoiceChipSelector,
+        FilterChipMatcher,
+        FilterChipSelector,
+        InputChipMatcher,
+        InputChipSelector;
 export 'package:spot_material/src/floating_action_button.dart'
     show FloatingActionButtonMatcher, FloatingActionButtonSelector;
 export 'package:spot_material/src/icon_button.dart'
