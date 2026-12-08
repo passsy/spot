@@ -371,7 +371,7 @@ void main() {
     });
 
     testWidgets(
-      'snapshotRenderObjects captures layout and runtime state without debugFillProperties',
+      'captureRenderBoundsAndSnapshots captures layout and runtime state without debugFillProperties',
       (tester) async {
         final scrollController = ScrollController(initialScrollOffset: 40);
         final opacity = AnimationController(
@@ -398,8 +398,9 @@ void main() {
                   child: ListView.builder(
                     controller: scrollController,
                     itemCount: 30,
-                    itemBuilder: (_, index) =>
-                        SizedBox(height: 50, child: Text('item $index')),
+                    itemBuilder: (_, index) {
+                      return SizedBox(height: 50, child: Text('item $index'));
+                    },
                   ),
                 ),
                 FadeTransition(
