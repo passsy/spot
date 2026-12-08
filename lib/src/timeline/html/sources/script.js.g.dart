@@ -7366,7 +7366,7 @@ if(h){if(n.z)h=s?"No user-code widgets match \u201c"+n.y+"\u201d.":"No user-code
 else h="No widget types match \u201c"+n.y+"\u201d."
 f.push(new A.k(m,"tree-empty",m,m,m,A.a([new A.f(h,m)],o),m))}else{h=s?d.a:B.u
 f.push(n.fb(i,h,n.z,r,d.b))}}f.push(n.bK(B.z,"Resize widget tree and widget details","horizontal"))
-f.push(n.f8(g,J.a3(n.ah(a).ax.i(0,"capturedInFull"),!0)))
+f.push(n.f8(g,!J.a3(n.ah(a).ax.i(0,"capturedInFull"),!1)))
 return new A.k(l,l,e,m,m,f,m)},
 e5(a,b){var s,r,q,p,o,n,m,l,k,j,i,h,g,f,e=this,d=null
 t.Q.a(b)

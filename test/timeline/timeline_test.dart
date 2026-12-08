@@ -319,6 +319,33 @@ void main() {
         contains('┤second├'),
       ]);
     });
+
+    testWidgets('every capture of a frame in full keeps its values', (
+      tester,
+    ) async {
+      final controller = await pumpTextField(tester);
+      timeline.captureNextFrameInFull();
+      timeline.addEvent(
+        details: 'captured',
+        eventType: 'type',
+        screenshot: timeline.takeScreenshotSync(),
+      );
+      timeline.addEvent(details: 'not captured', eventType: 'type');
+
+      controller.text = 'second';
+      await tester.pump();
+
+      final captured = timeline.events.first.structuredWidgetTree;
+      final root = captured['root'] as Map<String, dynamic>;
+      final editableText = _findStructuredNode(root, 'EditableText')!;
+      final properties = (editableText['widgetProperties'] as List)
+          .cast<Map<String, String>>();
+      final controllerProperty = properties.firstWhere(
+        (it) => it['name'] == 'controller',
+      );
+      expect(controllerProperty['value'], contains('┤first├'));
+      expect(captured['capturedInFull'], isTrue);
+    });
   });
 
   testWidgets('a new screenshot of an updated event is measured as well', (

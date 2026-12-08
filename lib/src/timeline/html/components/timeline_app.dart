@@ -2032,8 +2032,8 @@ class TimelineAppState extends State<TimelineApp> {
         _widgetProperties(
           selectedNode,
           capturedInFull:
-              _frameDataFor(event).structuredWidgetTree['capturedInFull'] ==
-              true,
+              _frameDataFor(event).structuredWidgetTree['capturedInFull'] !=
+              false,
         ),
       ],
     );

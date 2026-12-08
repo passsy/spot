@@ -495,11 +495,7 @@ final class _Timeline extends Timeline {
       _currentFrameNumber++;
     }
     final frameTrees = _frameTreesOf(treeSnapshot);
-    if (_captureNextFrameInFull || _captureRemainingFramesInFull) {
-      _captureNextFrameInFull = false;
-      frameTrees.inFull = true;
-    }
-    frameTrees.record(screenshot, full: _wantsFullRenderProperties);
+    _recordFrame(frameTrees, screenshot, full: _wantsFullRenderProperties);
     final stack = StackTrace.current;
     final event = _LazyEvent(
       id: id,
@@ -549,6 +545,20 @@ final class _Timeline extends Timeline {
   @override
   void captureRemainingFramesInFull() {
     _captureRemainingFramesInFull = true;
+  }
+
+  /// Records [frameTrees] while its frame is current, in full when the test
+  /// asked for it.
+  void _recordFrame(
+    _FrameTrees frameTrees,
+    Screenshot? screenshot, {
+    required bool full,
+  }) {
+    if (_captureNextFrameInFull || _captureRemainingFramesInFull) {
+      _captureNextFrameInFull = false;
+      frameTrees.captureInFull();
+    }
+    frameTrees.record(screenshot, full: full);
   }
 
   /// The trees of the frame [treeSnapshot] was taken in, shared by all of its
@@ -696,7 +706,7 @@ final class _Timeline extends Timeline {
     // Usually done the moment the test failed, see [_recordFailureFrame]. This
     // covers the failures that never reached the error handler, as long as
     // their frame is still the current one.
-    frameTrees.recordRenderObjects(screenshot, full: true);
+    _recordFrame(frameTrees, screenshot, full: true);
 
     _currentFrameNumber++;
     _addRawEvent(
@@ -778,9 +788,7 @@ final class _Timeline extends Timeline {
     if (mode == TimelineMode.off || tree == null) {
       return;
     }
-    _frameTreesOf(
-      tree,
-    ).recordRenderObjects(_screenshotWhenTestFailed, full: true);
+    _recordFrame(_frameTreesOf(tree), _screenshotWhenTestFailed, full: true);
   }
 
   /// A teardown-time fallback capture for errors that bypass Flutter's error
@@ -1159,23 +1167,37 @@ class _FrameTrees {
 
   /// Whether this frame is described in full while it is current, see
   /// [Timeline.captureNextFrameInFull].
-  bool inFull = false;
+  bool get inFull => _inFull;
+  bool _inFull = false;
+
+  /// Describes this frame in full from now on.
+  void captureInFull() {
+    if (_inFull) {
+      return;
+    }
+    _inFull = true;
+    // Trees built before say they were not captured in full.
+    _widgetTree = null;
+    _structuredTrees.clear();
+  }
 
   /// Records what a report shows of this frame and is gone after it: the
   /// render objects and, when [inFull], what the widgets describe.
   ///
-  /// Call it only while [snapshot] is the current frame. [full] records full
-  /// render-object diagnostics even when not [inFull].
+  /// Does nothing once [snapshot] is no longer the current frame. [full]
+  /// records full render-object diagnostics even when not [inFull].
   void record(Screenshot? screenshot, {required bool full}) {
     recordRenderObjects(screenshot, full: full || inFull);
-    if (inFull) {
-      // Built while the frame is current, so mutable objects the widgets hold
-      // show their values of this frame. A tree built before this frame was
-      // captured in full says otherwise.
-      _structuredTrees.clear();
-      widgetTree;
-      structuredTree(screenshot);
+    if (!inFull) {
+      return;
     }
+    // Built while the frame is current, so mutable objects the widgets hold
+    // show their values of this frame. Built later, they would not.
+    if (!snapshot.isFromThisFrame) {
+      return;
+    }
+    widgetTree;
+    structuredTree(screenshot);
   }
 
   /// The tree as text, one widget per line.
