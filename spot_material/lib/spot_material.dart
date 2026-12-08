@@ -5,6 +5,10 @@ export 'package:spot_material/src/bottom_navigation_bar.dart'
     show BottomNavigationBarMatcher, BottomNavigationBarSelector;
 export 'package:spot_material/src/button_style_button.dart'
     show ButtonStyleButtonMatcher, ButtonStyleButtonSelector;
+export 'package:spot_material/src/checkbox.dart'
+    show CheckboxMatcher, CheckboxSelector;
+export 'package:spot_material/src/checkbox_list_tile.dart'
+    show CheckboxListTileMatcher, CheckboxListTileSelector;
 export 'package:spot_material/src/chip.dart'
     show
         ActionChipMatcher,
@@ -39,15 +43,26 @@ export 'package:spot_material/src/popup_menu_button.dart'
     show PopupMenuButtonMatcher, PopupMenuButtonSelector;
 export 'package:spot_material/src/progress_indicator.dart'
     show ProgressIndicatorMatcher, ProgressIndicatorSelector;
+export 'package:spot_material/src/radio.dart' show RadioMatcher, RadioSelector;
+export 'package:spot_material/src/radio_list_tile.dart'
+    show RadioListTileMatcher, RadioListTileSelector;
+export 'package:spot_material/src/range_slider.dart'
+    show RangeSliderMatcher, RangeSliderSelector;
+export 'package:spot_material/src/segmented_button.dart'
+    show SegmentedButtonMatcher, SegmentedButtonSelector;
 export 'package:spot_material/src/selectable_text.dart'
     show SelectableTextMatcher, SelectableTextSelector;
 export 'package:spot_material/src/slider.dart'
     show SliderMatcher, SliderSelector;
 export 'package:spot_material/src/switch.dart'
     show SwitchMatcher, SwitchSelector;
+export 'package:spot_material/src/switch_list_tile.dart'
+    show SwitchListTileMatcher, SwitchListTileSelector;
 export 'package:spot_material/src/tab_bar.dart'
     show TabBarMatcher, TabBarSelector;
 export 'package:spot_material/src/text_field.dart'
     show TextFieldMatcher, TextFieldSelector;
+export 'package:spot_material/src/toggle_buttons.dart'
+    show ToggleButtonsMatcher, ToggleButtonsSelector;
 export 'package:spot_material/src/tooltip.dart'
     show TooltipMatcher, TooltipSelector;
