@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- New: `WidgetSelector.withWidgetProp(prop:, match:)` and `withElementProp(prop:, match:)` filter by a prop with a checks condition, the selector counterparts of `hasWidgetProp()` and `hasElementProp()`. #PR
+- New: `WidgetSelector.withWidgetProp(prop:, match:)` and `withElementProp(prop:, match:)` filter by a prop with a checks condition, the selector counterparts of `hasWidgetProp()` and `hasElementProp()`. #186
   ```dart
   final maxLines = widgetProp('maxLines', (Text widget) => widget.maxLines);
   spot<Text>().withWidgetProp(prop: maxLines, match: (it) => it.isGreaterThan(2));
