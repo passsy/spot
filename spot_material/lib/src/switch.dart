@@ -54,12 +54,12 @@ extension SwitchMatcher on WidgetMatcher<Switch> {
   /// Asserts that the switch reacts to taps, because [Switch.onChanged] is
   /// set.
   WidgetMatcher<Switch> isEnabled() {
-    return hasWidgetProp(prop: _enabled, match: equalsOrNull(true));
+    return hasWidgetProp(prop: _enabled, match: (it) => it.isTrue());
   }
 
   /// Asserts that the switch ignores taps, because [Switch.onChanged] is
   /// `null`.
   WidgetMatcher<Switch> isDisabled() {
-    return hasWidgetProp(prop: _enabled, match: equalsOrNull(false));
+    return hasWidgetProp(prop: _enabled, match: (it) => it.isFalse());
   }
 }

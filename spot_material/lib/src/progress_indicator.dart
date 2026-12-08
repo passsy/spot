@@ -83,7 +83,7 @@ extension ProgressIndicatorMatcher<W extends ProgressIndicator>
 
   /// Asserts that the indicator shows a known progress, its value is set.
   WidgetMatcher<W> isDeterminate() {
-    return hasWidgetProp(prop: _determinate<W>(), match: equalsOrNull(true));
+    return hasWidgetProp(prop: _determinate<W>(), match: (it) => it.isTrue());
   }
 
   /// Asserts that the indicator spins without a known progress, its value is
@@ -93,7 +93,7 @@ extension ProgressIndicatorMatcher<W extends ProgressIndicator>
   /// spot<CircularProgressIndicator>().existsOnce().isIndeterminate();
   /// ```
   WidgetMatcher<W> isIndeterminate() {
-    return hasWidgetProp(prop: _determinate<W>(), match: equalsOrNull(false));
+    return hasWidgetProp(prop: _determinate<W>(), match: (it) => it.isFalse());
   }
 
   /// Asserts the label screen readers announce, `null` when it has none.

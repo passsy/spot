@@ -97,12 +97,12 @@ extension SliderMatcher on WidgetMatcher<Slider> {
   /// Asserts that the slider can be dragged, because [Slider.onChanged] is
   /// set.
   WidgetMatcher<Slider> isEnabled() {
-    return hasWidgetProp(prop: _enabled, match: equalsOrNull(true));
+    return hasWidgetProp(prop: _enabled, match: (it) => it.isTrue());
   }
 
   /// Asserts that the slider can't be dragged, because [Slider.onChanged] is
   /// `null`.
   WidgetMatcher<Slider> isDisabled() {
-    return hasWidgetProp(prop: _enabled, match: equalsOrNull(false));
+    return hasWidgetProp(prop: _enabled, match: (it) => it.isFalse());
   }
 }

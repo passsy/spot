@@ -65,7 +65,7 @@ void main() {
     spot<TextField>().withErrorText(null).existsExactlyNTimes(2);
     spot<TextField>().withEnabled(false).existsOnce().hasLabelText('Disabled');
     spot<TextField>().withEnabled(true).existsExactlyNTimes(2);
-    spot<TextField>().withObscureText(true).existsOnce().hasMaxLength(20);
+    spot<TextField>().withObscured(true).existsOnce().hasMaxLength(20);
     spot<TextField>().withReadOnly(true).existsOnce();
     spot<TextField>().withMaxLength(20).existsOnce();
     spot<TextField>()

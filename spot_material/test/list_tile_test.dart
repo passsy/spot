@@ -39,7 +39,7 @@ void main() {
     spot<ListTile>().withEnabled(true).existsExactlyNTimes(2);
     spot<ListTile>().withDense(true).spotText('Inbox').existsOnce();
     spot<ListTile>().withDense(null).existsExactlyNTimes(2);
-    spot<ListTile>().withIsThreeLine(true).spotText('Archive').existsOnce();
+    spot<ListTile>().withThreeLine(true).spotText('Archive').existsOnce();
     spot<ListTile>().withTappable(true).existsExactlyNTimes(2);
     spot<ListTile>().withTappable(false).spotText('Trash').existsOnce();
   });
@@ -52,13 +52,13 @@ void main() {
         .isEnabled()
         .isSelected()
         .hasDense(true)
-        .hasIsThreeLine(null)
+        .hasThreeLine(null)
         .isTappable();
     spot<ListTile>(children: [spotText('Old mail')])
         .existsOnce()
         .isNotSelected()
         .hasDense(null)
-        .hasIsThreeLine(true)
+        .hasThreeLine(true)
         .isTappable();
     spot<ListTile>(
       children: [spotText('Trash')],
@@ -77,7 +77,7 @@ void main() {
           (e) => e.message,
           'message',
           "Failed to match widget: ListTile with prop 'selected' that: "
-              'equals <true>, actual: <false>',
+              'is true, actual: <false>',
         ),
       ),
     );

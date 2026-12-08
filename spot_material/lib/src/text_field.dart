@@ -194,11 +194,11 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   /// with `false` the ones that show it.
   ///
   /// ```dart
-  /// spot<TextField>().withObscureText(true).existsOnce();
+  /// spot<TextField>().withObscured(true).existsOnce();
   /// ```
   @useResult
-  WidgetSelector<TextField> withObscureText(bool obscureText) {
-    return whereProp(_obscureText, equalsOrNull(obscureText));
+  WidgetSelector<TextField> withObscured(bool obscured) {
+    return whereProp(_obscureText, equalsOrNull(obscured));
   }
 
   /// Finds the [TextField]s whose text can't be changed, or with `false`
