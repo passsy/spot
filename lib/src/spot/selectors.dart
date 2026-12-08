@@ -908,7 +908,7 @@ extension QuantityMatchers<W extends Widget> on WidgetSelector<W> {
   ///
   /// #### Example usage:
   /// ```dart
-  /// if (spotText('Open navigation menu').isPresent()) {
+  /// if (spot<Tooltip>().withMessage('Open navigation menu').isPresent()) {
   ///   // ...
   /// }
   /// ```
@@ -932,7 +932,7 @@ extension QuantityMatchers<W extends Widget> on WidgetSelector<W> {
   ///
   /// #### Example usage:
   /// ```dart
-  /// if (spotText('Close menu').isAbsent()) {
+  /// if (spot<Tooltip>().withMessage('Close menu').isAbsent()) {
   ///   // ...
   /// }
   /// ```

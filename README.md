@@ -548,13 +548,14 @@ To check the presence or absence of a widget without failing the test, use `isPr
 They return a `bool` instead of throwing, allowing test logic to branch on the presence or absence of a widget.
 Quantity constraints are ignored because these methods only check whether at least one widget matches the selector.
 Use `countWidgets()` to read the exact number of matching widgets.
+The `Tooltip` matchers come from [spot_material](#material-matchers).
 
 ```dart
-if (spotText('Open navigation menu').isPresent()) {
+if (spot<Tooltip>().withMessage('Open navigation menu').isPresent()) {
   // ...
 }
 
-if (spotText('Close menu').isAbsent()) {
+if (spot<Tooltip>().withMessage('Close menu').isAbsent()) {
   // ...
 }
 
