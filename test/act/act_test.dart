@@ -1,11 +1,15 @@
 import 'package:flutter/foundation.dart';
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
 import '../util/assert_error.dart';
+import '../util/test_app.dart';
 import '../util/wasm_skips.dart';
+
+const _blue = Color(0xFF2196F3);
+const _red = Color(0xFFF44336);
+const _green = Color(0xFF4CAF50);
 
 void main() {
   // Runs the tests as executed with `flutter test`
@@ -22,14 +26,12 @@ void actTests() {
       void onPressed() => i++;
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Center(
-            child: ElevatedButton(onPressed: onPressed, child: null),
-          ),
+        TestApp(
+          home: Center(child: _Button(onPressed: onPressed, child: null)),
         ),
       );
 
-      final button = spot<ElevatedButton>()..existsOnce();
+      final button = spot<_Button>()..existsOnce();
 
       expect(i, 0);
       await act.tap(button);
@@ -41,30 +43,30 @@ void actTests() {
     testWidgets('tap pumps a new frame', (tester) async {
       await tester.pumpWidget(const ColorToggleApp());
 
-      final app = spot<MaterialApp>();
+      final app = spot<WidgetsApp>();
       app.existsOnce().hasWidgetProp(
         prop: widgetProp('color', (w) => w.color),
-        match: (it) => it.equals(Colors.blue),
+        match: (it) => it.equals(_blue),
       );
-      final button = spot<ElevatedButton>();
+      final button = spot<_Button>();
 
       await act.tap(button);
       // without the automatic pump() inside tap(), the color would not have change
       app.existsOnce().hasWidgetProp(
         prop: widgetProp('color', (w) => w.color),
-        match: (it) => it.equals(Colors.red),
+        match: (it) => it.equals(_red),
       );
     });
 
     testWidgets('tap must be awaited', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
-            child: ElevatedButton(onPressed: () {}, child: const Text('Home')),
+            child: _Button(onPressed: () {}, child: const Text('Home')),
           ),
         ),
       );
-      final future = act.tap(spot<ElevatedButton>());
+      final future = act.tap(spot<_Button>());
 
       try {
         TestAsyncUtils.guardSync();
@@ -91,14 +93,12 @@ void actTests() {
     });
 
     testWidgets('tap throws if widget not in widget tree', (tester) async {
-      await tester.pumpWidget(const MaterialApp());
-      final button = spot<ElevatedButton>()..doesNotExist();
+      await tester.pumpWidget(const TestApp(home: SizedBox()));
+      final button = spot<_Button>()..doesNotExist();
 
       await expectLater(
         () => act.tap(button),
-        throwsSpotErrorContaining([
-          "Could not find ElevatedButton in widget tree",
-        ]),
+        throwsSpotErrorContaining(["Could not find _Button in widget tree"]),
       );
     });
 
@@ -106,44 +106,44 @@ void actTests() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Row(
             children: [
-              ElevatedButton(onPressed: () {}, child: null),
-              ElevatedButton(onPressed: () {}, child: null),
+              _Button(onPressed: () {}, child: null),
+              _Button(onPressed: () {}, child: null),
             ],
           ),
         ),
       );
-      final button = spot<ElevatedButton>()..existsExactlyNTimes(2);
+      final button = spot<_Button>()..existsExactlyNTimes(2);
       await expectLater(
         () => act.tap(button),
         throwsSpotErrorContaining([
-          "Found 2 elements matching ElevatedButton in widget tree",
+          "Found 2 elements matching _Button in widget tree",
         ]),
       );
     });
 
     testWidgets('tap throws if widget not in viewport', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Stack(
             children: [
               Positioned(
                 top: -1000,
-                child: ElevatedButton(onPressed: () {}, child: null),
+                child: _Button(onPressed: () {}, child: null),
               ),
             ],
           ),
         ),
       );
 
-      final button = spot<ElevatedButton>()..existsOnce();
+      final button = spot<_Button>()..existsOnce();
 
       await expectLater(
         () => act.tap(button),
         throwsSpotErrorContaining([
-          "Widget 'ElevatedButton' is located outside the viewport",
+          "Widget '_Button' is located outside the viewport",
           "-1000",
         ]),
       );
@@ -154,26 +154,26 @@ void actTests() {
       skip: noWidgetLocationsOnWasm,
       (tester) async {
         await tester.pumpWidget(
-          MaterialApp(
+          TestApp(
             home: Padding(
               padding: const EdgeInsets.all(8.0),
               child: Stack(
                 children: [
-                  Center(child: ElevatedButton(onPressed: () {}, child: null)),
-                  const Positioned.fill(child: ColoredBox(color: Colors.green)),
+                  Center(child: _Button(onPressed: () {}, child: null)),
+                  const Positioned.fill(child: ColoredBox(color: _green)),
                 ],
               ),
             ),
           ),
         );
 
-        final button = spot<ElevatedButton>()..existsOnce();
+        final button = spot<_Button>()..existsOnce();
         await expectLater(
           () => act.tap(button),
           throwsSpotErrorContaining([
-            "Widget 'ElevatedButton' can not be interacted with directly, because another widget (ColoredBox) inside Padding is completely covering it and consumes all pointer events.",
+            "Widget '_Button' can not be interacted with directly, because another widget (ColoredBox) inside Padding is completely covering it and consumes all pointer events.",
             "ColoredBox", // cover
-            "ElevatedButton", // target
+            "_Button", // target
             if (kIsWeb) "Stack (org-dartlang-app" else "Stack (file:/",
             if (kIsWeb) "Padding (org-dartlang-app" else "Padding (file:/",
           ]),
@@ -185,20 +185,18 @@ void actTests() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
-            child: AbsorbPointer(
-              child: ElevatedButton(onPressed: () {}, child: null),
-            ),
+            child: AbsorbPointer(child: _Button(onPressed: () {}, child: null)),
           ),
         ),
       );
 
-      final button = spot<ElevatedButton>()..existsOnce();
+      final button = spot<_Button>()..existsOnce();
       await expectLater(
         () => act.tap(button),
         throwsSpotErrorContaining([
-          "Widget 'ElevatedButton' is wrapped in AbsorbPointer and doesn't receive pointer events.",
+          "Widget '_Button' is wrapped in AbsorbPointer and doesn't receive pointer events.",
           "AbsorbPointer is created at",
           if (!kIsWeb) "act_test.dart:",
           "The closest widget reacting to the touch event is:",
@@ -214,14 +212,14 @@ void actTests() {
       // AbsorbPointer sits one level further down. Detection has to walk up
       // from the target, walking down from the hit target finds nothing.
       await tester.pumpWidget(
-        const MaterialApp(home: Center(child: _AbsorbingButtonWrapper())),
+        const TestApp(home: Center(child: _AbsorbingButtonWrapper())),
       );
 
-      final button = spot<ElevatedButton>()..existsOnce();
+      final button = spot<_Button>()..existsOnce();
       await expectLater(
         () => act.tap(button),
         throwsSpotErrorContaining([
-          "Widget 'ElevatedButton' is wrapped in AbsorbPointer and doesn't receive pointer events.",
+          "Widget '_Button' is wrapped in AbsorbPointer and doesn't receive pointer events.",
           "AbsorbPointer is created at",
           if (!kIsWeb) "act_test.dart:",
           "The closest widget reacting to the touch event is:",
@@ -235,20 +233,20 @@ void actTests() {
       skip: noWidgetLocationsOnWasm,
       (tester) async {
         await tester.pumpWidget(
-          MaterialApp(
+          TestApp(
             home: Center(
               child: IgnorePointer(
-                child: ElevatedButton(onPressed: () {}, child: null),
+                child: _Button(onPressed: () {}, child: null),
               ),
             ),
           ),
         );
 
-        final button = spot<ElevatedButton>()..existsOnce();
+        final button = spot<_Button>()..existsOnce();
         await expectLater(
           () => act.tap(button),
           throwsSpotErrorContaining([
-            "Widget 'ElevatedButton' is wrapped in IgnorePointer and doesn't receive pointer events",
+            "Widget '_Button' is wrapped in IgnorePointer and doesn't receive pointer events",
             "The IgnorePointer is located at",
             "act_test.dart:",
           ]),
@@ -261,21 +259,21 @@ void actTests() {
         'tap throws when widget is hidden with Visibility (not found)',
         (tester) async {
           await tester.pumpWidget(
-            MaterialApp(
+            TestApp(
               home: Center(
                 child: Visibility(
                   visible: false,
-                  child: ElevatedButton(onPressed: () {}, child: null),
+                  child: _Button(onPressed: () {}, child: null),
                 ),
               ),
             ),
           );
 
-          final button = spot<ElevatedButton>()..doesNotExist();
+          final button = spot<_Button>()..doesNotExist();
           await expectLater(
             () => act.tap(button),
             throwsSpotErrorContaining([
-              "Could not find ElevatedButton in widget tree",
+              "Could not find _Button in widget tree",
             ]),
           );
         },
@@ -286,7 +284,7 @@ void actTests() {
         skip: noWidgetLocationsOnWasm,
         (tester) async {
           await tester.pumpWidget(
-            MaterialApp(
+            TestApp(
               home: Center(
                 child: Visibility(
                   visible: false,
@@ -296,7 +294,7 @@ void actTests() {
                   maintainAnimation: true,
                   maintainSemantics: true,
                   maintainState: true,
-                  child: ElevatedButton(
+                  child: _Button(
                     onPressed: () {},
                     child: const Text('Click me'),
                   ),
@@ -305,11 +303,11 @@ void actTests() {
             ),
           );
 
-          final button = spot<ElevatedButton>()..existsOnce();
+          final button = spot<_Button>()..existsOnce();
           await expectLater(
             () => act.tap(button),
             throwsSpotErrorContaining([
-              "Widget 'ElevatedButton' is wrapped in IgnorePointer and doesn't receive pointer events",
+              "Widget '_Button' is wrapped in IgnorePointer and doesn't receive pointer events",
               "The IgnorePointer is located at",
               // On Flutter master, Visibility is implemented via IndexedStack,
               // so the IgnorePointer's debugWidgetLocation points to
@@ -325,11 +323,11 @@ void actTests() {
       ) async {
         int tapped = 0;
         await tester.pumpWidget(
-          MaterialApp(
+          TestApp(
             home: Center(
               child: Visibility.maintain(
                 visible: false,
-                child: ElevatedButton(
+                child: _Button(
                   onPressed: () {
                     tapped++;
                   },
@@ -340,7 +338,7 @@ void actTests() {
           ),
         );
 
-        final button = spot<ElevatedButton>()..existsOnce();
+        final button = spot<_Button>()..existsOnce();
         await act.tap(button);
         expect(tapped, 1);
       });
@@ -351,12 +349,12 @@ void actTests() {
       skip: noWidgetLocationsOnWasm,
       (tester) async {
         await tester.pumpWidget(
-          MaterialApp(
+          TestApp(
             home: Center(
               child: SizedBox.shrink(
                 child: Padding(
                   padding: const EdgeInsets.all(8.0),
-                  child: ElevatedButton(
+                  child: _Button(
                     onPressed: () {},
                     child: const Text('Click me'),
                   ),
@@ -366,12 +364,12 @@ void actTests() {
           ),
         );
 
-        final button = spot<ElevatedButton>()..existsOnce();
+        final button = spot<_Button>()..existsOnce();
         await expectLater(
           () => act.tap(button),
           throwsSpotErrorContaining([
-            "ElevatedButton can't be interacted with because it has size Size(0.0, 0.0).",
-            "SizedBox.shrink forces ElevatedButton to have the size Size(0.0, 0.0)",
+            "_Button can't be interacted with because it has size Size(0.0, 0.0).",
+            "SizedBox.shrink forces _Button to have the size Size(0.0, 0.0)",
             "act_test.dart:",
           ]),
         );
@@ -408,22 +406,19 @@ void actTests() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Stack(
             children: [
               Center(
-                child: ElevatedButton(
-                  onPressed: () {},
-                  child: const Text('Save'),
-                ),
+                child: _Button(onPressed: () {}, child: const Text('Save')),
               ),
-              const Positioned.fill(child: ColoredBox(color: Colors.green)),
+              const Positioned.fill(child: ColoredBox(color: _green)),
             ],
           ),
         ),
       );
 
-      final button = spot<ElevatedButton>()..existsOnce();
+      final button = spot<_Button>()..existsOnce();
 
       await expectLater(
         () => act.tap(button),
@@ -456,19 +451,19 @@ void actTests() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Stack(
             children: [
               Positioned(
                 top: -1000,
-                child: ElevatedButton(onPressed: () {}, child: null),
+                child: _Button(onPressed: () {}, child: null),
               ),
             ],
           ),
         ),
       );
 
-      final button = spot<ElevatedButton>()..existsOnce();
+      final button = spot<_Button>()..existsOnce();
       await expectLater(
         () => act.tap(button),
         throwsA(
@@ -491,24 +486,24 @@ void actTests() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
-            child: ElevatedButton(onPressed: () {}, child: const Text('Save')),
+            child: _Button(onPressed: () {}, child: const Text('Save')),
           ),
         ),
       );
 
-      final inspection = act.inspectTap(spot<ElevatedButton>());
+      final inspection = act.inspectTap(spot<_Button>());
 
       expect(inspection.canTap, isTrue);
-      expect(inspection.selectorDescription, 'ElevatedButton');
+      expect(inspection.selectorDescription, '_Button');
       expect(inspection.tapFailure, isNull);
       expect(inspection.message, isNull);
 
       final target = inspection.target!;
-      expect(target.widget, isA<ElevatedButton>());
+      expect(target.widget, isA<_Button>());
       expect(target.element.widget, same(target.widget));
-      expect(target.widgetName, 'ElevatedButton');
+      expect(target.widgetName, '_Button');
       expect(target.renderObject, isA<RenderBox>());
       expect(target.globalRect, isNotNull);
       if (!kIsWeb) {
@@ -540,7 +535,7 @@ void actTests() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
             child: SizedBox(
               width: 100,
@@ -557,7 +552,7 @@ void actTests() {
                     top: 0,
                     bottom: 0,
                     width: 50,
-                    child: ColoredBox(color: Colors.green),
+                    child: ColoredBox(color: _green),
                   ),
                 ],
               ),
@@ -610,21 +605,18 @@ void actTests() {
     testWidgets('reports a not-found reason when nothing matches', (
       tester,
     ) async {
-      await tester.pumpWidget(const MaterialApp(home: Text('Save')));
+      await tester.pumpWidget(const TestApp(home: Text('Save')));
 
-      final inspection = act.inspectTap(spot<ElevatedButton>());
+      final inspection = act.inspectTap(spot<_Button>());
       final reason = inspection.tapFailure!.tapNotFoundReason;
 
       expect(inspection.canTap, isFalse);
-      expect(inspection.selectorDescription, 'ElevatedButton');
+      expect(inspection.selectorDescription, '_Button');
       expect(
         inspection.tapFailure!.toString(),
-        'TapNotFoundReason: Could not find ElevatedButton in widget tree',
+        'TapNotFoundReason: Could not find _Button in widget tree',
       );
-      expect(
-        inspection.message,
-        'Could not find ElevatedButton in widget tree',
-      );
+      expect(inspection.message, 'Could not find _Button in widget tree');
       // Nothing was found, so there is nothing to describe or search.
       expect(inspection.target, isNull);
       expect(inspection.samples, isNull);
@@ -637,7 +629,7 @@ void actTests() {
       'reports a multiple-widgets reason when the selector is ambiguous',
       (tester) async {
         await tester.pumpWidget(
-          const MaterialApp(
+          const TestApp(
             home: Column(children: [Text('first'), Text('second')]),
           ),
         );
@@ -763,31 +755,28 @@ void actTests() {
 
     testWidgets('reports an absorbed reason', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
             child: AbsorbPointer(
-              child: ElevatedButton(
-                onPressed: () {},
-                child: const Text('Save'),
-              ),
+              child: _Button(onPressed: () {}, child: const Text('Save')),
             ),
           ),
         ),
       );
 
-      final inspection = act.inspectTap(spot<ElevatedButton>());
+      final inspection = act.inspectTap(spot<_Button>());
       final reason = inspection.tapFailure!.tapAbsorbedReason;
 
       expect(inspection.canTap, isFalse);
       expect(
         inspection.message,
         contains(
-          "Widget 'ElevatedButton' is wrapped in AbsorbPointer and doesn't "
+          "Widget '_Button' is wrapped in AbsorbPointer and doesn't "
           'receive pointer events.',
         ),
       );
       expect(inspection.tapPosition, isNull);
-      expect(inspection.target?.widget, isA<ElevatedButton>());
+      expect(inspection.target?.widget, isA<_Button>());
       // Sampling ran and found no hittable point, that is why the inspection
       // looked for a cause in the first place.
       expect(inspection.samples?.hittable, isEmpty);
@@ -799,7 +788,7 @@ void actTests() {
       }
       // The AbsorbPointer swallows the event, something behind it answers.
       expect(reason.hitTest.receiver, isNotNull);
-      expect(reason.hitTest.receiver!.widget, isNot(isA<ElevatedButton>()));
+      expect(reason.hitTest.receiver!.widget, isNot(isA<_Button>()));
       expect(reason.hitTest.path, isNotEmpty);
       expect(reason.hitTest.receiver, same(reason.hitTest.path.first));
       expect(reason.hitTest.position, inspection.target?.globalRect?.center);
@@ -809,7 +798,7 @@ void actTests() {
       'reports the AbsorbPointer above the target, not below the hit',
       (tester) async {
         await tester.pumpWidget(
-          const MaterialApp(home: Center(child: _AbsorbingButtonWrapper())),
+          const TestApp(home: Center(child: _AbsorbingButtonWrapper())),
         );
 
         final absorbElement = find
@@ -819,11 +808,11 @@ void actTests() {
             )
             .evaluate()
             .single;
-        final inspection = act.inspectTap(spot<ElevatedButton>());
+        final inspection = act.inspectTap(spot<_Button>());
         final reason = inspection.tapFailure!.tapAbsorbedReason;
 
         expect(inspection.canTap, isFalse);
-        expect(inspection.target?.widget, isA<ElevatedButton>());
+        expect(inspection.target?.widget, isA<_Button>());
         // Pins the reported widget to the AbsorbPointer itself. The message
         // renders the source location of this element, so reporting the
         // _AbsorbingButtonWrapper that created it would point at the wrong line.
@@ -840,31 +829,28 @@ void actTests() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
             child: IgnorePointer(
-              child: ElevatedButton(
-                onPressed: () {},
-                child: const Text('Save'),
-              ),
+              child: _Button(onPressed: () {}, child: const Text('Save')),
             ),
           ),
         ),
       );
 
-      final inspection = act.inspectTap(spot<ElevatedButton>());
+      final inspection = act.inspectTap(spot<_Button>());
       final reason = inspection.tapFailure!.tapIgnoredReason;
 
       expect(inspection.canTap, isFalse);
       expect(
         inspection.message,
         contains(
-          "Widget 'ElevatedButton' is wrapped in IgnorePointer and doesn't "
+          "Widget '_Button' is wrapped in IgnorePointer and doesn't "
           'receive pointer events.',
         ),
       );
       expect(inspection.tapPosition, isNull);
-      expect(inspection.target?.widget, isA<ElevatedButton>());
+      expect(inspection.target?.widget, isA<_Button>());
       expect(inspection.samples?.hittable, isEmpty);
 
       expect(reason.ignorePointer.widget, isA<IgnorePointer>());
@@ -876,7 +862,7 @@ void actTests() {
       // ancestor is the widget that wraps it.
       expect(reason.introducedBy?.widget, isA<Center>());
       expect(reason.hitTest.receiver, isNotNull);
-      expect(reason.hitTest.receiver!.widget, isNot(isA<ElevatedButton>()));
+      expect(reason.hitTest.receiver!.widget, isNot(isA<_Button>()));
       expect(reason.hitTest.path, isNotEmpty);
       expect(reason.hitTest.receiver, same(reason.hitTest.path.first));
       expect(reason.hitTest.position, inspection.target?.globalRect?.center);
@@ -887,7 +873,7 @@ void actTests() {
       skip: noWidgetLocationsOnWasm,
       (tester) async {
         await tester.pumpWidget(
-          const MaterialApp(home: Center(child: _IgnoredButtonWrapper())),
+          const TestApp(home: Center(child: _IgnoredButtonWrapper())),
         );
 
         final inspection = act.inspectTap(spot<_IgnoredButtonWrapper>());
@@ -908,36 +894,30 @@ void actTests() {
 
     testWidgets('reports a zero-size reason', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
             child: SizedBox.shrink(
               child: Padding(
                 padding: const EdgeInsets.all(4),
-                child: ElevatedButton(
-                  onPressed: () {},
-                  child: const Text('Save'),
-                ),
+                child: _Button(onPressed: () {}, child: const Text('Save')),
               ),
             ),
           ),
         ),
       );
 
-      final inspection = act.inspectTap(spot<ElevatedButton>());
+      final inspection = act.inspectTap(spot<_Button>());
       final reason = inspection.tapFailure!.tapZeroSizeReason;
 
       expect(inspection.canTap, isFalse);
       expect(
         inspection.message,
         contains(
-          "ElevatedButton can't be interacted with because it has size "
+          "_Button can't be interacted with because it has size "
           'Size(0.0, 0.0)',
         ),
       );
-      expect(
-        inspection.message,
-        contains('SizedBox.shrink forces ElevatedButton'),
-      );
+      expect(inspection.message, contains('SizedBox.shrink forces _Button'));
       expect(inspection.tapPosition, isNull);
       expect(inspection.target?.globalRect?.size, Size.zero);
 
@@ -952,7 +932,7 @@ void actTests() {
       // Walks from the target up to, but excluding, the shrinker. Despite the
       // name the chain starts at the target itself.
       expect(reason.shrinkChain.map((it) => it.widgetName), [
-        'ElevatedButton',
+        '_Button',
         'Padding',
       ]);
       expect(
@@ -965,22 +945,19 @@ void actTests() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Stack(
             children: [
               Center(
-                child: ElevatedButton(
-                  onPressed: () {},
-                  child: const Text('Save'),
-                ),
+                child: _Button(onPressed: () {}, child: const Text('Save')),
               ),
-              const Positioned.fill(child: ColoredBox(color: Colors.green)),
+              const Positioned.fill(child: ColoredBox(color: _green)),
             ],
           ),
         ),
       );
 
-      final inspection = act.inspectTap(spot<ElevatedButton>());
+      final inspection = act.inspectTap(spot<_Button>());
       final reason = inspection.tapFailure!.tapCoveredReason;
 
       expect(inspection.canTap, isFalse);
@@ -994,7 +971,7 @@ void actTests() {
         'TapCoveredReason: ${inspection.message!.split('\n').first}',
       );
       expect(inspection.tapPosition, isNull);
-      expect(inspection.target?.widget, isA<ElevatedButton>());
+      expect(inspection.target?.widget, isA<_Button>());
       expect(inspection.samples?.hittable, isEmpty);
 
       // Everything from the covering widget up to the common ancestor.
@@ -1010,9 +987,13 @@ void actTests() {
       expect(reason.primaryCover, same(reason.relevantCoveringWidgets.first));
       // The Stack renders both branches, it is where they start to diverge.
       expect(reason.commonAncestor.widget, isA<Stack>());
-      expect(reason.userRelevantAncestor?.widget, isA<MaterialApp>());
+      // TestApp's background, the closest ancestor built in user code.
+      expect(
+        reason.userRelevantAncestor?.widget,
+        isA<ColoredBox>().having((it) => it.child, 'child', isA<Stack>()),
+      );
       expect(reason.targetChain.map((it) => it.widgetName), [
-        'ElevatedButton',
+        '_Button',
         'Center',
       ]);
       expect(reason.hitTest.path, isNotEmpty);
@@ -1075,7 +1056,7 @@ void actTests() {
       // Removing the inner one changes nothing, pointing a test author at it
       // would send them to the wrong line.
       await tester.pumpWidget(
-        const MaterialApp(
+        const TestApp(
           home: Center(
             child: IgnorePointer(
               key: ValueKey('outer'),
@@ -1098,7 +1079,7 @@ void actTests() {
           .single;
       expect(outer, isNot(same(inner)));
 
-      final inspection = act.inspectTap(spot<ElevatedButton>());
+      final inspection = act.inspectTap(spot<_Button>());
       final reason = inspection.tapFailure!.tapIgnoredReason;
 
       expect(reason.ignorePointer.element, same(outer));
@@ -1108,7 +1089,7 @@ void actTests() {
       tester,
     ) async {
       await tester.pumpWidget(
-        const MaterialApp(
+        const TestApp(
           home: Center(
             child: AbsorbPointer(
               key: ValueKey('outer'),
@@ -1123,7 +1104,7 @@ void actTests() {
 
       final outer = find.byKey(const ValueKey('outer')).evaluate().single;
 
-      final inspection = act.inspectTap(spot<ElevatedButton>());
+      final inspection = act.inspectTap(spot<_Button>());
       final reason = inspection.tapFailure!.tapAbsorbedReason;
 
       expect(reason.absorbPointer.element, same(outer));
@@ -1133,13 +1114,10 @@ void actTests() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
             child: Offstage(
-              child: ElevatedButton(
-                onPressed: () {},
-                child: const Text('Save'),
-              ),
+              child: _Button(onPressed: () {}, child: const Text('Save')),
             ),
           ),
         ),
@@ -1149,12 +1127,12 @@ void actTests() {
       // it. spotOffstage() is what the docs point at, and it used to land in
       // TapUnknownReason.
       expect(
-        act.inspectTap(spot<ElevatedButton>()).tapFailure!.reason,
+        act.inspectTap(spot<_Button>()).tapFailure!.reason,
         isA<TapNotFoundReason>(),
       );
 
       final inspection = act.inspectTap(
-        spotOffstage().spot<ElevatedButton>().atMost(1),
+        spotOffstage().spot<_Button>().atMost(1),
       );
       final reason = inspection.tapFailure!.tapOffstageReason;
 
@@ -1182,24 +1160,21 @@ void actTests() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
             child: Visibility(
               visible: false,
               // Keeps the child in the tree, which is the branch where
               // Visibility builds an Offstage.
               maintainState: true,
-              child: ElevatedButton(
-                onPressed: () {},
-                child: const Text('Save'),
-              ),
+              child: _Button(onPressed: () {}, child: const Text('Save')),
             ),
           ),
         ),
       );
 
       final inspection = act.inspectTap(
-        spotOffstage().spot<ElevatedButton>().atMost(1),
+        spotOffstage().spot<_Button>().atMost(1),
       );
       final reason = inspection.tapFailure!.tapOffstageReason;
 
@@ -1208,14 +1183,14 @@ void actTests() {
 
     testWidgets('samples are collected on read, not up front', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
-            child: ElevatedButton(onPressed: () {}, child: const Text('Save')),
+            child: _Button(onPressed: () {}, child: const Text('Save')),
           ),
         ),
       );
 
-      final inspection = act.inspectTap(spot<ElevatedButton>());
+      final inspection = act.inspectTap(spot<_Button>());
       expect(inspection.canTap, isTrue);
 
       // The inspection describes the tree of the frame it was created in.
@@ -1236,14 +1211,14 @@ void actTests() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
-            child: ElevatedButton(onPressed: () {}, child: const Text('Save')),
+            child: _Button(onPressed: () {}, child: const Text('Save')),
           ),
         ),
       );
 
-      final inspection = act.inspectTap(spot<ElevatedButton>());
+      final inspection = act.inspectTap(spot<_Button>());
       final samples = inspection.samples!;
       await tester.pump();
 
@@ -1256,25 +1231,22 @@ void actTests() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
             child: IgnorePointer(
-              child: ElevatedButton(
-                onPressed: () {},
-                child: const Text('Save'),
-              ),
+              child: _Button(onPressed: () {}, child: const Text('Save')),
             ),
           ),
         ),
       );
 
-      final inspection = act.inspectTap(spot<ElevatedButton>());
+      final inspection = act.inspectTap(spot<_Button>());
 
       expect(
         () => inspection.tapFailure!.tapCoveredReason,
         throwsSpotErrorContaining([
           'Expected TapCoveredReason but tap failed with TapIgnoredReason.',
-          "Widget 'ElevatedButton' is wrapped in IgnorePointer and doesn't receive pointer events.",
+          "Widget '_Button' is wrapped in IgnorePointer and doesn't receive pointer events.",
         ]),
       );
     });
@@ -1289,15 +1261,15 @@ void actTests() {
       _TapParityCase(
         name: 'tappable button',
         canTap: true,
-        build: () => MaterialApp(
-          home: Center(child: ElevatedButton(onPressed: () {}, child: null)),
+        build: () => TestApp(
+          home: Center(child: _Button(onPressed: () {}, child: null)),
         ),
-        selector: () => spot<ElevatedButton>(),
+        selector: () => spot<_Button>(),
       ),
       _TapParityCase(
         name: 'tappable despite partial coverage',
         canTap: true,
-        build: () => MaterialApp(
+        build: () => TestApp(
           home: Center(
             child: SizedBox(
               width: 100,
@@ -1314,7 +1286,7 @@ void actTests() {
                     top: 0,
                     bottom: 0,
                     width: 50,
-                    child: ColoredBox(color: Colors.green),
+                    child: ColoredBox(color: _green),
                   ),
                 ],
               ),
@@ -1326,87 +1298,81 @@ void actTests() {
       _TapParityCase(
         name: 'covered by another widget',
         canTap: false,
-        build: () => MaterialApp(
+        build: () => TestApp(
           home: Stack(
             children: [
-              Center(child: ElevatedButton(onPressed: () {}, child: null)),
-              const Positioned.fill(child: ColoredBox(color: Colors.green)),
+              Center(child: _Button(onPressed: () {}, child: null)),
+              const Positioned.fill(child: ColoredBox(color: _green)),
             ],
           ),
         ),
-        selector: () => spot<ElevatedButton>(),
+        selector: () => spot<_Button>(),
       ),
       _TapParityCase(
         name: 'wrapped in AbsorbPointer',
         canTap: false,
-        build: () => MaterialApp(
+        build: () => TestApp(
           home: Center(
-            child: AbsorbPointer(
-              child: ElevatedButton(onPressed: () {}, child: null),
-            ),
+            child: AbsorbPointer(child: _Button(onPressed: () {}, child: null)),
           ),
         ),
-        selector: () => spot<ElevatedButton>(),
+        selector: () => spot<_Button>(),
       ),
       _TapParityCase(
         name: 'AbsorbPointer created in another widget',
         canTap: false,
         build: () =>
-            const MaterialApp(home: Center(child: _AbsorbingButtonWrapper())),
-        selector: () => spot<ElevatedButton>(),
+            const TestApp(home: Center(child: _AbsorbingButtonWrapper())),
+        selector: () => spot<_Button>(),
       ),
       _TapParityCase(
         name: 'wrapped in IgnorePointer',
         canTap: false,
-        build: () => MaterialApp(
+        build: () => TestApp(
           home: Center(
-            child: IgnorePointer(
-              child: ElevatedButton(onPressed: () {}, child: null),
-            ),
+            child: IgnorePointer(child: _Button(onPressed: () {}, child: null)),
           ),
         ),
-        selector: () => spot<ElevatedButton>(),
+        selector: () => spot<_Button>(),
       ),
       _TapParityCase(
         name: 'forced to zero size',
         canTap: false,
-        build: () => MaterialApp(
+        build: () => TestApp(
           home: Center(
             child: SizedBox.shrink(
-              child: ElevatedButton(onPressed: () {}, child: null),
+              child: _Button(onPressed: () {}, child: null),
             ),
           ),
         ),
-        selector: () => spot<ElevatedButton>(),
+        selector: () => spot<_Button>(),
       ),
       _TapParityCase(
         name: 'outside the viewport',
         canTap: false,
-        build: () => MaterialApp(
+        build: () => TestApp(
           home: Stack(
             children: [
               Positioned(
                 top: -1000,
-                child: ElevatedButton(onPressed: () {}, child: null),
+                child: _Button(onPressed: () {}, child: null),
               ),
             ],
           ),
         ),
-        selector: () => spot<ElevatedButton>(),
+        selector: () => spot<_Button>(),
       ),
       _TapParityCase(
         name: 'offstage',
         canTap: false,
         build: () {
-          return MaterialApp(
+          return TestApp(
             home: Center(
-              child: Offstage(
-                child: ElevatedButton(onPressed: () {}, child: null),
-              ),
+              child: Offstage(child: _Button(onPressed: () {}, child: null)),
             ),
           );
         },
-        selector: () => spotOffstage().spot<ElevatedButton>().atMost(1),
+        selector: () => spotOffstage().spot<_Button>().atMost(1),
       ),
       _TapParityCase(
         name: 'no render object',
@@ -1437,21 +1403,21 @@ void actTests() {
       _TapParityCase(
         name: 'no match',
         canTap: false,
-        build: () => const MaterialApp(home: Text('Save')),
-        selector: () => spot<ElevatedButton>(),
+        build: () => const TestApp(home: Text('Save')),
+        selector: () => spot<_Button>(),
       ),
       _TapParityCase(
         name: 'multiple matches',
         canTap: false,
-        build: () => MaterialApp(
+        build: () => TestApp(
           home: Row(
             children: [
-              ElevatedButton(onPressed: () {}, child: null),
-              ElevatedButton(onPressed: () {}, child: null),
+              _Button(onPressed: () {}, child: null),
+              _Button(onPressed: () {}, child: null),
             ],
           ),
         ),
-        selector: () => spot<ElevatedButton>(),
+        selector: () => spot<_Button>(),
       ),
     ];
 
@@ -1492,10 +1458,10 @@ void actTests() {
     testWidgets('tapAt', (tester) async {
       Offset? tapPosition;
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: GestureDetector(
             onTapDown: (details) => tapPosition = details.globalPosition,
-            child: const ColoredBox(color: Colors.blue),
+            child: const ColoredBox(color: _blue),
           ),
         ),
       );
@@ -1506,12 +1472,12 @@ void actTests() {
     testWidgets('tapAt pumps a new frame', (tester) async {
       await tester.pumpWidget(const ColorToggleApp());
 
-      final app = spot<MaterialApp>();
+      final app = spot<WidgetsApp>();
       app.existsOnce().hasWidgetProp(
         prop: widgetProp('color', (w) => w.color),
-        match: (it) => it.equals(Colors.blue),
+        match: (it) => it.equals(_blue),
       );
-      final button = spot<ElevatedButton>();
+      final button = spot<_Button>();
 
       // Get the RenderBox of the button
       final renderBox = button.snapshotRenderBox();
@@ -1523,15 +1489,15 @@ void actTests() {
       await act.tapAt(center);
       app.existsOnce().hasWidgetProp(
         prop: widgetProp('color', (w) => w.color),
-        match: (it) => it.equals(Colors.red),
+        match: (it) => it.equals(_red),
       );
     });
 
     testWidgets('tapAt must be awaited', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
-            child: ElevatedButton(onPressed: () {}, child: const Text('Home')),
+            child: _Button(onPressed: () {}, child: const Text('Home')),
           ),
         ),
       );
@@ -1568,13 +1534,13 @@ void actTests() {
       skip: noWidgetLocationsOnWasm,
       (tester) async {
         await tester.pumpWidget(
-          const MaterialApp(
+          const TestApp(
             home: Stack(
               fit: StackFit.expand,
               children: [
-                ColoredBox(color: Colors.blue, key: ValueKey(1)),
-                ColoredBox(color: Colors.red, key: ValueKey(2)),
-                ColoredBox(color: Colors.green, key: ValueKey(3)),
+                ColoredBox(color: _blue, key: ValueKey(1)),
+                ColoredBox(color: _red, key: ValueKey(2)),
+                ColoredBox(color: _green, key: ValueKey(3)),
               ],
             ),
           ),
@@ -1603,7 +1569,7 @@ void actTests() {
     testWidgets('tapAt throws if position not in view (lower bounds)', (
       tester,
     ) async {
-      await tester.pumpWidget(const MaterialApp());
+      await tester.pumpWidget(const TestApp(home: SizedBox()));
       await expectLater(
         () => act.tapAt(const Offset(-100, -100)),
         throwsSpotErrorContaining([
@@ -1615,7 +1581,7 @@ void actTests() {
     testWidgets('tapAt throws if position not in view (upper bounds)', (
       tester,
     ) async {
-      await tester.pumpWidget(const MaterialApp());
+      await tester.pumpWidget(const TestApp(home: SizedBox()));
 
       // ignore: deprecated_member_use
       final viewSize = tester.binding.renderView.size;
@@ -1633,19 +1599,19 @@ void actTests() {
   group('enter text', () {
     testWidgets('enter text in text form field', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Material(child: Form(child: TextFormField())),
+        TestApp(
+          home: Form(
+            child: FormField<String>(builder: (field) => _textInput()),
+          ),
         ),
       );
-      await act.enterText(spot<TextFormField>(), 'hello');
+      await act.enterText(spot<FormField<String>>(), 'hello');
       spotText('hello').existsOnce();
     });
 
     testWidgets('enter text in text field', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Material(child: TextField())),
-      );
-      await act.enterText(spot<TextField>(), 'hello');
+      await tester.pumpWidget(TestApp(home: _textInput()));
+      await act.enterText(spot<EditableText>(), 'hello');
       spotText('hello').existsOnce();
     });
 
@@ -1657,8 +1623,10 @@ void actTests() {
         ),
       );
       await expectLater(
-        () => act.enterText(spot<TextField>(), 'hello'),
-        throwsSpotErrorContaining(["Could not find TextField in widget tree"]),
+        () => act.enterText(spot<EditableText>(), 'hello'),
+        throwsSpotErrorContaining([
+          "Could not find EditableText in widget tree",
+        ]),
       );
     });
 
@@ -1687,24 +1655,63 @@ class ColorToggleApp extends StatefulWidget {
 }
 
 class _ColorToggleAppState extends State<ColorToggleApp> {
-  bool _red = false;
+  bool _isRed = false;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      color: _red ? Colors.red : Colors.blue,
-      home: Center(
-        child: ElevatedButton(
-          onPressed: () {
-            setState(() {
-              _red = !_red;
-            });
-          },
-          child: null,
-        ),
+    return WidgetsApp(
+      color: _isRed ? _red : _blue,
+      builder: (context, _) {
+        return Center(
+          child: _Button(
+            onPressed: () {
+              setState(() {
+                _isRed = !_isRed;
+              });
+            },
+            child: null,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Stands in for a Material button: opaque to taps and at least as large as
+/// the minimum tap target.
+class _Button extends StatelessWidget {
+  const _Button({required this.onPressed, required this.child});
+
+  final VoidCallback onPressed;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onPressed,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 64, minHeight: 48),
+        child: Center(widthFactor: 1, heightFactor: 1, child: child),
       ),
     );
   }
+}
+
+/// An [EditableText] whose controller and focus node are disposed after the
+/// test.
+EditableText _textInput() {
+  final controller = TextEditingController();
+  final focusNode = FocusNode();
+  addTearDown(controller.dispose);
+  addTearDown(focusNode.dispose);
+  return EditableText(
+    controller: controller,
+    focusNode: focusNode,
+    style: const TextStyle(color: Color(0xFF000000), fontSize: 14),
+    cursorColor: _blue,
+    backgroundCursorColor: const Color(0xFF9E9E9E),
+  );
 }
 
 class _NonCartesianWidget extends StatelessWidget {
@@ -1766,7 +1773,7 @@ class _AbsorbingButtonWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AbsorbPointer(
-      child: ElevatedButton(onPressed: () {}, child: const Text('Save')),
+      child: _Button(onPressed: () {}, child: const Text('Save')),
     );
   }
 }
@@ -1777,7 +1784,7 @@ class _IgnoredButtonWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: ElevatedButton(onPressed: () {}, child: const Text('Save')),
+      child: _Button(onPressed: () {}, child: const Text('Save')),
     );
   }
 }
