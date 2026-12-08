@@ -17,7 +17,7 @@ Keep the project's existing test setup and migrate only the tests relevant to th
 - A selector describes a query; constructing it alone does not assert anything.
   Finish with `existsOnce()`, `doesNotExist()`, or `existsExactlyNTimes(n)` according to the expected count.
 - Once the intended widget is identified, assert its properties with `has...` matchers instead of adding more `with...` filters.
-  For example, `spot<Text>().existsOnce().hasText('Save')` reports the actual text when it differs.
+  For example, `spot<Icon>().existsOnce().hasColor(Colors.red)` reports the actual color when it differs.
 - The `with...`/`has...` matchers of Material widgets such as `Tooltip`, `ElevatedButton` or `TextField` come from `package:spot_material/spot_material.dart`.
 - Selectors can be reused across frames; a `snapshot()` is a result from one point in time.
   Query again after a state change instead of reusing a snapshot as current state.

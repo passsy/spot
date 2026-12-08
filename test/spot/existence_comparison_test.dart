@@ -86,12 +86,12 @@ void main() {
       );
 
       bool isBurgerMenuPresent() {
-        return spot<Text>().withText('Open navigation menu').isPresent();
+        return spotText('Open navigation menu').isPresent();
       }
 
       expect(isBurgerMenuPresent(), isTrue);
-      expect(spot<Text>().withText('Close menu').isPresent(), isFalse);
-      expect(spot<Text>().withText('Close menu').isAbsent(), isTrue);
+      expect(spotText('Close menu').isPresent(), isFalse);
+      expect(spotText('Close menu').isAbsent(), isTrue);
     });
 
     testWidgets('ignores quantity constraints', (tester) async {
