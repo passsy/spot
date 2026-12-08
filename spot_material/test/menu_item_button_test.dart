@@ -28,7 +28,7 @@ void main() {
     );
   }
 
-  void isCtrlS(Subject<MenuSerializableShortcut> it) {
+  void isCtrlS(Expectation<MenuSerializableShortcut> it) {
     it.isA<SingleActivator>()
       ..has((it) => it.trigger, 'trigger').equals(LogicalKeyboardKey.keyS)
       ..has((it) => it.control, 'control').isTrue();

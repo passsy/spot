@@ -75,18 +75,18 @@ void main() {
       testWidgets('snapshot', (tester) async {
         await tester.pumpWidget(treeSelectableText);
         final foundSnapshot = spotText('foo').snapshot();
-        check(foundSnapshot.discovered).isA<List<WidgetTreeNode>>();
-        check(foundSnapshot.discovered).length.equals(1);
-        check(foundSnapshot.element).isA<Element>();
-        check(foundSnapshot.widget).isA<AnyText>();
-        check(foundSnapshot.discoveredElement).isA<Element>();
+        expect(foundSnapshot.discovered, isA<List<WidgetTreeNode>>());
+        expect(foundSnapshot.discovered, hasLength(1));
+        expect(foundSnapshot.element, isA<Element>());
+        expect(foundSnapshot.widget, isA<AnyText>());
+        expect(foundSnapshot.discoveredElement, isA<Element>());
 
         final notFound = spotText('bar').snapshot();
-        check(notFound.discovered).length.equals(0);
-        check(notFound.discovered).isEmpty();
-        check(notFound.widget).isNull();
-        check(notFound.element).isNull();
-        check(notFound.discoveredElement).isNull();
+        expect(notFound.discovered, hasLength(0));
+        expect(notFound.discovered, isEmpty);
+        expect(notFound.widget, isNull);
+        expect(notFound.element, isNull);
+        expect(notFound.discoveredElement, isNull);
       });
     });
   });
