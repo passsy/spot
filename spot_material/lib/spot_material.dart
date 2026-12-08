@@ -8,10 +8,12 @@ export 'package:spot_material/src/iconbutton.g.dart';
 export 'package:spot_material/src/linearprogressindicator.g.dart';
 export 'package:spot_material/src/listtile.g.dart';
 export 'package:spot_material/src/outlinedbutton.g.dart';
-export 'package:spot_material/src/selectabletext.g.dart';
+export 'package:spot_material/src/selectable_text.dart'
+    show SelectableTextMatcher, SelectableTextSelector;
 export 'package:spot_material/src/slider.g.dart';
 export 'package:spot_material/src/switch.g.dart';
+export 'package:spot_material/src/text_field.dart'
+    show TextFieldMatcher, TextFieldSelector;
 export 'package:spot_material/src/textbutton.g.dart';
-export 'package:spot_material/src/textfield.g.dart';
 export 'package:spot_material/src/tooltip.dart'
     show TooltipMatcher, TooltipSelector;
