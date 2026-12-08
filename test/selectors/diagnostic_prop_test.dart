@@ -68,9 +68,7 @@ void main() {
     });
 
     testWidgets('hasDiagnosticProp fails on a missing prop', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
-      );
+      await tester.pumpWidget(TestApp(home: Icon(_add, semanticLabel: 'add')));
 
       expect(
         () {
@@ -93,9 +91,7 @@ void main() {
     testWidgets('hasDiagnosticProp fails on a prop of another type', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
-      );
+      await tester.pumpWidget(TestApp(home: Icon(_add, semanticLabel: 'add')));
 
       expect(
         () {
@@ -118,7 +114,7 @@ void main() {
     testWidgets('a prop without value hands null to the condition', (
       tester,
     ) async {
-      await tester.pumpWidget(MaterialApp(home: Icon(Icons.add)));
+      await tester.pumpWidget(TestApp(home: Icon(_add)));
 
       spot<Icon>().existsOnce().hasDiagnosticProp<String>(
         'semanticLabel',
