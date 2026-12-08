@@ -1048,6 +1048,10 @@ class TimelineEvent {
   /// The events spot records build it on first read, like [widgetTree]. Only
   /// the bounds and properties of the render objects are copied while the
   /// event's frame is current, because the next frame overwrites them.
+  ///
+  /// Its `capturedInFull` is `true` when it was built while the frame was
+  /// current, as [Timeline.captureNextFrameInFull] does, so mutable objects
+  /// the widgets hold show their values of this frame.
   final Map<String, dynamic> structuredWidgetTree;
 
   /// The frame that initiated the event.
