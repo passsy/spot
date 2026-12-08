@@ -1170,7 +1170,9 @@ class _FrameTrees {
     recordRenderObjects(screenshot, full: full || inFull);
     if (inFull) {
       // Built while the frame is current, so mutable objects the widgets hold
-      // show their values of this frame.
+      // show their values of this frame. A tree built before this frame was
+      // captured in full says otherwise.
+      _structuredTrees.clear();
       widgetTree;
       structuredTree(screenshot);
     }
@@ -1266,12 +1268,16 @@ class _FrameTrees {
     if (_renderProperties == null) {
       renderSnapshots = _renderSnapshots ?? const {};
     }
-    return _structuredTrees[key] ??= snapshot.toStructuredData(
-      capturePaintBounds: key.$2,
-      bounds: _bounds[key] ?? const {},
-      renderProperties: _renderProperties,
-      renderSnapshots: renderSnapshots,
-    );
+    return _structuredTrees[key] ??= {
+      ...snapshot.toStructuredData(
+        capturePaintBounds: key.$2,
+        bounds: _bounds[key] ?? const {},
+        renderProperties: _renderProperties,
+        renderSnapshots: renderSnapshots,
+      ),
+      // The report hints at Timeline.captureNextFrameInFull when false.
+      'capturedInFull': inFull,
+    };
   }
 }
 

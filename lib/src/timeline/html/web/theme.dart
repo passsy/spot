@@ -1232,6 +1232,8 @@ body.is-resizing-rows * {
 }
 
 .widget-properties {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   border-top: 1px solid var(--border);
@@ -1250,6 +1252,7 @@ body.is-resizing-rows * {
 .properties-heading {
   display: flex;
   justify-content: space-between;
+  flex: none;
   align-items: center;
   height: 42px;
   padding: 0 11px;
@@ -1282,7 +1285,8 @@ body.is-resizing-rows * {
 }
 
 .properties-scroll {
-  height: calc(100% - 42px);
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: auto;
   scrollbar-color: #5e626c #202126;
   scrollbar-width: thin;
@@ -1335,6 +1339,22 @@ body.is-resizing-rows * {
   padding: 8px 10px;
   color: #747a85;
   font-size: 9px;
+}
+
+.property-hint {
+  flex: none;
+  margin: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid #2e3036;
+  color: #747a85;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.property-hint code {
+  color: #c5cad2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  user-select: all;
 }
 
 .panel-empty {

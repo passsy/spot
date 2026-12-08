@@ -295,6 +295,9 @@ void main() {
       // Only the next frame. The second one is described late, with the text
       // the controller holds by then.
       expect(editableTextOf(second), contains('┤third├'));
+      // The report shows its hint for frames that were not captured in full.
+      expect(first.structuredWidgetTree['capturedInFull'], isTrue);
+      expect(second.structuredWidgetTree['capturedInFull'], isFalse);
     });
 
     testWidgets('captureRemainingFramesInFull shows every frame as it was', (
