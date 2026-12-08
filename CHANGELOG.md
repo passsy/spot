@@ -5,7 +5,7 @@
 - Breaking: The matchers of Material widgets moved to the new package `spot_material`, because Flutter moves Material out of the framework. Add `spot_material` to your `dev_dependencies` and `import 'package:spot_material/spot_material.dart';` where you use them. Moved are the matchers of `CircularProgressIndicator`, `ElevatedButton`, `FloatingActionButton`, `IconButton`, `LinearProgressIndicator`, `ListTile`, `OutlinedButton`, `SelectableText`, `Slider`, `Switch`, `TextButton`, `TextField` and `Tooltip`. The `GridView` matchers stay in spot. #185
 - Breaking: spot no longer imports `package:flutter/material.dart`. Timeline events and screenshot annotations are painted with plain `Color`s of the same values instead of `Colors` from Material, so `TimelineEventType.color == Colors.purple` is now `false`. Compare with `toARGB32()` instead. #185
 - Breaking: The deprecated `spotTexts()` and `spotSingleText()` no longer read `SelectableText.data`. `spotTexts<SelectableText>()` finds nothing, and `spotTexts('foo')` finds only the `EditableText` inside a `SelectableText` instead of both. Use `spotText()`, which still finds the text of a `SelectableText`. #185
-- New: `WidgetSelector.withWidgetProp(prop:, match:)` and `withElementProp(prop:, match:)` filter by a prop with a checks condition, the selector counterparts of `hasWidgetProp()` and `hasElementProp()`. #185
+- New: `WidgetSelector.withWidgetProp(prop:, match:)` and `withElementProp(prop:, match:)` filter by a prop with a checks condition, the selector counterparts of `hasWidgetProp()` and `hasElementProp()`. #186
   ```dart
   final maxLines = widgetProp('maxLines', (Text widget) => widget.maxLines);
   spot<Text>().withWidgetProp(prop: maxLines, match: (it) => it.isGreaterThan(2));
