@@ -13,4 +13,5 @@ export 'package:spot_material/src/slider.g.dart';
 export 'package:spot_material/src/switch.g.dart';
 export 'package:spot_material/src/textbutton.g.dart';
 export 'package:spot_material/src/textfield.g.dart';
-export 'package:spot_material/src/tooltip.g.dart';
+export 'package:spot_material/src/tooltip.dart'
+    show TooltipMatcher, TooltipSelector;
