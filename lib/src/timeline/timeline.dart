@@ -1159,9 +1159,15 @@ class _FrameTrees {
           _structuredTrees.clear();
         }
       } else if (_renderProperties == null && _renderSnapshots == null) {
-        if (captureKey != null &&
-            !_bounds.containsKey(captureKey) &&
-            identical(captureRenderObject, snapshot.origin.renderObject)) {
+        final boundsMissing =
+            captureKey != null && !_bounds.containsKey(captureKey);
+        // The single walk starts at the capture, so it only reaches every
+        // render object of the frame when the capture is the root.
+        final capturesWholeTree = identical(
+          captureRenderObject,
+          snapshot.origin.renderObject,
+        );
+        if (boundsMissing && capturesWholeTree) {
           final captured = snapshot.captureRenderBoundsAndSnapshots(
             captureRenderObject: captureRenderObject!,
             capturePaintBounds: capturePaintBounds!,
