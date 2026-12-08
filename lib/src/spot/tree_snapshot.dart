@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/src/flutter/frame_clock.dart';
 import 'package:spot/src/spot/diagnostic_props.dart';
-import 'package:spot/src/spot/element_extensions.dart';
 import 'package:spot/src/spot/query_stats.dart';
 import 'package:spot/src/spot/widget_location.dart';
 
@@ -35,35 +34,36 @@ WidgetTreeSnapshot createWidgetTreeSnapshot() {
     WidgetTreeNode? parent,
     bool isParentOffstage = false,
   }) {
-    final node = WidgetTreeNode(
+    final node = WidgetTreeNode._captured(
       element: element,
       parent: parent,
       isOffstage: isParentOffstage,
     );
 
     // children contains onstage and offstage children
-    final children = element.children.toList();
-
-    for (final child in children) {
-      // Once a part of the widget tree is offstage, all children are offstage, too.
-      // There is now way a child might become onstage again
-      final isOffstage =
-          isParentOffstage ||
-          () {
-            final onstageOnly = element.onstageChildren.toList();
-            final offstageOnly = element.children
-                .where((it) => !onstageOnly.contains(it))
-                .toList();
-            return offstageOnly.contains(child);
-          }();
-
-      final childNode = buildTreeNode(
-        child,
-        parent: node,
-        isParentOffstage: isOffstage,
-      );
-      node.addChild(childNode);
+    final children = <Element>[];
+    element.visitChildren(children.add);
+    if (children.isEmpty) {
+      return node;
     }
+
+    // Once a part of the widget tree is offstage, all children are offstage, too.
+    // There is now way a child might become onstage again
+    final onstage = isParentOffstage ? null : <Element>{};
+    if (onstage != null) {
+      element.debugVisitOnstageChildren(onstage.add);
+    }
+
+    // Built in one go, because adding children one by one copies the list
+    // each time, and the tree is snapshotted for every assertion.
+    node._children = List.unmodifiable([
+      for (final child in children)
+        buildTreeNode(
+          child,
+          parent: node,
+          isParentOffstage: onstage == null || !onstage.contains(child),
+        ),
+    ]);
     return node;
   }
 
@@ -89,6 +89,8 @@ class WidgetTreeNode {
   /// The render object captured with this node.
   final RenderObject? renderObject;
 
+  final bool _isCaptured;
+
   List<WidgetTreeNode> _children = const [];
 
   /// Gets the list of child nodes of this widget tree node.
@@ -101,7 +103,11 @@ class WidgetTreeNode {
   ///
   /// This method updates the list of children by adding [child]. The list of
   /// children remains unmodifiable to external modifications.
+  /// Throws a [StateError] when called on a captured snapshot node.
   void addChild(WidgetTreeNode child) {
+    if (_isCaptured) {
+      throw StateError('Cannot add a child to a captured snapshot node.');
+    }
     _children = List.unmodifiable([..._children, child]);
   }
 
@@ -114,15 +120,22 @@ class WidgetTreeNode {
   /// Whether the widget is offstage or onstage
   final bool isOffstage;
 
-  /// Creates an [Element] in the element tree.
-  ///
-  /// Do not forget to call [addChild] manually after creation!
+  /// Creates a node for manual assembly with [addChild].
   WidgetTreeNode({
     required this.element,
     required this.parent,
     required this.isOffstage,
   }) : widget = element.widget,
-       renderObject = element.renderObject;
+       renderObject = element.renderObject,
+       _isCaptured = false;
+
+  WidgetTreeNode._captured({
+    required this.element,
+    required this.parent,
+    required this.isOffstage,
+  }) : widget = element.widget,
+       renderObject = element.renderObject,
+       _isCaptured = true;
 
   @override
   String toString() {
