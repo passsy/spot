@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.23.0
 
 - Breaking: spot now requires Dart 3.8 / Flutter 3.32. Jaspr, which renders the timeline report, is updated to 0.23. #157
 - Breaking: `TimelineEvent` has new required constructor parameters (`frameNumber`, `renderedFrameNumber`, `testWorkMicros`, `frameClockStep`, `totalGenerationMicros`, `totalTestWorkMicros`, `wallTime`, `widgetTree`, `structuredWidgetTree`). Only affects code that creates events or implements `Timeline`. #157
