@@ -69,38 +69,42 @@ extension WidgetLocationExt on Element {
   /// The result is cached per [Widget]. Resolving a location serializes a
   /// diagnostics node to JSON, and hit test diagnostics ask for the location
   /// of the same handful of widgets thousands of times.
-  WidgetLocation? get debugWidgetLocation {
-    final widget = this.widget;
-    final cached = _widgetLocationCache[widget];
-    if (cached != null) {
-      return cached.location;
-    }
+  WidgetLocation? get debugWidgetLocation => widgetLocationOf(widget);
+}
 
-    final location = _resolveDebugWidgetLocation();
-    _widgetLocationCache[widget] = _CachedWidgetLocation(location);
-    return location;
+/// Returns where [widget] was created in code, cached per [Widget].
+///
+/// The location belongs to the widget, not its element, so it can be resolved
+/// for a widget whose element is long unmounted, as in an old tree snapshot.
+WidgetLocation? widgetLocationOf(Widget widget) {
+  final cached = _widgetLocationCache[widget];
+  if (cached != null) {
+    return cached.location;
   }
 
-  WidgetLocation? _resolveDebugWidgetLocation() {
-    try {
-      final delegate = InspectorSerializationDelegate(
-        service: WidgetInspectorService.instance,
-      );
-      final json = toDiagnosticsNode().toJsonMap(delegate);
-      final creationLocation =
-          json['creationLocation'] as Map<String, Object?>?;
-      final file = creationLocation!['file'] as String?;
-      final line = creationLocation['line'] as int?;
-      final column = creationLocation['column'] as int?;
-      final location = '$file:$line:$column';
-      final createdByLocalProject = json['createdByLocalProject'] as bool?;
+  final location = _resolveWidgetLocation(widget);
+  _widgetLocationCache[widget] = _CachedWidgetLocation(location);
+  return location;
+}
 
-      return WidgetLocation(
-        file: WidgetLocationFile(location),
-        createdByLocalProject: createdByLocalProject,
-      );
-    } catch (_) {
-      return null;
-    }
+WidgetLocation? _resolveWidgetLocation(Widget widget) {
+  try {
+    final delegate = InspectorSerializationDelegate(
+      service: WidgetInspectorService.instance,
+    );
+    final json = widget.toDiagnosticsNode().toJsonMap(delegate);
+    final creationLocation = json['creationLocation'] as Map<String, Object?>?;
+    final file = creationLocation!['file'] as String?;
+    final line = creationLocation['line'] as int?;
+    final column = creationLocation['column'] as int?;
+    final location = '$file:$line:$column';
+    final createdByLocalProject = json['createdByLocalProject'] as bool?;
+
+    return WidgetLocation(
+      file: WidgetLocationFile(location),
+      createdByLocalProject: createdByLocalProject,
+    );
+  } catch (_) {
+    return null;
   }
 }
