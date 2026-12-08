@@ -1,6 +1,7 @@
 // ignore_for_file: depend_on_referenced_packages
 
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:clock/clock.dart';
 import 'package:dartx/dartx.dart';
@@ -355,6 +356,10 @@ final class _Timeline extends Timeline {
   /// different frame. Capturing synchronously from the error handler keeps the
   /// failure frame available for the final event even then.
   Screenshot? _screenshotWhenTestFailed;
+
+  /// The trees of the failing frame, with its layout measured the moment the
+  /// test failed, for the same reason as [_screenshotWhenTestFailed].
+  _FrameTrees? _frameTreesWhenTestFailed;
   FlutterExceptionHandler? _previousOnError;
   FlutterExceptionHandler? _installedOnError;
 
@@ -367,6 +372,7 @@ final class _Timeline extends Timeline {
         _firstFlutterError = details;
         _treeWhenTestFailed = _currentTreeSnapshotOrNull();
         _screenshotWhenTestFailed = _failureScreenshotSync();
+        _frameTreesWhenTestFailed = _measureFailureFrame();
       }
       _previousOnError?.call(details);
     };
@@ -408,10 +414,7 @@ final class _Timeline extends Timeline {
   @override
   List<TimelineEvent> get events => List.unmodifiable(_events);
   final List<TimelineEvent> _events = [];
-  WidgetTreeSnapshot? _lastEventTreeSnapshot;
-  String? _currentFrameWidgetTree;
-  final Map<(RenderObject?, Rect?), Map<String, dynamic>>
-  _currentFrameStructuredTrees = {};
+  _FrameTrees? _currentFrameTrees;
   int _currentFrameNumber = 0;
 
   TimelineMode _mode = _globalTimelineMode;
@@ -462,26 +465,11 @@ final class _Timeline extends Timeline {
       return id;
     }
     final treeSnapshot = currentWidgetTreeSnapshot();
-    if (!identical(treeSnapshot, _lastEventTreeSnapshot)) {
-      _lastEventTreeSnapshot = treeSnapshot;
-      _currentFrameNumber++;
-      _currentFrameWidgetTree = treeSnapshot.toStringDeep();
-      _currentFrameStructuredTrees.clear();
-    }
-    final widgetTree = _currentFrameWidgetTree ??= treeSnapshot.toStringDeep();
-    final structuredTreeKey = (
-      screenshot?.captureRenderObject,
-      screenshot?.capturePaintBounds,
-    );
-    final structuredWidgetTree = _currentFrameStructuredTrees.putIfAbsent(
-      structuredTreeKey,
-      () => treeSnapshot.toStructuredData(
-        captureRenderObject: screenshot?.captureRenderObject,
-        capturePaintBounds: screenshot?.capturePaintBounds,
-      ),
-    );
+    final frameTrees = _frameTreesOf(treeSnapshot);
+    // The bounds are the one part of the tree that is gone after this frame.
+    frameTrees.captureBounds(screenshot);
     final stack = StackTrace.current;
-    final event = _LazyInitiatorEvent(
+    final event = _LazyEvent(
       id: id,
       frameNumber: _currentFrameNumber,
       renderedFrameNumber: renderedFrameCount,
@@ -503,12 +491,24 @@ final class _Timeline extends Timeline {
       wallTime: DateTime.now(),
       color: color ?? Colors.white,
       treeSnapshot: treeSnapshot,
-      widgetTree: widgetTree,
-      structuredWidgetTree: structuredWidgetTree,
+      frameTrees: frameTrees,
       eventType: TimelineEventType(label: eventType, color: color),
     );
     _addRawEvent(event);
     return id;
+  }
+
+  /// The trees of the frame [treeSnapshot] was taken in, shared by all of its
+  /// events.
+  ///
+  /// A new snapshot is a new frame for the report.
+  _FrameTrees _frameTreesOf(WidgetTreeSnapshot treeSnapshot) {
+    final frameTrees = _sharedFrameTrees(treeSnapshot);
+    if (!identical(frameTrees, _currentFrameTrees)) {
+      _currentFrameNumber++;
+      _currentFrameTrees = frameTrees;
+    }
+    return frameTrees;
   }
 
   /// Removes a previously added event from the timeline.
@@ -556,6 +556,33 @@ final class _Timeline extends Timeline {
     final updatedScreenshot = screenshot == _undefined
         ? event.screenshot
         : screenshot as Screenshot?;
+
+    if (event is _LazyEvent) {
+      // Still the same frame, checked above, so a new screenshot can still be
+      // measured.
+      event.frameTrees.captureBounds(updatedScreenshot);
+      final index = _events.indexOf(event);
+      _events[index] = _LazyEvent(
+        id: id,
+        frameNumber: event.frameNumber,
+        renderedFrameNumber: event.renderedFrameNumber,
+        frameGenerationMicros: event.frameGenerationMicros,
+        testWorkMicros: event.testWorkMicros,
+        frameClockStep: event.frameClockStep,
+        totalGenerationMicros: event.totalGenerationMicros,
+        totalTestWorkMicros: event.totalTestWorkMicros,
+        details: updatedDetails,
+        eventType: updatedEventType,
+        color: updatedColor,
+        screenshot: updatedScreenshot,
+        timestamp: event.timestamp,
+        wallTime: event.wallTime,
+        treeSnapshot: event.treeSnapshot,
+        frameTrees: event.frameTrees,
+        findInitiator: () => event.initiator,
+      );
+      return;
+    }
 
     final updated = TimelineEvent(
       id: id,
@@ -655,10 +682,17 @@ final class _Timeline extends Timeline {
     // which bypass FlutterError.onError.
     final screenshot = _screenshotWhenTestFailed ?? await _failureScreenshot();
     final trace = _relevantTrace(failure.stackTrace);
+    // Teardown has unmounted the tree by now, so a frame that was not measured
+    // when the test failed stays without bounds.
+    _FrameTrees frameTrees = _sharedFrameTrees(treeSnapshot);
+    final failedTrees = _frameTreesWhenTestFailed;
+    if (failedTrees != null && identical(failedTrees.snapshot, treeSnapshot)) {
+      frameTrees = failedTrees;
+    }
 
     _currentFrameNumber++;
     _addRawEvent(
-      TimelineEvent(
+      _LazyEvent(
         id: TimelineEventId.random(),
         frameNumber: _currentFrameNumber,
         renderedFrameNumber: renderedFrameCount,
@@ -670,20 +704,13 @@ final class _Timeline extends Timeline {
         totalTestWorkMicros: _testWorkMicros - _testWorkMicrosAtStart,
         details: '${failure.error.toString().trimRight()}\n\n$trace',
         screenshot: screenshot,
-        initiator: _failingLine(trace),
+        findInitiator: () => _failingLine(trace),
         timestamp: clock.now(),
         // Deliberately not clock.now(), for the reason given in addEvent.
         wallTime: DateTime.now(),
         color: Colors.red,
         treeSnapshot: treeSnapshot,
-        // The tree is usually the one the last event already stringified.
-        widgetTree: identical(treeSnapshot, lastEvent?.treeSnapshot)
-            ? lastEvent!.widgetTree
-            : treeSnapshot.toStringDeep(),
-        structuredWidgetTree: treeSnapshot.toStructuredData(
-          captureRenderObject: screenshot?.captureRenderObject,
-          capturePaintBounds: screenshot?.capturePaintBounds,
-        ),
+        frameTrees: frameTrees,
         eventType: const TimelineEventType(
           label: 'Test Failed',
           color: Colors.red,
@@ -733,6 +760,39 @@ final class _Timeline extends Timeline {
     } catch (_) {
       return null;
     }
+  }
+
+  /// The trees of [_treeWhenTestFailed], with the bounds of the widgets in
+  /// [_screenshotWhenTestFailed] measured while they still exist.
+  _FrameTrees? _measureFailureFrame() {
+    final tree = _treeWhenTestFailed;
+    if (mode == TimelineMode.off || tree == null) {
+      return null;
+    }
+    final frameTrees = _sharedFrameTrees(tree);
+    try {
+      frameTrees.captureBounds(_screenshotWhenTestFailed);
+    } catch (error, stackTrace) {
+      // A tree that failed mid-layout may not be measurable. The failure
+      // itself matters more than outlines in its report.
+      developer.log(
+        'Could not measure the widgets of the failing frame',
+        name: 'spot.timeline',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+    return frameTrees;
+  }
+
+  /// The trees of [treeSnapshot], shared with the latest event when that was
+  /// recorded in the same frame.
+  _FrameTrees _sharedFrameTrees(WidgetTreeSnapshot treeSnapshot) {
+    final current = _currentFrameTrees;
+    if (current != null && identical(current.snapshot, treeSnapshot)) {
+      return current;
+    }
+    return _FrameTrees(treeSnapshot);
   }
 
   /// A teardown-time fallback capture for errors that bypass Flutter's error
@@ -895,8 +955,8 @@ class TimelineEvent {
     required this.timestamp,
     required this.wallTime,
     required this.treeSnapshot,
-    required this.widgetTree,
-    required this.structuredWidgetTree,
+    this.widgetTree = '',
+    this.structuredWidgetTree = const {},
     required this.details,
     required this.eventType,
     this.initiator,
@@ -980,12 +1040,14 @@ class TimelineEvent {
 
   /// A serializable diagnostic representation of [treeSnapshot].
   ///
-  /// The underlying snapshot references live Flutter elements, so this string
-  /// is captured with the event while those elements still represent the
-  /// intended frame.
+  /// The events spot records build it from the captured widgets on first
+  /// read, so a test that never shows a report never pays for it.
   final String widgetTree;
 
   /// Structured widget data and optional screenshot-relative layout bounds.
+  ///
+  /// The events spot records build it on first read, like [widgetTree]. Only
+  /// the bounds are measured while the event's frame is current.
   final Map<String, dynamic> structuredWidgetTree;
 
   /// The frame that initiated the event.
@@ -1000,13 +1062,14 @@ class TimelineEvent {
   }
 }
 
-/// A [TimelineEvent] that finds the frame that initiated it in its stack trace
-/// only when that is read.
+/// A [TimelineEvent] that does its expensive work only when it is read.
 ///
-/// Parsing the stack trace of every event took a tenth of the CPU of robot
-/// tests, though only a timeline report reads it.
-class _LazyInitiatorEvent extends TimelineEvent {
-  _LazyInitiatorEvent({
+/// It finds the frame that initiated it in its stack trace, and serializes the
+/// widget tree, on first read. Parsing the stack trace of every event took a
+/// tenth of the CPU of robot tests, and serializing the tree of every event
+/// made them several times slower, though only a timeline report reads either.
+class _LazyEvent extends TimelineEvent {
+  _LazyEvent({
     required super.id,
     required super.frameNumber,
     required super.renderedFrameNumber,
@@ -1018,8 +1081,7 @@ class _LazyInitiatorEvent extends TimelineEvent {
     required super.timestamp,
     required super.wallTime,
     required super.treeSnapshot,
-    required super.widgetTree,
-    required super.structuredWidgetTree,
+    required this.frameTrees,
     required super.details,
     required super.eventType,
     required super.color,
@@ -1027,12 +1089,79 @@ class _LazyInitiatorEvent extends TimelineEvent {
     super.screenshot,
   }) : _findInitiator = findInitiator;
 
+  /// The trees of this event's frame, shared with the other events in it.
+  final _FrameTrees frameTrees;
+
   final Frame? Function() _findInitiator;
 
   late final Frame? _initiator = _findInitiator();
 
   @override
   Frame? get initiator => _initiator;
+
+  @override
+  String get widgetTree => frameTrees.widgetTree;
+
+  @override
+  Map<String, dynamic> get structuredWidgetTree {
+    return frameTrees.structuredTree(screenshot);
+  }
+}
+
+/// The widget trees of one frame, serialized once a report asks for them.
+///
+/// Serializing a large tree takes a second, and in
+/// [TimelineMode.reportOnError] a passing test never shows it. Everything but
+/// the layout is built from the widgets the snapshot captured, which stay
+/// valid long after the frame. Only the bounds come from live render objects,
+/// so they are measured right away, with [captureBounds].
+class _FrameTrees {
+  _FrameTrees(this.snapshot);
+
+  /// The tree of this frame.
+  final WidgetTreeSnapshot snapshot;
+
+  final Map<(RenderObject?, Rect?), Map<WidgetTreeNode, Rect>> _bounds = {};
+  final Map<(RenderObject?, Rect?), Map<String, dynamic>> _structuredTrees = {};
+  String? _widgetTree;
+
+  /// The tree as text, one widget per line.
+  String get widgetTree {
+    return _widgetTree ??= snapshot.toWidgetStringDeep();
+  }
+
+  /// Measures where the widgets sit in [screenshot], while that is still
+  /// possible.
+  ///
+  /// Call it while [snapshot] is the current frame. A frame is often captured
+  /// once and asserted on several times, so each capture is measured once.
+  void captureBounds(Screenshot? screenshot) {
+    final captureRenderObject = screenshot?.captureRenderObject;
+    final capturePaintBounds = screenshot?.capturePaintBounds;
+    if (captureRenderObject == null || capturePaintBounds == null) {
+      return;
+    }
+    _bounds.putIfAbsent((captureRenderObject, capturePaintBounds), () {
+      return snapshot.boundsInCapture(
+        captureRenderObject: captureRenderObject,
+        capturePaintBounds: capturePaintBounds,
+      );
+    });
+  }
+
+  /// The tree as structured data, with the bounds measured for [screenshot].
+  Map<String, dynamic> structuredTree(Screenshot? screenshot) {
+    final key = (
+      screenshot?.captureRenderObject,
+      screenshot?.capturePaintBounds,
+    );
+    return _structuredTrees.putIfAbsent(key, () {
+      return snapshot.toStructuredData(
+        capturePaintBounds: key.$2,
+        bounds: _bounds[key] ?? const {},
+      );
+    });
+  }
 }
 
 /// A unique identifier for a [TimelineEvent].

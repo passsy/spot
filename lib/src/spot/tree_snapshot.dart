@@ -187,24 +187,56 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
     return 'WidgetTreeSnapshot{timestamp: $timestamp, origin: $origin}';
   }
 
+  /// The captured widgets as an indented text tree, one widget per line.
+  ///
+  /// Unlike [toStringDeep], which describes the live elements, this reads only
+  /// what the snapshot captured, so it stays correct after the frame is gone.
+  String toWidgetStringDeep() => _widgetsToStringDeep(origin);
+
+  /// Measures where every render box of this tree sits in a screenshot.
+  ///
+  /// Bounds come from live render objects, so they are only correct while
+  /// this snapshot [isFromThisFrame]. Everything else [toStructuredData] needs
+  /// comes from the captured widgets and can wait for a report.
+  ///
+  /// Nodes outside the captured repaint boundary have no entry.
+  Map<WidgetTreeNode, Rect> boundsInCapture({
+    required RenderObject captureRenderObject,
+    required Rect capturePaintBounds,
+  }) {
+    final bounds = Map<WidgetTreeNode, Rect>.identity();
+    final stack = <WidgetTreeNode>[origin];
+    while (stack.isNotEmpty) {
+      final node = stack.removeLast();
+      final rect = _boundsInCapture(
+        node.renderObject,
+        captureRenderObject: captureRenderObject,
+        capturePaintBounds: capturePaintBounds,
+      );
+      if (rect != null) {
+        bounds[node] = rect;
+      }
+      stack.addAll(node.children);
+    }
+    return bounds;
+  }
+
   /// Creates a JSON-compatible tree for offline inspection.
   ///
-  /// When screenshot geometry is supplied, render-box bounds are translated
-  /// into the captured repaint boundary's coordinate space. Nodes outside the
-  /// captured repaint boundary remain inspectable but have no bounds.
+  /// Reads only what the snapshot captured, so it is correct long after the
+  /// frame is gone, also once the tree is unmounted. The layout of a frame
+  /// does not survive it, so its [bounds] have to be measured with
+  /// [boundsInCapture] while the frame is current. [capturePaintBounds] is the
+  /// size of the screenshot those bounds belong to.
   Map<String, dynamic> toStructuredData({
-    RenderObject? captureRenderObject,
     Rect? capturePaintBounds,
+    Map<WidgetTreeNode, Rect> bounds = const {},
   }) {
     var nextId = 0;
 
     Map<String, dynamic> serialize(WidgetTreeNode node) {
       final renderObject = node.renderObject;
-      final bounds = _boundsInCapture(
-        renderObject,
-        captureRenderObject: captureRenderObject,
-        capturePaintBounds: capturePaintBounds,
-      );
+      final rect = bounds[node];
       final widget = node.widget;
 
       return {
@@ -213,20 +245,21 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
         'description': widget.toStringShort(),
         'elementType': node.element.runtimeType.toString(),
         'renderObjectType': renderObject?.runtimeType.toString(),
-        'isUserCode': node.element.debugWidgetLocation?.isUserCode,
+        'isUserCode': widgetLocationOf(widget)?.isUserCode,
         'offstage': node.isOffstage,
-        'bounds': bounds == null
+        'bounds': rect == null
             ? null
             : {
-                'x': bounds.left,
-                'y': bounds.top,
-                'width': bounds.width,
-                'height': bounds.height,
+                'x': rect.left,
+                'y': rect.top,
+                'width': rect.width,
+                'height': rect.height,
               },
         'widgetProperties': _widgetPropertiesOf(widget),
-        'renderProperties': renderObject == null
-            ? const <Map<String, String>>[]
-            : _renderPropertiesOf(renderObject),
+        // Render objects are mutable and keep no history, so their properties
+        // could only be read eagerly, for every event, which is what made
+        // passing tests slow.
+        'renderProperties': const <Map<String, String>>[],
         'children': node.children.map(serialize).toList(growable: false),
       };
     }
@@ -272,20 +305,35 @@ bool _isDescendantOf(RenderObject node, RenderObject possibleAncestor) {
   return false;
 }
 
+/// [widget] with its properties, as `Text("Hello", textAlign: center)`, the
+/// way an element dump shows it.
+String _describeWidget(Widget widget) {
+  List<String> properties = const [];
+  try {
+    properties = diagnosticPropsOf(widget)
+        .where((it) => !it.isFiltered(DiagnosticLevel.info))
+        .map((it) => it.toString())
+        .toList();
+  } catch (error, stackTrace) {
+    developer.log(
+      'Could not describe the properties of a widget',
+      name: 'spot.widget_tree',
+      error: error,
+      stackTrace: stackTrace,
+    );
+  }
+  if (properties.isEmpty) {
+    return widget.toStringShort();
+  }
+  return '${widget.toStringShort()}(${properties.join(', ')})';
+}
+
 /// The properties of [widget], read through the cache every other caller uses.
 ///
 /// A snapshot walks the whole tree, so filling properties here again would
 /// undo the caching for every widget the test goes on to inspect.
 List<Map<String, String>> _widgetPropertiesOf(Widget widget) {
   return _describe(() => diagnosticPropsOf(widget));
-}
-
-/// The properties of [renderObject], filled every time they are asked for.
-///
-/// A render object is mutable, so unlike a widget it cannot cache what it
-/// filled in for a snapshot taken earlier.
-List<Map<String, String>> _renderPropertiesOf(RenderObject renderObject) {
-  return _describe(() => renderObject.toDiagnosticsNode().getProperties());
 }
 
 List<Map<String, String>> _describe(
@@ -473,19 +521,26 @@ class ScopedWidgetTreeSnapshot {
       // ignore: avoid_catching_errors
     } on TypeError {
       // Timeline events may be added while Flutter is unmounting the tree.
-      // The captured widgets remain valid after their Elements become defunct.
-      final buffer = StringBuffer();
-      final stack = <(WidgetTreeNode, int)>[(origin, 0)];
-      while (stack.isNotEmpty) {
-        final (node, depth) = stack.removeLast();
-        buffer
-          ..write('  ' * depth)
-          ..writeln(node.widget.toStringShort());
-        for (final child in node.children.reversed) {
-          stack.add((child, depth + 1));
-        }
-      }
-      return buffer.toString();
+      return _widgetsToStringDeep(origin);
     }
   }
+}
+
+/// The captured widgets below [origin], one per line, indented by depth.
+///
+/// The captured widgets remain valid after their Elements become defunct, so
+/// this works for any snapshot, however old.
+String _widgetsToStringDeep(WidgetTreeNode origin) {
+  final buffer = StringBuffer();
+  final stack = <(WidgetTreeNode, int)>[(origin, 0)];
+  while (stack.isNotEmpty) {
+    final (node, depth) = stack.removeLast();
+    buffer
+      ..write('  ' * depth)
+      ..writeln(_describeWidget(node.widget));
+    for (final child in node.children.reversed) {
+      stack.add((child, depth + 1));
+    }
+  }
+  return buffer.toString();
 }

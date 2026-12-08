@@ -97,8 +97,54 @@ void main() {
   test('TimelineEventId.toString()', () {
     expect(TimelineEventId('a').toString(), 'a');
   });
+  testWidgets('an event read after later frames shows its own frame', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(child: SizedBox(width: 120, child: Text('first frame'))),
+      ),
+    );
+    timeline.addEvent(
+      details: 'first',
+      eventType: 'type',
+      screenshot: timeline.takeScreenshotSync(),
+    );
+
+    // The trees are only built once read, long after the first frame is gone.
+    await tester.pumpWidget(
+      MaterialApp(home: Center(child: Text('second frame'))),
+    );
+    final event = timeline.events.single;
+
+    expect(event.widgetTree, contains('first frame'));
+    expect(event.widgetTree, isNot(contains('second frame')));
+    final root = event.structuredWidgetTree['root'] as Map<String, dynamic>;
+    final sizedBox = _findStructuredNode(root, 'SizedBox')!;
+    final bounds = sizedBox['bounds'] as Map<String, dynamic>;
+    // Bounds are in the pixels of the screenshot.
+    expect(bounds['width'], 120 * tester.view.devicePixelRatio);
+    expect(sizedBox['isUserCode'], isTrue);
+  });
+
   test('TimelineEventId.equals', () {
     expect(TimelineEventId('a'), TimelineEventId('a'));
     expect(TimelineEventId('a'), isNot(TimelineEventId('b')));
   });
+}
+
+Map<String, dynamic>? _findStructuredNode(
+  Map<String, dynamic> node,
+  String name,
+) {
+  if (node['name'] == name) {
+    return node;
+  }
+  for (final child in node['children'] as List<dynamic>) {
+    final match = _findStructuredNode(child as Map<String, dynamic>, name);
+    if (match != null) {
+      return match;
+    }
+  }
+  return null;
 }
