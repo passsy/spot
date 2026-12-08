@@ -20,3 +20,7 @@ jobs:
           channel: ${{ matrix.version }}
       - run: flutter pub get
       - run: flutter test
+      - run: flutter pub get
+        working-directory: spot_material
+      - run: flutter test
+        working-directory: spot_material
