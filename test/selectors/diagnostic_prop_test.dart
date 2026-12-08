@@ -1,19 +1,21 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
 import 'package:flutter/foundation.dart';
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
 import '../util/assert_error.dart';
+import '../util/test_app.dart';
+
+const _add = IconData(0xe047, fontFamily: 'MaterialIcons');
+const _red = Color(0xFFF44336);
+const _grey = Color(0xFF9E9E9E);
 
 void main() {
   group('diagnostic prop', () {
     testWidgets('getDiagnosticProp', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
-      );
+      await tester.pumpWidget(TestApp(home: Icon(_add, semanticLabel: 'add')));
 
       final label = spot<Icon>().existsOnce().getDiagnosticProp<String>(
         'semanticLabel',
@@ -22,18 +24,14 @@ void main() {
     });
 
     testWidgets('generated getDiagnosticProp', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
-      );
+      await tester.pumpWidget(TestApp(home: Icon(_add, semanticLabel: 'add')));
 
       final label = spot<Icon>().existsOnce().getSemanticLabel();
       expect(label, 'add');
     });
 
     testWidgets('hasDiagnosticProp', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
-      );
+      await tester.pumpWidget(TestApp(home: Icon(_add, semanticLabel: 'add')));
 
       spot<Icon>().existsOnce().hasDiagnosticProp<String>(
         'semanticLabel',
@@ -53,9 +51,7 @@ void main() {
     });
 
     testWidgets('generated hasDiagnosticProp', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
-      );
+      await tester.pumpWidget(TestApp(home: Icon(_add, semanticLabel: 'add')));
 
       spot<Icon>()
           .existsOnce()
@@ -72,9 +68,7 @@ void main() {
     });
 
     testWidgets('withDiagnosticProp', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
-      );
+      await tester.pumpWidget(TestApp(home: Icon(_add, semanticLabel: 'add')));
 
       spot<Icon>()
           .withDiagnosticProp<String>('semanticLabel', (it) => it.equals('add'))
@@ -98,11 +92,11 @@ void main() {
     testWidgets('reads fresh props after a rebuild', (tester) async {
       // Props are cached per widget instance. A rebuild creates a new instance,
       // which must not read the previous instance's props.
-      await tester.pumpWidget(MaterialApp(home: Icon(Icons.add, size: 4)));
+      await tester.pumpWidget(TestApp(home: Icon(_add, size: 4)));
       spot<Icon>().existsOnce().hasSize(4);
       spot<Icon>().withSize(4).existsOnce();
 
-      await tester.pumpWidget(MaterialApp(home: Icon(Icons.add, size: 7)));
+      await tester.pumpWidget(TestApp(home: Icon(_add, size: 7)));
       spot<Icon>().existsOnce().hasSize(7);
       spot<Icon>().withSize(7).existsOnce();
       spot<Icon>().withSize(4).doesNotExist();
@@ -121,15 +115,13 @@ void main() {
       addTearDown(focusNode.dispose);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: EditableText(
-              controller: controller,
-              focusNode: focusNode,
-              style: TextStyle(fontSize: 12),
-              cursorColor: Colors.red,
-              backgroundCursorColor: Colors.grey,
-            ),
+        TestApp(
+          home: EditableText(
+            controller: controller,
+            focusNode: focusNode,
+            style: TextStyle(fontSize: 12),
+            cursorColor: _red,
+            backgroundCursorColor: _grey,
           ),
         ),
       );
@@ -170,15 +162,13 @@ void main() {
       addTearDown(focusNode.dispose);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: EditableText(
-              controller: controller,
-              focusNode: focusNode,
-              style: TextStyle(fontSize: 12),
-              cursorColor: Colors.red,
-              backgroundCursorColor: Colors.grey,
-            ),
+        TestApp(
+          home: EditableText(
+            controller: controller,
+            focusNode: focusNode,
+            style: TextStyle(fontSize: 12),
+            cursorColor: _red,
+            backgroundCursorColor: _grey,
           ),
         ),
       );
@@ -211,9 +201,7 @@ void main() {
       // spot<RichText>() and spotText() resolve to the same element but derive
       // different widgets from it, so they must not read each other's props.
       await tester.pumpWidget(
-        MaterialApp(
-          home: Text('a', maxLines: 4, style: TextStyle(fontSize: 12)),
-        ),
+        TestApp(home: Text('a', maxLines: 4, style: TextStyle(fontSize: 12))),
       );
 
       // Each has props the other lacks: AnyText flattens the TextStyle into
@@ -242,7 +230,7 @@ void main() {
       timeline.mode = TimelineMode.off;
       var fills = 0;
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: _CountingProps(value: 4, onFillProperties: () => fills++),
         ),
       );
@@ -261,7 +249,7 @@ void main() {
 
       // A rebuild creates a new widget instance, which has its own properties.
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: _CountingProps(value: 7, onFillProperties: () => fills++),
         ),
       );
@@ -279,7 +267,7 @@ void main() {
       // deriving its widget from the element reports different props for each.
       const shared = _Marker();
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Column(
             children: [
               DefaultTextStyle(style: TextStyle(fontSize: 10), child: shared),
@@ -314,9 +302,7 @@ void main() {
     });
 
     testWidgets('generated withDiagnosticProp', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
-      );
+      await tester.pumpWidget(TestApp(home: Icon(_add, semanticLabel: 'add')));
 
       spot<Icon>().withSemanticLabel('add').existsOnce();
       spot<Icon>().whereSemanticLabel((it) => it.equals('add')).existsOnce();
