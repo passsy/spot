@@ -1147,10 +1147,12 @@ class _FrameTrees {
     try {
       final captureRenderObject = screenshot?.captureRenderObject;
       final capturePaintBounds = screenshot?.capturePaintBounds;
-      final captureKey =
-          captureRenderObject != null && capturePaintBounds != null
-          ? (captureRenderObject, capturePaintBounds)
-          : null;
+      final captureKey = () {
+        if (captureRenderObject == null || capturePaintBounds == null) {
+          return null;
+        }
+        return (captureRenderObject, capturePaintBounds);
+      }();
 
       if (full) {
         if (_renderProperties == null) {
@@ -1206,13 +1208,16 @@ class _FrameTrees {
     );
     // Whatever was not recorded while the frame was current stays empty. The
     // render objects of a past frame have nothing true left to say.
+    // Full diagnostics win over a lightweight snapshot of the same frame.
+    Map<RenderObject, RenderObjectSnapshot>? renderSnapshots;
+    if (_renderProperties == null) {
+      renderSnapshots = _renderSnapshots ?? const {};
+    }
     return _structuredTrees[key] ??= snapshot.toStructuredData(
       capturePaintBounds: key.$2,
       bounds: _bounds[key] ?? const {},
       renderProperties: _renderProperties,
-      renderSnapshots: _renderProperties == null
-          ? (_renderSnapshots ?? const {})
-          : null,
+      renderSnapshots: renderSnapshots,
     );
   }
 }
