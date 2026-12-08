@@ -69,8 +69,9 @@ void main() {
     expect(widgets, flutterOrderWidgets);
   });
 
-  testWidgets('snapshot visits onstage children once for a wide parent',
-      (tester) async {
+  testWidgets('snapshot visits onstage children once for a wide parent', (
+    tester,
+  ) async {
     final keys = List.generate(32, ValueKey.new);
     await tester.pumpWidget(
       Directionality(
@@ -90,8 +91,9 @@ void main() {
     expect(row.onstageVisits, 1);
   });
 
-  testWidgets('captured nodes reject children after traversal is cached',
-      (tester) async {
+  testWidgets('captured nodes reject children after traversal is cached', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
