@@ -39,7 +39,7 @@ extension WidgetSelectorProp<W extends Widget> on WidgetSelector<W> {
   }) {
     return _withPropOf(
       "with prop '${prop.name}'",
-      (element) => readWidgetProp(this, element, prop),
+      (e) => readWidgetProp(this, e, prop),
       match,
     );
   }
@@ -51,7 +51,7 @@ extension WidgetSelectorProp<W extends Widget> on WidgetSelector<W> {
   ///
   /// #### Example usage:
   /// ```dart
-  /// final depth = elementProp('depth', (element) => element.depth);
+  /// final depth = elementProp('depth', (e) => e.depth);
   /// spot<Text>()
   ///     .withElementProp(prop: depth, match: (it) => it.isLessThan(20))
   ///     .existsOnce();
@@ -63,7 +63,7 @@ extension WidgetSelectorProp<W extends Widget> on WidgetSelector<W> {
   }) {
     return _withPropOf(
       "with element prop '${prop.name}'",
-      (element) => readElementProp(element, prop),
+      (e) => readElementProp(e, prop),
       match,
     );
   }
@@ -86,7 +86,7 @@ extension WidgetSelectorProp<W extends Widget> on WidgetSelector<W> {
   }) {
     return _withPropOf(
       "with state prop '${prop.name}'",
-      (element) => readStateProp(element, prop),
+      (e) => readStateProp(e, prop),
       match,
     );
   }
@@ -113,7 +113,7 @@ extension WidgetSelectorProp<W extends Widget> on WidgetSelector<W> {
   }) {
     return _withPropOf(
       "with render object prop '${prop.name}'",
-      (element) => readRenderObjectProp(element, prop),
+      (e) => readRenderObjectProp(e, prop),
       match,
     );
   }
@@ -174,6 +174,7 @@ extension PropGetter<W extends Widget> on WidgetSelector<W> {
 
   /// Asserts that the selector finds one widget and returns its diagnostic
   /// property [propName].
+  @Deprecated('Use existsOnce().getDiagnosticProp()')
   T getDiagnosticProp<T>(String propName) {
     final matcher = existsOnce();
     return matcher.getDiagnosticProp<T>(propName);
@@ -225,7 +226,7 @@ extension PropSelectorQueries<W extends Widget> on ChainableSelectors<W> {
   /// Filters by a render object [prop] with a `bool` predicate.
   @Deprecated('Use withRenderObjectProp(prop: prop, match: (it) => ...)')
   @useResult
-  WidgetSelector<W> whereRenderObjectProp<R extends RenderObject, T>(
+  WidgetSelector<W> whereRenderObjectProp<T, R extends RenderObject>(
     NamedRenderObjectProp<R, T> prop,
     bool Function(T value) match,
   ) {
@@ -260,19 +261,6 @@ extension MatchPropNullable<T> on MatchProp<T> {
   MatchProp<T?> hideNullability() {
     return (Subject<T?> subject) {
       this.call(subject.hideNullability());
-    };
-  }
-}
-
-/// Extension on [MatchProp<T?>] to handle non-nullable types.
-///
-/// Provides methods to convert a matcher of non-nullable types to a matcher of
-/// nullable types, ensuring nullability is appropriately handled in matchers.
-extension MatchPropNonNullable<T> on MatchProp<T?> {
-  /// Converts a [MatchProp<T?>] to [MatchProp<T>], revealing its nullability.
-  MatchProp<T> revealNullability() {
-    return (Subject<T> subject) {
-      this.call(subject.revealNullability());
     };
   }
 }
@@ -384,10 +372,8 @@ T readWidgetProp<W extends Widget, T>(
   Element element,
   NamedWidgetProp<W, T> prop,
 ) {
-  return _guard(
-    prop.name,
-    () => prop.get(selector.mapElementToWidget(element)),
-  );
+  final widget = selector.mapElementToWidget(element);
+  return _guard(prop.name, () => prop.get(widget));
 }
 
 /// The value of [prop] on [element].
@@ -461,7 +447,7 @@ T _guard<T>(String name, T Function() read) {
     rethrow;
   } catch (e, stackTrace) {
     Error.throwWithStackTrace(
-      PropReadFailure("prop '$name' threw $e"),
+      PropReadFailure("prop '$name' threw $e", cause: e),
       stackTrace,
     );
   }
@@ -471,9 +457,14 @@ T _guard<T>(String name, T Function() read) {
 /// getter threw.
 class PropReadFailure extends TestFailure {
   /// Creates a failure describing what was found instead.
-  PropReadFailure(this.actual)
+  PropReadFailure(this.actual, {this.cause})
     : super('Could not read the prop, found $actual');
 
   /// What was found instead of a readable prop.
   final String actual;
+
+  /// The error the prop getter threw, `null` when the layer didn't fit.
+  ///
+  /// The failure is thrown with the getter's stack trace.
+  final Object? cause;
 }

@@ -4,18 +4,23 @@
 
 - New: Every prop layer can select, assert and read with the same checks conditions. #186
   - `withWidgetProp()`, `withElementProp()`, `withStateProp()` and `withRenderObjectProp()` filter a `WidgetSelector`. They are the selector counterparts of `hasWidgetProp()`, `hasElementProp()`, `hasStateProp()` and `hasRenderObjectProp()`.
-  - A widget whose `State` or render object is of another type than the prop's no longer crashes with a cast error. Selectors skip it, matchers fail with what was found instead, e.g. `actual: a SizedBox without State, not a _CounterState`. A throwing prop getter fails the check the same way.
+  - A widget whose `State` or render object is of another type than the prop's no longer crashes with a cast error. Selectors skip it, matchers fail with what was found instead, e.g. `actual: a SizedBox without State, not a _CounterState`. A throwing prop getter fails the check the same way, with the getter's stack trace.
   - A nullable prop type hands `null` to the condition, e.g. `hasWidgetProp<bool?>(prop: value, match: (it) => it.equals(null))`. A non-nullable one still rejects `null` unless the condition is `isNull()`.
-  - Failure messages name the layer: `with prop`, `with element prop`, `with state prop`, `with render object prop`.
   ```dart
   final count = stateProp('count', (_CounterState state) => state.count);
   spot<Counter>().withStateProp(prop: count, match: (it) => it.isGreaterThan(0));
   ```
-- Breaking: `stateProp()`, `renderObjectProp()`, `NamedStateProp`, `NamedRenderObjectProp` and the `hasStateProp()`, `getStateProp()`, `hasRenderObjectProp()` and `getRenderObjectProp()` methods take the owner type first, like `widgetProp<W, T>()`. `stateProp<int, _CounterState>()` becomes `stateProp<_CounterState, int>()`, and `renderObjectProp<Size, RenderBox>()` becomes `renderObjectProp<RenderBox, Size>()`. Calls that let Dart infer the types don't change. #186
+- Breaking: `stateProp()`, `renderObjectProp()`, `NamedStateProp` and the `hasStateProp()`, `getStateProp()`, `hasRenderObjectProp()` and `getRenderObjectProp()` methods take the owner type first, like `widgetProp<W, T>()`. `stateProp<int, _CounterState>()` becomes `stateProp<_CounterState, int>()`, and `renderObjectProp<Size, RenderBox>()` becomes `renderObjectProp<RenderBox, Size>()`. Calls that let Dart infer the types don't change.
+  The deprecated `whereRenderObjectProp<T, R>()` keeps its order. #186
 - Breaking: `WidgetSelector.withProp()` and `WidgetMatcher.hasProp()` are removed, together with the re-export of `package:checks/context.dart` (`Context`, `Extracted`, `Rejection`, `Condition`) and the `MatchPropNullable`/`MatchPropNonNullable` extensions. No spot API asks you to build a `Subject` any more: use `withWidgetProp()`/`withElementProp()` and `hasWidgetProp()`/`hasElementProp()` with a prop. Import `package:checks/context.dart` yourself to write custom checks. #186
-- Breaking: Matcher failures of `hasElementProp()` read `Text with element prop 'x'` instead of `Element of Text with prop 'x'`, and those of the effective text matchers `with element prop 'maxLines'` instead of `has "maxLines"`. #186
+- Breaking: Failure messages and selector descriptions of props name the layer: `with prop`, `with element prop`, `with state prop`, `with render object prop`. #186
+  - `hasElementProp()`: `Element of Text with prop 'x'` becomes `Text with element prop 'x'`.
+  - `hasStateProp()`: `State of Text with prop 'x'` becomes `Text with state prop 'x'`.
+  - `hasRenderObjectProp()`: `RenderObject of Text with prop 'x'` becomes `Text with render object prop 'x'`.
+  - `hasKey()`, `hasKeyWhere()`, `withKey()` and `whereKey()`: `widget Foo that: has key` and `Foo has key` become `Foo with prop 'key'`.
+  - The effective text matchers and selectors: `Text with "maxLines"` becomes `Text with element prop 'maxLines'`, the same for `textStyle`.
 - Deprecated: `whereWidgetProp()`, `whereElementProp()` and `whereRenderObjectProp()`, which take a `bool` predicate. Use the `with*Prop()` methods with a condition, which also describe it in the failure message. #186
-- Deprecated: `getWidgetProp()`, `getElementProp()`, `getStateProp()` and `getRenderObjectProp()` on `WidgetSelector`. They hide an `existsOnce()`, call `existsOnce().get*Prop()` instead. #186
+- Deprecated: `getWidgetProp()`, `getElementProp()`, `getStateProp()`, `getRenderObjectProp()` and `getDiagnosticProp()` on `WidgetSelector`. They hide an `existsOnce()`, call `existsOnce().get*Prop()` instead. #186
 - Breaking: spot now requires Dart 3.8 / Flutter 3.32. Jaspr, which renders the timeline report, is updated to 0.23. #157
 - Breaking: `TimelineEvent` has new required constructor parameters (`frameNumber`, `renderedFrameNumber`, `testWorkMicros`, `frameClockStep`, `totalGenerationMicros`, `totalTestWorkMicros`, `wallTime`, `widgetTree`, `structuredWidgetTree`), and `Timeline` has the new member `renderedFrameCount`. This only affects code that creates events or implements `Timeline` itself. #157
 

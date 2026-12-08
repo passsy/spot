@@ -8,6 +8,7 @@ import 'package:spot/src/checks/checks_nullability.dart';
 import 'package:spot/src/screenshot/screenshot_annotator.dart';
 import 'package:spot/src/spot/props.dart'
     show
+        PropReadFailure,
         extractProp,
         matchProp,
         readElementProp,
@@ -85,6 +86,9 @@ class _WidgetMatcherFromSnapshot<W extends Widget> implements WidgetMatcher<W> {
 extension WidgetMatcherExtensions<W extends Widget> on WidgetMatcher<W> {
   /// The [prop] of the matched widget.
   ///
+  /// A throwing getter fails with a [TestFailure] that names the prop and
+  /// keeps the getter's stack trace.
+  ///
   /// ```dart
   /// final message = spot<Tooltip>().existsOnce().getWidgetProp(
   ///   widgetProp('message', (Tooltip widget) => widget.message),
@@ -114,6 +118,9 @@ extension WidgetMatcherExtensions<W extends Widget> on WidgetMatcher<W> {
   }
 
   /// The [prop] of the matched widget's [Element].
+  ///
+  /// A throwing getter fails with a [TestFailure] that names the prop and
+  /// keeps the getter's stack trace.
   T getElementProp<T>(NamedElementProp<T> prop) {
     return readElementProp(element, prop);
   }
@@ -135,7 +142,8 @@ extension WidgetMatcherExtensions<W extends Widget> on WidgetMatcher<W> {
 
   /// The [prop] of the matched widget's [State].
   ///
-  /// Throws a [TestFailure] when the widget has no [State] of type [S].
+  /// Throws a [TestFailure] when the widget has no [State] of type [S], or
+  /// when the getter throws.
   T getStateProp<S extends State, T>(NamedStateProp<S, T> prop) {
     return readStateProp(element, prop);
   }
@@ -165,7 +173,7 @@ extension WidgetMatcherExtensions<W extends Widget> on WidgetMatcher<W> {
   ///
   /// The render object is [Element.renderObject]: the widget's own, or for a
   /// widget that doesn't render itself the nearest one below it.
-  /// Throws a [TestFailure] when it is no [R].
+  /// Throws a [TestFailure] when it is no [R], or when the getter throws.
   T getRenderObjectProp<R extends RenderObject, T>(
     NamedRenderObjectProp<R, T> prop,
   ) {
@@ -201,17 +209,38 @@ extension WidgetMatcherExtensions<W extends Widget> on WidgetMatcher<W> {
     T? Function() read,
     MatchProp<T> match,
   ) {
+    StackTrace? getterTrace;
+    T? readKeepingTrace() {
+      try {
+        return read();
+      } on PropReadFailure catch (e, trace) {
+        if (e.cause != null) {
+          getterTrace = trace;
+        }
+        rethrow;
+      }
+    }
+
     void condition(Subject<Element> subject) {
       final value = subject.context.nest<T?>(
         () => ['$W', label],
-        (_) => extractProp(read),
+        (_) => extractProp(readKeepingTrace),
       );
       matchProp(match, value);
     }
 
     final failure = softCheckHideNull(element, condition);
     _addAssertionToTimeline(failure, condition, element);
-    failure.throwPropertyCheckFailure(condition, element);
+    try {
+      failure.throwPropertyCheckFailure(condition, element);
+    } on PropertyCheckFailure catch (e) {
+      final trace = getterTrace;
+      if (trace == null) {
+        rethrow;
+      }
+      // point the failure at the getter that threw, not at spot
+      Error.throwWithStackTrace(e, trace);
+    }
     return this;
   }
 }

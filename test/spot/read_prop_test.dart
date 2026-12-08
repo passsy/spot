@@ -175,13 +175,15 @@ void main() {
 
     testWidgets('a widget without State fails the check', (tester) async {
       await tester.pumpWidget(_twoContainers());
-      final sizedBox = spot<SizedBox>().first().existsOnce();
+      final sizedBox = spot<SizedBox>().existsOnce();
 
       expect(
-        () => sizedBox.hasStateProp(
-          prop: innerValue,
-          match: (it) => it.isNotNull(),
-        ),
+        () {
+          sizedBox.hasStateProp(
+            prop: innerValue,
+            match: (it) => it.isNotNull(),
+          );
+        },
         throwsA(
           isA<PropertyCheckFailure>().having(
             (e) => e.message,
@@ -202,13 +204,15 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(_twoContainers());
-      final sizedBox = spot<SizedBox>().first().existsOnce();
+      final sizedBox = spot<SizedBox>().existsOnce();
 
       expect(
-        () => sizedBox.hasRenderObjectProp(
-          prop: paintedText,
-          match: (it) => it.equals('a'),
-        ),
+        () {
+          sizedBox.hasRenderObjectProp(
+            prop: paintedText,
+            match: (it) => it.equals('a'),
+          );
+        },
         throwsA(
           isA<PropertyCheckFailure>().having(
             (e) => e.message,
@@ -228,16 +232,15 @@ void main() {
 
     testWidgets('a throwing getter fails the check', (tester) async {
       await tester.pumpWidget(_twoContainers());
-      final throwing = widgetProp<SizedBox, double>(
-        'width',
-        (_) => throw StateError('boom'),
-      );
+      final throwing = widgetProp<SizedBox, double>('width', _throwBoom);
 
       expect(
-        () => spot<SizedBox>().first().existsOnce().hasWidgetProp(
-          prop: throwing,
-          match: (it) => it.equals(10),
-        ),
+        () {
+          spot<SizedBox>().existsOnce().hasWidgetProp(
+            prop: throwing,
+            match: (it) => it.equals(10),
+          );
+        },
         throwsA(
           isA<PropertyCheckFailure>().having(
             (e) => e.message,
@@ -249,6 +252,46 @@ void main() {
       spot<SizedBox>()
           .withWidgetProp(prop: throwing, match: (it) => it.equals(10))
           .doesNotExist();
+    });
+
+    testWidgets('a throwing getter keeps its stack trace', (tester) async {
+      await tester.pumpWidget(_twoContainers());
+      final throwing = widgetProp<SizedBox, double>('width', _throwBoom);
+
+      StackTrace? trace;
+      try {
+        spot<SizedBox>().existsOnce().hasWidgetProp(
+          prop: throwing,
+          match: (it) => it.equals(10),
+        );
+      } on PropertyCheckFailure catch (_, stackTrace) {
+        trace = stackTrace;
+      }
+      expect(trace.toString(), contains('_throwBoom'));
+    });
+
+    testWidgets('a State of another type fails the check', (tester) async {
+      await tester.pumpWidget(_twoContainers());
+      final otherState = stateProp('value', (_OtherState s) => s.value);
+
+      spot<_MyContainer>()
+          .withStateProp(prop: otherState, match: (it) => it.isNotNull())
+          .doesNotExist();
+      expect(
+        () {
+          spot<_MyContainer>().first().existsOnce().hasStateProp(
+            prop: otherState,
+            match: (it) => it.isNotNull(),
+          );
+        },
+        throwsA(
+          isA<PropertyCheckFailure>().having(
+            (e) => e.message,
+            'message',
+            contains('actual: a _MyContainerState, not a _OtherState'),
+          ),
+        ),
+      );
     });
   });
 }
@@ -281,5 +324,18 @@ class _MyContainerState extends State<_MyContainer> {
   @override
   Widget build(BuildContext context) {
     return Placeholder(color: widget.color);
+  }
+}
+
+double _throwBoom(SizedBox _) {
+  throw StateError('boom');
+}
+
+// never created, only the type a prop can ask for
+class _OtherState extends State<_MyContainer> {
+  final value = 1;
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox();
   }
 }
