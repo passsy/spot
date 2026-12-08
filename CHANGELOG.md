@@ -11,7 +11,7 @@
   - `null` is part of the value: `equals(null)` and `isNull()` accept it, every other condition fails with `actual: <null>`. `it.isNotNull().isGreaterThan(1)` still works, `it.isGreaterThan(1)` is enough.
   - `has()` on `null` fails instead of handing `null` to the nested condition.
   - spot no longer re-exports `package:checks/checks.dart`. Import it yourself to keep using `check()`.
-  - The conditions are `equals`, `isNull`, `isNotNull`, `identicalTo`, `isA`, `deepEquals`, `has`, `satisfies`, `isTrue`, `isFalse`, `isGreaterThan`, `isGreaterOrEqual`, `isLessThan`, `isLessOrEqual`, `isCloseTo`, `contains`, `startsWith`, `endsWith`, `matchesPattern`, `isEmpty`, `isNotEmpty`, `unorderedEquals` and `every`. Write others with `satisfies()`.
+  - The conditions are `equals`, `isNull`, `isNotNull`, `identicalTo`, `isA`, `deepEquals`, `has`, `satisfies`, `isTrue`, `isFalse`, `isGreaterThan`, `isGreaterOrEqual`, `isLessThan`, `isLessOrEqual`, `isCloseTo`, `contains`, `startsWith`, `endsWith`, `matchesPattern`, `isEmpty`, `isNotEmpty`, `length`, `first`, `unorderedEquals` and `every`. Write others with `satisfies()`.
   - Failure messages read `has fontSize that: equals <20.0>, actual: <14.0>`, and diagnostic prop selectors `with prop "data" that: equals 'a'`.
 - New: Every prop layer can select, assert and read with the same checks conditions. #186
   - `withWidgetProp()`, `withElementProp()`, `withStateProp()` and `withRenderObjectProp()` filter a `WidgetSelector`. They are the selector counterparts of `hasWidgetProp()`, `hasElementProp()`, `hasStateProp()` and `hasRenderObjectProp()`.

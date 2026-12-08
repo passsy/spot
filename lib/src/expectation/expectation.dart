@@ -285,6 +285,12 @@ extension StringExpectation on Expectation<String?> {
 
 /// Conditions for iterables.
 extension IterableExpectation<E> on Expectation<Iterable<E>?> {
+  /// The number of elements.
+  Expectation<int> get length => has((it) => it.length, 'length');
+
+  /// The first element, fails when there is none.
+  Expectation<E> get first => has((it) => it.first, 'first');
+
   /// The value contains [element].
   void contains(E element) {
     _checkValue('contains ${literal(element)}', (Iterable<E> value) {
