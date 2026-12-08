@@ -2,8 +2,8 @@ import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:spot/spot.dart';
-import 'package:spot/src/checks/checks_nullability.dart';
-import 'package:spot/src/spot/selectors.dart';
+import 'package:spot/src/expectation/expectation.dart';
+import 'package:spot/src/spot/props.dart' show PropReadFailure, describeMatch;
 import 'package:spot/src/spot/widget_matcher.dart';
 
 /// All [DiagnosticsProperty] related selectors
@@ -34,55 +34,15 @@ extension DiagnosticPropWidgetSelector<W extends Widget> on WidgetSelector<W> {
   /// ```
   @useResult
   WidgetSelector<W> withDiagnosticProp<T>(String propName, MatchProp<T> match) {
-    void condition(Subject<T?> subject) {
-      subject.hideNullability().context.nest<T>(
-        () => ['with prop "$propName"'],
-        (value) => Extracted.value(value),
-      );
-      match(subject.hideNullability());
-    }
-
-    final name = describe(condition).map((it) => it.trim()).toList().join(' ');
-
     return whereElement((element) {
-      final props = diagnosticPropsOf(mapElementToWidget(element));
-      final DiagnosticsNode? prop = props.firstOrNullWhere(
-        (e) => e.name == propName,
-      );
-
-      final actual = prop?.value as T? ?? prop?.getDefaultValue<T>();
-
-      void condition(Subject<T?> subject) {
-        subject.context.nest<T>(
-          () => [
-            removeQuantityConstraints().toStringBreadcrumb(),
-            'with prop "$propName"',
-          ],
-          (value) {
-            if (prop == null) {
-              return Extracted.rejection(which: ['Has no prop "$propName"']);
-            }
-            if (value is! T) {
-              return Extracted.rejection(
-                which: [
-                  'Has no prop "$propName" of type "$T", the type is "${prop.value.runtimeType}"',
-                ],
-              );
-            }
-
-            return Extracted.value(actual as T);
-          },
-        );
-        match(subject.hideNullability());
-      }
-
-      final failure = softCheckHideNull(actual, condition);
-      if (failure != null) {
+      final T? value;
+      try {
+        value = _readDiagnosticProp<T>(mapElementToWidget(element), propName);
+      } on PropReadFailure {
         return false;
       }
-
-      return true;
-    }, description: name);
+      return checkCondition(value, match) == null;
+    }, description: describeMatch('with prop "$propName"', match));
   }
 }
 
@@ -107,39 +67,40 @@ extension DiagnosticPropWidgetMatcher<W extends Widget> on WidgetMatcher<W> {
   ///
   /// Useful for testing properties that are part of a widget's diagnostics.
   WidgetMatcher<W> hasDiagnosticProp<T>(String propName, MatchProp<T> match) {
-    final props = diagnosticPropsOf(widget);
-    final DiagnosticsNode? prop = props.firstOrNullWhere(
-      (e) => e.name == propName,
+    assertMatch(
+      element: element,
+      widgetName: selector.removeQuantityConstraints().toStringBreadcrumb(),
+      label: 'with property $propName',
+      read: () => _readDiagnosticProp<T>(widget, propName),
+      match: match,
     );
-
-    final actual = prop?.value as T? ?? prop?.getDefaultValue<T>();
-    void condition(Subject<T?> subject) {
-      subject.context.nest<T>(
-        () => [
-          selector.removeQuantityConstraints().toStringBreadcrumb(),
-          'with property $propName',
-        ],
-        (value) {
-          if (prop == null) {
-            return Extracted.rejection(which: ['Has no prop "$propName"']);
-          }
-          if (value is! T) {
-            return Extracted.rejection(
-              which: [
-                'Has no prop "$propName" of type "$T", the type is "${prop.value.runtimeType}"',
-              ],
-            );
-          }
-          return Extracted.value(value);
-        },
-      );
-      match(subject.hideNullability());
-    }
-
-    final failure = softCheckHideNull(actual, condition);
-    failure.throwPropertyCheckFailure(condition, element);
     return this;
   }
+}
+
+/// The value of the diagnostic property [propName] of [widget], or its
+/// default value when it isn't set, which can be `null`.
+///
+/// Throws a [PropReadFailure] when [widget] has no such property, or one of
+/// another type than [T].
+T? _readDiagnosticProp<T>(Widget widget, String propName) {
+  final props = diagnosticPropsOf(widget);
+  final DiagnosticsNode? prop = props.firstOrNullWhere(
+    (e) => e.name == propName,
+  );
+  if (prop == null) {
+    throw PropReadFailure('Has no prop "$propName"');
+  }
+  final value = prop.value ?? prop.getDefaultValue<T>();
+  if (value == null) {
+    return null;
+  }
+  if (value is! T) {
+    throw PropReadFailure(
+      'Has no prop "$propName" of type "$T", the type is "${prop.value.runtimeType}"',
+    );
+  }
+  return value as T;
 }
 
 /// The [DiagnosticsProperty]s of [widget], cached on it.

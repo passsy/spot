@@ -156,7 +156,7 @@ void main() {
       // Error message only show that it could not be found
       spot<Wrap>().withDirection(Axis.horizontal).withDiagnosticProp<Axis>(
         'direction',
-        (Subject<Axis> it) {
+        (Expectation<Axis> it) {
           it.equals(Axis.horizontal);
         },
       ).existsAtLeastOnce();

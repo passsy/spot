@@ -4,13 +4,12 @@ import 'package:dartx/dartx.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
-import 'package:spot/src/checks/checks_nullability.dart';
+import 'package:spot/src/expectation/expectation.dart';
 import 'package:spot/src/screenshot/screenshot_annotator.dart';
 import 'package:spot/src/spot/props.dart'
     show
         PropReadFailure,
-        extractProp,
-        matchProp,
+        describeMatch,
         readElementProp,
         readRenderObjectProp,
         readStateProp,
@@ -209,38 +208,13 @@ extension WidgetMatcherExtensions<W extends Widget> on WidgetMatcher<W> {
     T? Function() read,
     MatchProp<T> match,
   ) {
-    StackTrace? getterTrace;
-    T? readKeepingTrace() {
-      try {
-        return read();
-      } on PropReadFailure catch (e, trace) {
-        if (e.cause != null) {
-          getterTrace = trace;
-        }
-        rethrow;
-      }
-    }
-
-    void condition(Subject<Element> subject) {
-      final value = subject.context.nest<T?>(
-        () => ['$W', label],
-        (_) => extractProp(readKeepingTrace),
-      );
-      matchProp(match, value);
-    }
-
-    final failure = softCheckHideNull(element, condition);
-    _addAssertionToTimeline(failure, condition, element);
-    try {
-      failure.throwPropertyCheckFailure(condition, element);
-    } on PropertyCheckFailure catch (e) {
-      final trace = getterTrace;
-      if (trace == null) {
-        rethrow;
-      }
-      // point the failure at the getter that threw, not at spot
-      Error.throwWithStackTrace(e, trace);
-    }
+    assertMatch(
+      element: element,
+      widgetName: '$W',
+      label: label,
+      read: read,
+      match: match,
+    );
     return this;
   }
 }
@@ -394,25 +368,72 @@ extension MultiWidgetMatcherExtensions<W extends Widget>
   }
 }
 
-void _addAssertionToTimeline(
-  CheckFailure? failure,
-  void Function(Subject<Element>) condition,
-  Element element,
+/// Throws a [PropertyCheckFailure] unless the value [read] returns meets
+/// [match].
+///
+/// [label] names the value, e.g. `with prop 'width'`. A [PropReadFailure] of
+/// [read] fails the check with what was found instead.
+void assertMatch<T>({
+  required Element element,
+  required String widgetName,
+  required String label,
+  required T? Function() read,
+  required MatchProp<T> match,
+}) {
+  final expected = describeMatch(label, match);
+  final T? value;
+  try {
+    value = read();
+  } on PropReadFailure catch (e, stackTrace) {
+    _addAssertionToTimeline('$widgetName $expected', e.actual, element);
+    _throwPropertyCheckFailure(
+      widgetName,
+      expected,
+      e.actual,
+      e.cause == null ? null : stackTrace,
+    );
+  }
+  final failure = checkCondition(value, match);
+  _addAssertionToTimeline('$widgetName $expected', failure?.actual, element);
+  if (failure != null) {
+    _throwPropertyCheckFailure(
+      widgetName,
+      expected,
+      failure.actual,
+      failure.stackTrace,
+    );
+  }
+}
+
+Never _throwPropertyCheckFailure(
+  String widgetName,
+  String expected,
+  String actual,
+  StackTrace? stackTrace,
 ) {
+  final failure = PropertyCheckFailure(
+    'Failed to match widget: $widgetName $expected, actual: $actual',
+    matcherDescription: expected.removePrefix('with '),
+  );
+  if (stackTrace == null) {
+    throw failure;
+  }
+  // point the failure at the code that threw, not at spot
+  Error.throwWithStackTrace(failure, stackTrace);
+}
+
+void _addAssertionToTimeline(String expected, String? actual, Element element) {
   if (timeline.mode == TimelineMode.off) {
     return;
   }
   final detailsSb = StringBuffer();
-  detailsSb.writeln(
-    'Expected: ${describe(condition).map((it) => it.trim()).join(' ')}',
-  );
+  detailsSb.writeln('Expected: $expected');
   detailsSb.writeln('Widget: $element');
   detailsSb.writeln(
     'Widget location: at ${element.debugWidgetLocation?.file.path}',
   );
-
-  if (failure != null) {
-    detailsSb.writeln('Actual: ${failure.rejection.which}');
+  if (actual != null) {
+    detailsSb.writeln('Actual: $actual');
   }
   final screenshot = timeline.takeScreenshotSync(
     annotators: [HighlightAnnotator.element(element)],
@@ -421,24 +442,8 @@ void _addAssertionToTimeline(
     eventType: 'Assertion',
     details: detailsSb.toString(),
     screenshot: screenshot,
-    color: failure == null ? Colors.grey : Colors.red,
+    color: actual == null ? Colors.grey : Colors.red,
   );
-}
-
-/// Extension which throws a [PropertyCheckFailure] when a [CheckFailure] is detected.
-extension ThrowCheckFailure on CheckFailure? {
-  /// Throws a [PropertyCheckFailure] if the [CheckFailure] is not `null`.
-  void throwPropertyCheckFailure<T>(Condition<T> condition, Object? actual) {
-    if (this == null) {
-      return;
-    }
-    final errorParts = describe(condition).map((it) => it.trim()).toList();
-    final errorMessage = errorParts.join(' ');
-    throw PropertyCheckFailure(
-      'Failed to match widget: $errorMessage, actual: ${this!.rejection.actual.joinToString()}',
-      matcherDescription: errorParts.skip(1).join(' ').removePrefix('with '),
-    );
-  }
 }
 
 /// Represents a failure in a property check within widget testing.

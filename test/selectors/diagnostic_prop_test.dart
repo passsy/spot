@@ -341,7 +341,7 @@ void main() {
 /// A local so the two tests that assert it cannot drift apart, and because
 /// adjacent strings inside a list literal read as a forgotten comma.
 const notFoundMessage =
-    'Could not find Icon with prop "semanticLabel" equals \'remove\' '
+    'Could not find Icon with prop "semanticLabel" that: equals \'remove\' '
     'in widget tree';
 
 /// Reports how often it was asked for its diagnostic properties.
