@@ -17,6 +17,7 @@
 ### Performance
 
 - Improvement: `spot` and `act` are faster on widgets with many children, such as a long `Column` or `ListView`. #184
+- Improvement: Passing tests no longer pay for the timeline report they never write. Screenshots, callers and widget trees of failed checks are only processed when a report is generated. #181 #182 #183
 
 ## 0.22.0
 
