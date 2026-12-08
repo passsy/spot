@@ -1,6 +1,11 @@
 /// Matchers for Material widgets, built on spot.
 library;
 
+export 'package:spot_material/src/alert_dialog.dart'
+    show AlertDialogMatcher, AlertDialogSelector;
+export 'package:spot_material/src/app_bar.dart'
+    show AppBarMatcher, AppBarSelector;
+export 'package:spot_material/src/badge.dart' show BadgeMatcher, BadgeSelector;
 export 'package:spot_material/src/bottom_navigation_bar.dart'
     show BottomNavigationBarMatcher, BottomNavigationBarSelector;
 export 'package:spot_material/src/button_style_button.dart'
@@ -25,6 +30,8 @@ export 'package:spot_material/src/dropdown_button.dart'
     show DropdownButtonMatcher, DropdownButtonSelector;
 export 'package:spot_material/src/dropdown_menu.dart'
     show DropdownMenuMatcher, DropdownMenuSelector;
+export 'package:spot_material/src/expansion_tile.dart'
+    show ExpansionTileMatcher, ExpansionTileSelector;
 export 'package:spot_material/src/floating_action_button.dart'
     show FloatingActionButtonMatcher, FloatingActionButtonSelector;
 export 'package:spot_material/src/icon_button.dart'
@@ -54,6 +61,8 @@ export 'package:spot_material/src/selectable_text.dart'
     show SelectableTextMatcher, SelectableTextSelector;
 export 'package:spot_material/src/slider.dart'
     show SliderMatcher, SliderSelector;
+export 'package:spot_material/src/snack_bar.dart'
+    show SnackBarMatcher, SnackBarSelector;
 export 'package:spot_material/src/switch.dart'
     show SwitchMatcher, SwitchSelector;
 export 'package:spot_material/src/switch_list_tile.dart'
