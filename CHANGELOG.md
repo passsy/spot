@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- New: `WidgetSelector.withWidgetProp(prop:, match:)` and `withElementProp(prop:, match:)` filter by a prop with a checks condition, the selector counterparts of `hasWidgetProp()` and `hasElementProp()`. #PR
+  ```dart
+  final maxLines = widgetProp('maxLines', (Text widget) => widget.maxLines);
+  spot<Text>().withWidgetProp(prop: maxLines, match: (it) => it.isGreaterThan(2));
+  ```
 - Breaking: spot now requires Dart 3.8 / Flutter 3.32. Jaspr, which renders the timeline report, is updated to 0.23. #157
 - Breaking: `TimelineEvent` has new required constructor parameters (`frameNumber`, `renderedFrameNumber`, `testWorkMicros`, `frameClockStep`, `totalGenerationMicros`, `totalTestWorkMicros`, `wallTime`, `widgetTree`, `structuredWidgetTree`), and `Timeline` has the new member `renderedFrameCount`. This only affects code that creates events or implements `Timeline` itself. #157
 
