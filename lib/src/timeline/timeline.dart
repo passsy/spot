@@ -554,9 +554,12 @@ final class _Timeline extends Timeline {
     Screenshot? screenshot, {
     required bool full,
   }) {
-    if (_captureNextFrameInFull || _captureRemainingFramesInFull) {
-      _captureNextFrameInFull = false;
-      frameTrees.captureInFull();
+    // A past frame can no longer be described as it was.
+    if (frameTrees.snapshot.isFromThisFrame) {
+      if (_captureNextFrameInFull || _captureRemainingFramesInFull) {
+        _captureNextFrameInFull = false;
+        frameTrees.inFull = true;
+      }
     }
     frameTrees.record(screenshot, full: full);
   }
@@ -615,7 +618,8 @@ final class _Timeline extends Timeline {
 
     // Still the same frame, checked above, so the widgets can still be
     // measured in a new screenshot.
-    event.frameTrees.record(
+    _recordFrame(
+      event.frameTrees,
       updatedScreenshot,
       full: _wantsFullRenderProperties,
     );
@@ -1167,19 +1171,7 @@ class _FrameTrees {
 
   /// Whether this frame is described in full while it is current, see
   /// [Timeline.captureNextFrameInFull].
-  bool get inFull => _inFull;
-  bool _inFull = false;
-
-  /// Describes this frame in full from now on.
-  void captureInFull() {
-    if (_inFull) {
-      return;
-    }
-    _inFull = true;
-    // Trees built before say they were not captured in full.
-    _widgetTree = null;
-    _structuredTrees.clear();
-  }
+  bool inFull = false;
 
   /// Records what a report shows of this frame and is gone after it: the
   /// render objects and, when [inFull], what the widgets describe.
@@ -1196,8 +1188,19 @@ class _FrameTrees {
     if (!snapshot.isFromThisFrame) {
       return;
     }
-    widgetTree;
-    structuredTree(screenshot);
+    try {
+      widgetTree;
+      structuredTree(screenshot);
+    } catch (error, stackTrace) {
+      // Also called from the error handler, where a half laid out tree may not
+      // be describable. The report builds it later, which must not fail a test.
+      developer.log(
+        'Could not describe the widgets of a frame',
+        name: 'spot.timeline',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   /// The tree as text, one widget per line.
@@ -1297,8 +1300,10 @@ class _FrameTrees {
         renderProperties: _renderProperties,
         renderSnapshots: renderSnapshots,
       ),
-      // The report hints at Timeline.captureNextFrameInFull when false.
-      'capturedInFull': inFull,
+      // Built while the frame is current, mutable objects show their values of
+      // this frame. The report hints at Timeline.captureNextFrameInFull when
+      // false.
+      'capturedInFull': snapshot.isFromThisFrame,
     };
   }
 }
