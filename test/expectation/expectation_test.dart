@@ -456,6 +456,106 @@ void main() {
     });
   });
 
+  group('edge cases', () {
+    test('equals compares collections by identity, deepEquals by content', () {
+      _fails<List<int>>([1], (it) => it.equals([1]));
+      _passes<List<int>>([1], (it) => it.deepEquals([1]));
+    });
+
+    test('deepEquals keeps lists, sets and maps apart', () {
+      _fails<Object>([1], (it) => it.deepEquals({1}));
+      _fails<Object>({1}, (it) => it.deepEquals([1]));
+      _fails<Object>({'a': 1}, (it) => it.deepEquals([1]));
+    });
+
+    test('deepEquals matches every set element once', () {
+      final twoOnes = {
+        [1],
+        [1],
+      };
+      final oneAndTwo = {
+        [1],
+        [2],
+      };
+      _fails<Object>(twoOnes, (it) => it.deepEquals(oneAndTwo));
+      _fails<Object>(oneAndTwo, (it) => it.deepEquals(twoOnes));
+    });
+
+    test('isA accepts null for a nullable type', () {
+      _passes<Object?>(null, (it) => it.isA<String?>().isNull());
+    });
+
+    test('a failed isA skips the conditions that follow', () {
+      _fails<Object>(
+        1,
+        (it) => it.isA<String>().has((s) => fail('read $s'), 'length'),
+        clause: 'is a String',
+      );
+    });
+
+    test('a failed has skips the nested conditions', () {
+      _fails<List<int>>(
+        <int>[],
+        (it) => it.first.satisfies('never runs', (_) => fail('ran')),
+        clause: 'has first',
+      );
+    });
+
+    test('comparisons mix int and double', () {
+      _passes(2, (it) => it.isGreaterThan(1.5));
+      _passes(1.5, (it) => it.isLessThan(2));
+    });
+
+    test('every names the first failing element', () {
+      _fails(
+        [1, -2, -3],
+        (it) => it.every((e) => e.isGreaterThan(0)),
+        clause: 'every element is greater than <0>',
+        actual: 'element at 1 <-2>',
+      );
+    });
+
+    test('every without a condition passes', () {
+      expect(describeCondition<List<int>>((it) => it.every((e) {})), [
+        'every element',
+      ]);
+      _passes([1], (it) => it.every((e) {}));
+    });
+
+    test('every keeps the stack trace of a throwing element condition', () {
+      final failure = checkCondition(
+        [1],
+        (it) =>
+            it.every((e) => e.satisfies('is fine', (v) => _throwBoom(v) == 0)),
+      );
+      expect(failure?.actual, 'element at 0 Bad state: boom');
+      expect(failure?.stackTrace.toString(), contains('_throwBoom'));
+    });
+
+    test('a condition that throws outside a clause is not caught', () {
+      expect(
+        () => checkCondition(1, (it) => throw StateError('bug in the test')),
+        throwsStateError,
+      );
+    });
+
+    test('describing walks nested and chained conditions', () {
+      expect(
+        describeCondition<Object?>((it) {
+          it.isNotNull().isA<List<String>>()
+            ..length.isGreaterThan(0)
+            ..every((e) => e.startsWith('a'));
+        }),
+        [
+          'is not null',
+          'is a List<String>',
+          'has length that: is greater than <0>',
+          "every element starts with 'a'",
+        ],
+      );
+    });
+  });
+
   group('literal', () {
     test('quotes strings and escapes quotes and line breaks', () {
       expect(literal('a'), "'a'");
@@ -479,6 +579,30 @@ void main() {
     test('prints a RegExp as its pattern', () {
       expect(literal(RegExp('a.b')), '/a.b/');
     });
+
+    test('prints the first 25 elements of a long or endless iterable', () {
+      final longList = List.generate(30, (i) => i);
+      expect(literal(longList), endsWith('<24>, ...]'));
+      final endless = Iterable.generate(1 << 62, (i) => i);
+      expect(literal(endless), endsWith('<24>, ...)'));
+    });
+
+    test('prints a collection that contains itself', () {
+      final list = <Object>[1];
+      list.add(list);
+      expect(literal(list), '[<1>, (recursive)]');
+      final map = <String, Object>{};
+      map['self'] = map;
+      expect(literal(map), "{'self': (recursive)}");
+    });
+
+    test(
+      'prints the same collection twice when it is not nested in itself',
+      () {
+        final inner = [1];
+        expect(literal([inner, inner]), '[[<1>], [<1>]]');
+      },
+    );
   });
 
   test('a custom condition reads like a built-in one', () {

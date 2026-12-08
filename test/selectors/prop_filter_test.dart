@@ -23,7 +23,7 @@ void main() {
     );
   });
 
-  testWidgets('withWidgetProp filters with a checks condition', (tester) async {
+  testWidgets('withWidgetProp filters with a condition', (tester) async {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
@@ -50,9 +50,7 @@ void main() {
     );
   });
 
-  testWidgets('withElementProp filters with a checks condition', (
-    tester,
-  ) async {
+  testWidgets('withElementProp filters with a condition', (tester) async {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
@@ -68,5 +66,75 @@ void main() {
     spot<Text>()
         .withElementProp(prop: depth, match: (it) => it.isLessThan(0))
         .doesNotExist();
+  });
+
+  group('selector description', () {
+    testWidgets('joins the clauses of a condition with and', (tester) async {
+      final maxLines = widgetProp('maxLines', (Text w) => w.maxLines);
+      final selector = spot<Text>().withWidgetProp(
+        prop: maxLines,
+        match: (it) {
+          it
+            ..isGreaterThan(1)
+            ..isLessThan(5);
+        },
+      );
+      expect(
+        selector.toString(),
+        contains(
+          "with prop 'maxLines' that: is greater than <1> and is less than <5>",
+        ),
+      );
+    });
+
+    testWidgets('omits that: for a condition without clauses', (tester) async {
+      final maxLines = widgetProp('maxLines', (Text w) => w.maxLines);
+      final selector = spot<Text>().withWidgetProp(
+        prop: maxLines,
+        match: (it) {},
+      );
+      expect(selector.toString(), contains("with prop 'maxLines'"));
+      expect(selector.toString(), isNot(contains('that:')));
+    });
+  });
+
+  testWidgets('a condition that throws does not match', (tester) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(children: [Text('a'), Text('b')]),
+      ),
+    );
+    final data = widgetProp('data', (Text w) => w.data);
+    spot<Text>()
+        .withWidgetProp(
+          prop: data,
+          match: (it) => it.satisfies('is fine', (_) => throw StateError('x')),
+        )
+        .doesNotExist();
+  });
+
+  testWidgets('a null prop value only matches a null condition', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(children: [Text('a', maxLines: 2), Text('b')]),
+      ),
+    );
+    final maxLines = widgetProp('maxLines', (Text w) => w.maxLines);
+    spot<Text>()
+        .withWidgetProp(prop: maxLines, match: (it) => it.isGreaterThan(0))
+        .existsOnce()
+        .hasText('a');
+    spot<Text>()
+        .withWidgetProp(prop: maxLines, match: (it) => it.isNull())
+        .existsOnce()
+        .hasText('b');
+    spot<Text>()
+        .withWidgetProp<int?>(prop: maxLines, match: (it) => it.equals(null))
+        .existsOnce()
+        .hasText('b');
   });
 }

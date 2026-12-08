@@ -71,6 +71,79 @@ void main() {
       );
     });
 
+    testWidgets('hasDiagnosticProp fails on a missing prop', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
+      );
+
+      expect(
+        () {
+          spot<Icon>().existsOnce().hasDiagnosticProp<String>(
+            'missing',
+            (it) => it.isNotNull(),
+          );
+        },
+        throwsPropertyCheckFailure(
+          contains(
+            'with property missing that: is not null, actual: Has no prop "missing"',
+          ),
+        ),
+      );
+      spot<Icon>()
+          .withDiagnosticProp<String>('missing', (it) => it.isNull())
+          .doesNotExist();
+    });
+
+    testWidgets('hasDiagnosticProp fails on a prop of another type', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
+      );
+
+      expect(
+        () {
+          spot<Icon>().existsOnce().hasDiagnosticProp<int>(
+            'semanticLabel',
+            (it) => it.equals(1),
+          );
+        },
+        throwsPropertyCheckFailure(
+          contains(
+            'Has no prop "semanticLabel" of type "int", the type is "String"',
+          ),
+        ),
+      );
+      spot<Icon>()
+          .withDiagnosticProp<int>('semanticLabel', (it) => it.equals(1))
+          .doesNotExist();
+    });
+
+    testWidgets('a prop without value hands null to the condition', (
+      tester,
+    ) async {
+      await tester.pumpWidget(MaterialApp(home: Icon(Icons.add)));
+
+      spot<Icon>().existsOnce().hasDiagnosticProp<String>(
+        'semanticLabel',
+        (it) => it.isNull(),
+      );
+      spot<Icon>()
+          .withDiagnosticProp<String>('semanticLabel', (it) => it.isNull())
+          .existsOnce();
+      expect(
+        () {
+          spot<Icon>().existsOnce().hasDiagnosticProp<String>(
+            'semanticLabel',
+            (it) => it.startsWith('a'),
+          );
+        },
+        throwsPropertyCheckFailure(
+          contains("that: starts with 'a', actual: <null>"),
+        ),
+      );
+    });
+
     testWidgets('withDiagnosticProp', (tester) async {
       await tester.pumpWidget(
         MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
@@ -393,5 +466,11 @@ WidgetSelector<_FontSizeOfContext> _spotFontSizeOfContext() {
     stages: [WidgetTypeFilter<_Marker>()],
     mapElementToWidget: (element) =>
         _FontSizeOfContext(DefaultTextStyle.of(element).style.fontSize!),
+  );
+}
+
+Matcher throwsPropertyCheckFailure(Matcher message) {
+  return throwsA(
+    isA<PropertyCheckFailure>().having((e) => e.message, 'message', message),
   );
 }
