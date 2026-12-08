@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-- Fix: Passing tests no longer serialize the widget tree for every timeline event. 0.23.0 turned the whole tree into text and JSON while each event was added, which made large robot suites in the default `reportOnError` mode several times slower than with `TimelineMode.off`. In `reportOnError` mode, passing frames now only copy bounds and core render-object layout/runtime fields (`size`, `constraints`, `geometry`, `parentData`, scroll offset, animated opacity, selection) in one walk, while the failing frame (and `TimelineMode.always`/`live`) records full render-object diagnostics; the text and structured trees are built only when a report is written. The "Tree text" tab lists the widgets with their properties, like `Text("Hello")`, instead of Flutter's element dump. #192
+- Fix: Passing tests no longer serialize the widget tree for every timeline event. #192
+  0.23.0 turned the whole tree into text and JSON while each event was added, which made large robot suites in the default `reportOnError` mode several times slower than with `TimelineMode.off`.
+  The text and structured trees are now built only when a report is written.
+  The "Tree text" tab lists the widgets with their properties, like `Text("Hello")`, instead of Flutter's element dump.
+- Improvement: In `reportOnError` mode, passing frames copy only the bounds and core render-object fields (`size`, `constraints`, `geometry`, `parentData`, scroll offset, animated opacity, selection) in one walk of the render tree. #194
+  The failing frame, and every frame in `TimelineMode.always` and `live`, still records the full render-object diagnostics.
 - Improvement: The `widgetTree` and `structuredWidgetTree` parameters of the `TimelineEvent` constructor are optional, which softens the breaking change of 0.23.0. #192
 
 ## 0.23.0
