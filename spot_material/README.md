@@ -18,11 +18,3 @@ import 'package:spot_material/spot_material.dart';
 spot<Tooltip>().existsOnce().hasMessage('Favorite');
 spot<ElevatedButton>().withEnabled(true).existsOnce();
 ```
-
-## Generate the matchers
-
-The matchers are generated from the diagnostic properties of each widget:
-
-```sh
-flutter test test/generate_widget_matchers.dart
-```
