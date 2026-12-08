@@ -1,14 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meta/meta.dart';
-import 'package:spot/src/checks/checks_nullability.dart';
+import 'package:spot/src/expectation/expectation.dart';
 import 'package:spot/src/spot/diagnostic_props.dart';
 import 'package:spot/src/spot/filters/predicate_filter.dart';
 import 'package:spot/src/spot/selectors.dart';
 import 'package:spot/src/spot/widget_selector.dart';
 
 /// Filters a [WidgetSelector] by the props of its widgets, elements, states
-/// and render objects, with the same checks conditions the matchers of
+/// and render objects, with the same conditions the matchers of
 /// [WidgetMatcherExtensions] use.
 ///
 /// | Layer | Prop | Selector | Matcher |
@@ -23,7 +23,8 @@ import 'package:spot/src/spot/widget_selector.dart';
 extension WidgetSelectorProp<W extends Widget> on WidgetSelector<W> {
   /// Finds the widgets whose [prop] meets the [match] condition.
   ///
-  /// A `null` value only passes a condition that accepts it, like `isNull()`.
+  /// A `null` value only passes a condition that accepts it, like
+  /// `equals(null)` or `isNull()`.
   ///
   /// #### Example usage:
   /// ```dart
@@ -123,18 +124,15 @@ extension WidgetSelectorProp<W extends Widget> on WidgetSelector<W> {
     T? Function(Element element) read,
     MatchProp<T> match,
   ) {
-    void condition(Subject<Element> subject) {
-      final value = subject.context.nest<T?>(
-        () => [label],
-        (element) => extractProp(() => read(element)),
-      );
-      matchProp(match, value);
-    }
-
-    final name = describe(condition).map((it) => it.trim()).join(' ');
     return whereElement((element) {
-      return softCheckHideNull(element, condition) == null;
-    }, description: name);
+      final T? value;
+      try {
+        value = read(element);
+      } on PropReadFailure {
+        return false;
+      }
+      return checkCondition(value, match) == null;
+    }, description: describeMatch(label, match));
   }
 }
 
@@ -183,7 +181,7 @@ extension PropGetter<W extends Widget> on WidgetSelector<W> {
 
 /// Filters by props with a plain `bool` predicate.
 ///
-/// Superseded by [WidgetSelectorProp], whose `with*Prop` methods take a checks
+/// Superseded by [WidgetSelectorProp], whose `with*Prop` methods take a
 /// condition and describe it in the failure message.
 extension PropSelectorQueries<W extends Widget> on ChainableSelectors<W> {
   /// Filters by a widget [prop] with a `bool` predicate.
@@ -246,23 +244,18 @@ extension PropSelectorQueries<W extends Widget> on ChainableSelectors<W> {
   }
 }
 
-/// A Function that fires checks against [T] using the [Subject] API
+/// A condition on a value of type [T], like `(it) => it.equals(3)`.
 ///
-/// The [Subject] keeps the error states and is further processed
-typedef MatchProp<T> = void Function(Subject<T>);
+/// See [Expectation] for the available conditions.
+typedef MatchProp<T> = void Function(Expectation<T> it);
 
-/// Extension on [MatchProp<T>] to handle nullable types.
-///
-/// Provides methods to convert a matcher of nullable types to a matcher of
-/// non-nullable types, ensuring nullability is appropriately handled in
-/// matchers.
-extension MatchPropNullable<T> on MatchProp<T> {
-  /// Converts a [MatchProp<T>] to [MatchProp<T?>], hiding its nullability.
-  MatchProp<T?> hideNullability() {
-    return (Subject<T?> subject) {
-      this.call(subject.hideNullability());
-    };
+/// `label that: <clauses>`, or just [label] when [match] has no clauses.
+String describeMatch<T>(String label, MatchProp<T> match) {
+  final clauses = describeCondition(match);
+  if (clauses.isEmpty) {
+    return label;
   }
+  return '$label that: ${clauses.join(' and ')}';
 }
 
 /// A property of a widget [W] with a [name], read with [get].
@@ -418,26 +411,6 @@ T readRenderObjectProp<R extends RenderObject, T>(
     throw PropReadFailure('a ${renderObject.runtimeType}, not a $R');
   }
   return _guard(prop.name, () => prop.get(renderObject));
-}
-
-/// Applies [match] to [value]. A non-nullable [T] rejects `null` unless the
-/// condition is `isNull()`, a nullable [T] hands `null` to [match].
-void matchProp<T>(MatchProp<T> match, Subject<T?> value) {
-  if (null is T) {
-    match(value as Subject<T>);
-  } else {
-    match.hideNullability()(value);
-  }
-}
-
-/// Runs [read] for a condition: a [PropReadFailure] or a throwing getter
-/// rejects the value instead of escaping the check.
-Extracted<T> extractProp<T>(T Function() read) {
-  try {
-    return Extracted.value(read());
-  } on PropReadFailure catch (e) {
-    return Extracted.rejection(actual: [e.actual]);
-  }
 }
 
 T _guard<T>(String name, T Function() read) {

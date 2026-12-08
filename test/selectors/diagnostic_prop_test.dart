@@ -71,6 +71,106 @@ void main() {
       );
     });
 
+    testWidgets('hasDiagnosticProp fails on a missing prop', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
+      );
+
+      expect(
+        () {
+          spot<Icon>().existsOnce().hasDiagnosticProp<String>(
+            'missing',
+            (it) => it.isNotNull(),
+          );
+        },
+        throwsPropertyCheckFailure(
+          contains(
+            'with property missing that: is not null, actual: Has no prop "missing"',
+          ),
+        ),
+      );
+      spot<Icon>()
+          .withDiagnosticProp<String>('missing', (it) => it.isNull())
+          .doesNotExist();
+    });
+
+    testWidgets('hasDiagnosticProp fails on a prop of another type', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
+      );
+
+      expect(
+        () {
+          spot<Icon>().existsOnce().hasDiagnosticProp<int>(
+            'semanticLabel',
+            (it) => it.equals(1),
+          );
+        },
+        throwsPropertyCheckFailure(
+          contains(
+            'Has no prop "semanticLabel" of type "int", the type is "String"',
+          ),
+        ),
+      );
+      spot<Icon>()
+          .withDiagnosticProp<int>('semanticLabel', (it) => it.equals(1))
+          .doesNotExist();
+    });
+
+    testWidgets('a prop without value hands null to the condition', (
+      tester,
+    ) async {
+      await tester.pumpWidget(MaterialApp(home: Icon(Icons.add)));
+
+      spot<Icon>().existsOnce().hasDiagnosticProp<String>(
+        'semanticLabel',
+        (it) => it.isNull(),
+      );
+      spot<Icon>()
+          .withDiagnosticProp<String>('semanticLabel', (it) => it.isNull())
+          .existsOnce();
+      expect(
+        () {
+          spot<Icon>().existsOnce().hasDiagnosticProp<String>(
+            'semanticLabel',
+            (it) => it.startsWith('a'),
+          );
+        },
+        throwsPropertyCheckFailure(
+          contains("that: starts with 'a', actual: <null>"),
+        ),
+      );
+    });
+
+    testWidgets('a property without default is null, not a sentinel', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const _Diagnostics());
+      final matcher = spot<_Diagnostics>().existsOnce();
+
+      matcher.hasDiagnosticProp<Object?>('unset', (it) => it.isNull());
+      spot<_Diagnostics>()
+          .withDiagnosticProp<Object?>('unset', (it) => it.isNull())
+          .existsOnce();
+    });
+
+    testWidgets('a default value is the value, with its type checked', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const _Diagnostics());
+      final matcher = spot<_Diagnostics>().existsOnce();
+
+      matcher.hasDiagnosticProp<int>('defaultInt', (it) => it.equals(3));
+      expect(() {
+        matcher.hasDiagnosticProp<String>('defaultInt', (it) => it.isNull());
+      }, throwsPropertyCheckFailure(contains('the type is "int"')));
+      spot<_Diagnostics>()
+          .withDiagnosticProp<String>('defaultInt', (it) => it.isNull())
+          .doesNotExist();
+    });
+
     testWidgets('withDiagnosticProp', (tester) async {
       await tester.pumpWidget(
         MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
@@ -341,7 +441,7 @@ void main() {
 /// A local so the two tests that assert it cannot drift apart, and because
 /// adjacent strings inside a list literal read as a forgotten comma.
 const notFoundMessage =
-    'Could not find Icon with prop "semanticLabel" equals \'remove\' '
+    'Could not find Icon with prop "semanticLabel" that: equals \'remove\' '
     'in widget tree';
 
 /// Reports how often it was asked for its diagnostic properties.
@@ -394,4 +494,28 @@ WidgetSelector<_FontSizeOfContext> _spotFontSizeOfContext() {
     mapElementToWidget: (element) =>
         _FontSizeOfContext(DefaultTextStyle.of(element).style.fontSize!),
   );
+}
+
+Matcher throwsPropertyCheckFailure(Matcher message) {
+  return throwsA(
+    isA<PropertyCheckFailure>().having((e) => e.message, 'message', message),
+  );
+}
+
+class _Diagnostics extends StatelessWidget {
+  const _Diagnostics();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<String>('unset', null));
+    properties.add(
+      DiagnosticsProperty<int>('defaultInt', null, defaultValue: 3),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox();
+  }
 }

@@ -114,18 +114,18 @@ void main() {
         testWidgets('snapshot', (tester) async {
           await tester.pumpWidget(tree.value);
           final foundSnapshot = spotText('foo').snapshot();
-          check(foundSnapshot.discovered).isA<List<WidgetTreeNode>>();
-          check(foundSnapshot.discovered).length.equals(1);
-          check(foundSnapshot.element).isA<Element>();
-          check(foundSnapshot.widget).isA<AnyText>();
-          check(foundSnapshot.discoveredElement).isA<Element>();
+          expect(foundSnapshot.discovered, isA<List<WidgetTreeNode>>());
+          expect(foundSnapshot.discovered, hasLength(1));
+          expect(foundSnapshot.element, isA<Element>());
+          expect(foundSnapshot.widget, isA<AnyText>());
+          expect(foundSnapshot.discoveredElement, isA<Element>());
 
           final notFound = spotText('bar').snapshot();
-          check(notFound.discovered).length.equals(0);
-          check(notFound.discovered).isEmpty();
-          check(notFound.widget).isNull();
-          check(notFound.element).isNull();
-          check(notFound.discoveredElement).isNull();
+          expect(notFound.discovered, hasLength(0));
+          expect(notFound.discovered, isEmpty);
+          expect(notFound.widget, isNull);
+          expect(notFound.element, isNull);
+          expect(notFound.discoveredElement, isNull);
         });
       });
     }
@@ -291,6 +291,79 @@ void main() {
       spotText('username').whereIsNotEditable().existsExactlyNTimes(3);
     });
   });
+
+  group('spotTextWhere conditions', () {
+    Widget twoTexts() {
+      return const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(children: [Text('ab'), Text('b')]),
+      );
+    }
+
+    testWidgets('describes a cascade with and', (tester) async {
+      final text = spotTextWhere((it) {
+        it
+          ..startsWith('a')
+          ..endsWith('b');
+      });
+      expect('$text', contains("starts with 'a' and ends with 'b'"));
+    });
+
+    testWidgets('a condition throwing for one text skips only that text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(twoTexts());
+      final text = spotTextWhere((it) {
+        it
+          ..satisfies('accepts candidate', (s) {
+            if (s == 'b') {
+              throw StateError('bad candidate');
+            }
+            return true;
+          })
+          ..endsWith('b');
+      });
+      text.existsOnce().hasText('ab');
+    });
+  });
+
+  testWidgets(
+    'a prop assertion adds a timeline event with expected and actual',
+    (tester) async {
+      timeline.mode = TimelineMode.always;
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text('ab'),
+        ),
+      );
+      final data = widgetProp('data', (Text w) => w.data);
+      final matcher = spot<Text>().existsOnce();
+
+      matcher.hasWidgetProp(prop: data, match: (it) => it.startsWith('a'));
+      final passed = timeline.events.last;
+      expect(
+        passed.details,
+        contains("Expected: Text with prop 'data' that: starts with 'a'"),
+      );
+      expect(passed.details, isNot(contains('Actual:')));
+
+      expect(() {
+        matcher.hasWidgetProp(
+          prop: data,
+          match: (it) {
+            it
+              ..startsWith('a')
+              ..endsWith('z');
+          },
+        );
+      }, throwsA(isA<PropertyCheckFailure>()));
+      final failed = timeline.events.last;
+      expect(failed.details, contains("starts with 'a' and ends with 'z'"));
+      expect(failed.details, contains("Actual: 'ab'"));
+      expect(failed.color, isNot(passed.color));
+    },
+  );
 
   group('spotTextWhere', () {
     for (final tree in trees.entries) {
