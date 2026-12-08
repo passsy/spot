@@ -3,7 +3,8 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spot/spot.dart' show SelectorToSnapshot, spot;
+import 'package:spot/spot.dart'
+    show SelectorToSnapshot, WidgetSnapshotShorthands, spot;
 import 'package:spot/src/spot/tree_snapshot.dart';
 
 void main() {
@@ -319,9 +320,9 @@ void main() {
         Builder(builder: (_) => Builder(builder: (_) => _CountingBox())),
       );
       final tree = currentWidgetTreeSnapshot();
-      final box = tester.renderObject<_RenderCountingBox>(
-        find.byType(_CountingBox),
-      );
+      final box =
+          spot<_CountingBox>().snapshot().discoveredRenderObject
+              as _RenderCountingBox;
       box.described = 0;
 
       final data = tree.toStructuredData();
@@ -417,9 +418,9 @@ void main() {
           ),
         );
 
-        final box = tester.renderObject<_RenderCountingBox>(
-          find.byType(_CountingBox),
-        );
+        final box =
+            spot<_CountingBox>().snapshot().discoveredRenderObject
+                as _RenderCountingBox;
         box.described = 0;
 
         final tree = currentWidgetTreeSnapshot();
