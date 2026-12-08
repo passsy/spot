@@ -123,6 +123,12 @@ void main() {
       'every element is greater than <0>',
     );
     expect(checkCondition([1, 2], (it) => it.unorderedEquals([2, 1])), isNull);
+    expect(checkCondition([1, 2], (it) => it.length.equals(2)), isNull);
+    expect(checkCondition([1, 2], (it) => it.first.equals(1)), isNull);
+    expect(
+      checkCondition(<int>[], (it) => it.first.equals(1))?.clause,
+      'has first',
+    );
     final nested = [
       {'a': 1},
     ];
