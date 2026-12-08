@@ -356,6 +356,12 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
     Map<RenderObject, List<RenderProperty>>? renderProperties,
     Map<RenderObject, RenderObjectSnapshot>? renderSnapshots,
   }) {
+    if (renderProperties != null && renderSnapshots != null) {
+      throw ArgumentError(
+        'Pass either renderProperties or renderSnapshots, not both. '
+        'renderSnapshots would be ignored.',
+      );
+    }
     Map<RenderObject, Rect> measureNow() {
       if (captureRenderObject == null || capturePaintBounds == null) {
         return const {};
