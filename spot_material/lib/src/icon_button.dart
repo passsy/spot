@@ -17,7 +17,7 @@ final _icon = widgetProp<IconButton, IconData?>('icon', (widget) {
 });
 final _selected = widgetProp<IconButton, bool?>(
   'isSelected',
-  (widget) => widget.isSelected,
+  (widget) => widget.isSelected ?? false,
 );
 
 /// Filters [IconButton]s by their state, tooltip and icon.
@@ -130,10 +130,10 @@ extension IconButtonMatcher on WidgetMatcher<IconButton> {
     return hasWidgetProp(prop: _selected, match: (it) => it.isTrue());
   }
 
-  /// Asserts that the icon button is a toggle button that is not selected.
+  /// Asserts that the icon button is not selected.
   ///
-  /// Fails for an icon button without [IconButton.isSelected], because it is
-  /// no toggle button.
+  /// An icon button without [IconButton.isSelected] is no toggle button and
+  /// counts as not selected.
   WidgetMatcher<IconButton> isNotSelected() {
     return hasWidgetProp(prop: _selected, match: (it) => it.isFalse());
   }

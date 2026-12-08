@@ -62,7 +62,6 @@ void main() {
         .existsOnce();
     spot<TextField>().withErrorText('Too short').existsOnce();
     spot<TextField>().whereErrorText((it) => it.contains('short')).existsOnce();
-    spot<TextField>().withErrorText(null).existsExactlyNTimes(2);
     spot<TextField>().withEnabled(false).existsOnce().hasLabelText('Disabled');
     spot<TextField>().withEnabled(true).existsExactlyNTimes(2);
     spot<TextField>().withObscured(true).existsOnce().hasMaxLength(20);
@@ -82,6 +81,46 @@ void main() {
     await act.enterText(password, 'hunter2');
     password.existsOnce().hasText('hunter2');
     spot<TextField>().withText('hunter2').existsOnce().isObscured();
+  });
+
+  testWidgets('tells whether a field has the focus', (tester) async {
+    await pumpFields(tester);
+
+    password.existsOnce().isNotFocused();
+    await act.tap(password);
+    password.existsOnce().isFocused();
+  });
+
+  testWidgets('TextField.enabled overrides the decoration', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Material(
+          child: TextField(
+            enabled: false,
+            decoration: InputDecoration(labelText: 'Off'),
+          ),
+        ),
+      ),
+    );
+
+    spot<TextField>().withEnabled(false).existsOnce().isDisabled();
+  });
+
+  testWidgets('ignores a field nested in the decoration icon', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: TextField(
+            controller: TextEditingController(text: 'outer'),
+            decoration: const InputDecoration(
+              icon: SizedBox(width: 50, child: TextField()),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    spot<TextField>().withText('outer').existsOnce().hasText('outer');
   });
 
   testWidgets('asserts and reads text field props', (tester) async {

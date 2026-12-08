@@ -10,15 +10,9 @@ final _selected = widgetProp<ListTile, bool?>(
   'selected',
   (widget) => widget.selected,
 );
-final _dense = widgetProp<ListTile, bool?>('dense', (widget) => widget.dense);
-final _isThreeLine = widgetProp<ListTile, bool?>(
-  'isThreeLine',
-  (widget) => widget.isThreeLine,
-);
-final _tappable = widgetProp<ListTile, bool?>(
-  'tappable',
-  (widget) => widget.onTap != null || widget.onLongPress != null,
-);
+final _tappable = widgetProp<ListTile, bool?>('tappable', (widget) {
+  return widget.enabled && (widget.onTap != null || widget.onLongPress != null);
+});
 
 /// Filters [ListTile]s by their state.
 ///
@@ -47,30 +41,11 @@ extension ListTileSelector on WidgetSelector<ListTile> {
     return whereProp(_selected, equalsOrNull(selected));
   }
 
-  /// Finds the [ListTile]s whose [ListTile.dense] is set to [dense].
-  ///
-  /// Only matches what is set on the widget, `null` leaves it to the
-  /// `ListTileTheme`.
-  @useResult
-  WidgetSelector<ListTile> withDense(bool? dense) {
-    return whereProp(_dense, equalsOrNull(dense));
-  }
-
-  /// Finds the [ListTile]s whose [ListTile.isThreeLine] is set to
-  /// [threeLine].
-  ///
-  /// Only matches what is set on the widget, `null` leaves it to the
-  /// `ListTileTheme`.
-  @useResult
-  WidgetSelector<ListTile> withThreeLine(bool? threeLine) {
-    return whereProp(_isThreeLine, equalsOrNull(threeLine));
-  }
-
   /// Finds the [ListTile]s that react to a tap or long press (`true`) or
   /// to neither (`false`).
   ///
-  /// A tile is tappable when [ListTile.onTap] or [ListTile.onLongPress] is
-  /// set, whether or not it is enabled.
+  /// A tile is tappable when it is enabled and [ListTile.onTap] or
+  /// [ListTile.onLongPress] is set.
   @useResult
   WidgetSelector<ListTile> withTappable(bool tappable) {
     return whereProp(_tappable, equalsOrNull(tappable));
@@ -104,31 +79,14 @@ extension ListTileMatcher on WidgetMatcher<ListTile> {
     return hasWidgetProp(prop: _selected, match: (it) => it.isFalse());
   }
 
-  /// Asserts what [ListTile.dense] is set to.
-  ///
-  /// Only checks what is set on the widget, `null` leaves it to the
-  /// `ListTileTheme`.
-  WidgetMatcher<ListTile> hasDense(bool? dense) {
-    return hasWidgetProp(prop: _dense, match: equalsOrNull(dense));
-  }
-
-  /// Asserts what [ListTile.isThreeLine] is set to.
-  ///
-  /// Only checks what is set on the widget, `null` leaves it to the
-  /// `ListTileTheme`.
-  WidgetMatcher<ListTile> hasThreeLine(bool? threeLine) {
-    return hasWidgetProp(prop: _isThreeLine, match: equalsOrNull(threeLine));
-  }
-
-  /// Asserts that the tile reacts to a tap or long press, because
+  /// Asserts that the tile reacts to a tap or long press: it is enabled and
   /// [ListTile.onTap] or [ListTile.onLongPress] is set.
-  ///
-  /// Does not check [isEnabled], a disabled tile ignores taps either way.
   WidgetMatcher<ListTile> isTappable() {
     return hasWidgetProp(prop: _tappable, match: (it) => it.isTrue());
   }
 
-  /// Asserts that neither [ListTile.onTap] nor [ListTile.onLongPress] is set.
+  /// Asserts that the tile ignores taps, because it is disabled or neither
+  /// [ListTile.onTap] nor [ListTile.onLongPress] is set.
   WidgetMatcher<ListTile> isNotTappable() {
     return hasWidgetProp(prop: _tappable, match: (it) => it.isFalse());
   }

@@ -13,16 +13,19 @@ void main() {
               ListTile(
                 title: const Text('Inbox'),
                 selected: true,
-                dense: true,
                 onTap: () {},
               ),
               ListTile(
                 title: const Text('Archive'),
                 subtitle: const Text('Old mail'),
-                isThreeLine: true,
                 onLongPress: () {},
               ),
-              const ListTile(title: Text('Trash'), enabled: false),
+              // a disabled tile ignores its onTap
+              ListTile(
+                title: const Text('Trash'),
+                enabled: false,
+                onTap: () {},
+              ),
             ],
           ),
         ),
@@ -37,9 +40,6 @@ void main() {
     spot<ListTile>().withSelected(false).existsExactlyNTimes(2);
     spot<ListTile>().withEnabled(false).spotText('Trash').existsOnce();
     spot<ListTile>().withEnabled(true).existsExactlyNTimes(2);
-    spot<ListTile>().withDense(true).spotText('Inbox').existsOnce();
-    spot<ListTile>().withDense(null).existsExactlyNTimes(2);
-    spot<ListTile>().withThreeLine(true).spotText('Archive').existsOnce();
     spot<ListTile>().withTappable(true).existsExactlyNTimes(2);
     spot<ListTile>().withTappable(false).spotText('Trash').existsOnce();
   });
@@ -47,19 +47,12 @@ void main() {
   testWidgets('asserts list tile state', (tester) async {
     await pumpTiles(tester);
 
-    spot<ListTile>(children: [spotText('Inbox')])
-        .existsOnce()
-        .isEnabled()
-        .isSelected()
-        .hasDense(true)
-        .hasThreeLine(null)
-        .isTappable();
-    spot<ListTile>(children: [spotText('Old mail')])
-        .existsOnce()
-        .isNotSelected()
-        .hasDense(null)
-        .hasThreeLine(true)
-        .isTappable();
+    spot<ListTile>(
+      children: [spotText('Inbox')],
+    ).existsOnce().isEnabled().isSelected().isTappable();
+    spot<ListTile>(
+      children: [spotText('Old mail')],
+    ).existsOnce().isNotSelected().isTappable();
     spot<ListTile>(
       children: [spotText('Trash')],
     ).existsOnce().isDisabled().isNotTappable();

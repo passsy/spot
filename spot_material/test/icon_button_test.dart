@@ -53,7 +53,8 @@ void main() {
     spot<IconButton>().withIcon(Icons.favorite_border).existsOnce();
     spot<IconButton>().withIcon(Icons.favorite).doesNotExist();
     spot<IconButton>().withSelected(true).existsOnce().hasTooltip('Favorite');
-    spot<IconButton>().withSelected(false).existsOnce().hasTooltip('Bookmark');
+    // buttons without isSelected are no toggle buttons and count as not selected
+    spot<IconButton>().withSelected(false).existsExactlyNTimes(3);
   });
 
   testWidgets('asserts and reads icon button props', (tester) async {
@@ -75,6 +76,7 @@ void main() {
 
     spot<IconButton>().withTooltip('Favorite').existsOnce().isSelected();
     spot<IconButton>().withTooltip('Bookmark').existsOnce().isNotSelected();
+    spot<IconButton>().withTooltip('Delete').existsOnce().isNotSelected();
   });
 
   testWidgets('names the tooltip in the failure', (tester) async {

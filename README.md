@@ -593,7 +593,7 @@ spot<AppBar>().spot<Tooltip>().existsAtLeastOnce()
 #### Property readers
 
 Instead of asserting, read the raw property values to pass them into other functions.
-Each `has*` matcher has a `get*` counterpart on `WidgetMatcher`.
+Most `has*` matchers have a `get*` counterpart on `WidgetMatcher`.
 
 ```dart
 final message = spot<Tooltip>().existsOnce().getMessage();

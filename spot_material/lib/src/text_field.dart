@@ -17,6 +17,10 @@ EditableText findEditableText(Element element) {
       found = widget;
       return;
     }
+    if (widget is TextField) {
+      // a field in the decoration, e.g. its icon, has its own text
+      return;
+    }
     child.visitChildren(visit);
   }
 
@@ -32,6 +36,10 @@ EditableText findEditableText(Element element) {
 final _text = elementProp<String>(
   'text',
   (element) => findEditableText(element).controller.text,
+);
+final _focused = elementProp<bool>(
+  'focused',
+  (element) => findEditableText(element).focusNode.hasFocus,
 );
 final _hintText = widgetProp<TextField, String?>(
   'hintText',
@@ -116,7 +124,7 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   /// spot<TextField>().withHintText('Email').existsOnce();
   /// ```
   @useResult
-  WidgetSelector<TextField> withHintText(String? hintText) {
+  WidgetSelector<TextField> withHintText(String hintText) {
     return whereProp(_hintText, equalsOrNull(hintText));
   }
 
@@ -134,7 +142,7 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   /// spot<TextField>().withLabelText('Password').existsOnce();
   /// ```
   @useResult
-  WidgetSelector<TextField> withLabelText(String? labelText) {
+  WidgetSelector<TextField> withLabelText(String labelText) {
     return whereProp(_labelText, equalsOrNull(labelText));
   }
 
@@ -147,7 +155,7 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   /// Finds the [TextField]s whose [InputDecoration.helperText] is
   /// [helperText].
   @useResult
-  WidgetSelector<TextField> withHelperText(String? helperText) {
+  WidgetSelector<TextField> withHelperText(String helperText) {
     return whereProp(_helperText, equalsOrNull(helperText));
   }
 
@@ -166,7 +174,7 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   /// spot<TextField>().withErrorText('Required').existsOnce();
   /// ```
   @useResult
-  WidgetSelector<TextField> withErrorText(String? errorText) {
+  WidgetSelector<TextField> withErrorText(String errorText) {
     return whereProp(_errorText, equalsOrNull(errorText));
   }
 
@@ -212,7 +220,7 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   ///
   /// Pass `null` to find the fields without a limit.
   @useResult
-  WidgetSelector<TextField> withMaxLength(int? maxLength) {
+  WidgetSelector<TextField> withMaxLength(int maxLength) {
     return whereProp(_maxLength, equalsOrNull(maxLength));
   }
 
@@ -235,7 +243,7 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   /// default the platform picks when it is null.
   @useResult
   WidgetSelector<TextField> withTextInputAction(
-    TextInputAction? textInputAction,
+    TextInputAction textInputAction,
   ) {
     return whereProp(_textInputAction, equalsOrNull(textInputAction));
   }
@@ -263,6 +271,17 @@ extension TextFieldMatcher on WidgetMatcher<TextField> {
 
   /// The text the field currently contains.
   String getText() => getElementProp(_text);
+
+  /// Asserts that the field has the keyboard focus, e.g. after
+  /// `act.tap(spot<TextField>())`.
+  WidgetMatcher<TextField> isFocused() {
+    return hasElementProp(prop: _focused, match: (it) => it.isTrue());
+  }
+
+  /// Asserts that the field does not have the keyboard focus.
+  WidgetMatcher<TextField> isNotFocused() {
+    return hasElementProp(prop: _focused, match: (it) => it.isFalse());
+  }
 
   /// Asserts that [InputDecoration.hintText] is [hintText].
   WidgetMatcher<TextField> hasHintText(String? hintText) {

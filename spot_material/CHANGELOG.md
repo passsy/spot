@@ -6,11 +6,11 @@
   - `ElevatedButton`, `OutlinedButton`, `TextButton`, `FilledButton`: enabled state and style.
   - `IconButton`: enabled, selected, tooltip and icon.
   - `FloatingActionButton`: enabled, extended and tooltip.
-  - `TextField`: the current text (also without a controller), hint, label, helper and error text, enabled, obscured, read-only, max length, keyboard type and input action. Works for `TextFormField` too.
+  - `TextField`: the current text (also without a controller), focus, hint, label, helper and error text, enabled, obscured, read-only, max length, keyboard type and input action. Works for `TextFormField` too.
   - `SelectableText`: selection enabled and the selected text.
   - `Switch`: on/off and enabled.
   - `Slider`: value, min, max, divisions, label and enabled.
   - `CircularProgressIndicator`, `LinearProgressIndicator`: value, determinate and semantics label.
-  - `ListTile`: enabled, selected, tappable, dense and three-line.
+  - `ListTile`: enabled, selected and tappable.
   - `Tooltip`: message (a `richMessage` counts as its plain text), trigger mode, wait and show duration.
 - Breaking, compared to the matchers spot 0.22.0 generated: styling props like colors, padding and focus nodes are gone, and boolean props are asserted with `isEnabled()`/`isDisabled()` and friends instead of `hasEnabled(bool)`.

@@ -52,6 +52,8 @@ void main() {
         .hasMessageWhere((it) => it.contains('Del'))
         .hasTriggerMode(TooltipTriggerMode.longPress)
         .hasWaitDuration(const Duration(seconds: 1))
+        .hasWaitDurationWhere((it) => it.isLessThan(const Duration(seconds: 2)))
+        .hasShowDuration(const Duration(seconds: 3))
         .hasShowDurationWhere((it) => it.isGreaterThan(Duration.zero));
     expect(delete.getMessage(), 'Delete');
 
