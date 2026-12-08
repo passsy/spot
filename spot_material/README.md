@@ -3,7 +3,8 @@
 Matchers for Material widgets, built on [spot](https://pub.dev/packages/spot).
 
 Flutter moves Material out of the framework, so spot only ships matchers for the widgets of `package:flutter/widgets.dart`.
-This package adds the `with...`, `where...` and `has...` matchers of `CircularProgressIndicator`, `ElevatedButton`, `FilledButton`, `FloatingActionButton`, `IconButton`, `LinearProgressIndicator`, `ListTile`, `OutlinedButton`, `SelectableText`, `Slider`, `Switch`, `TextButton`, `TextField` and `Tooltip`.
+This package adds hand-written `with...`, `where...`, `has...` and `is...` matchers for about 45 Material widgets: buttons, text fields, selection controls, menus, chips, navigation, dialogs, snack bars and more.
+The [CHANGELOG](CHANGELOG.md) lists them all.
 
 ```yaml
 dev_dependencies:

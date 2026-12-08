@@ -1,8 +1,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:spot/spot.dart';
-import 'package:spot_material/src/navigation_rail.dart';
 import 'package:spot_material/src/props.dart';
+import 'package:spot_material/src/widget_text.dart';
 
 // Like NavigationDrawer itself, counts only the NavigationDrawerDestination
 // children, not headers or dividers.
@@ -22,7 +22,7 @@ final _selectedLabel = widgetProp<NavigationDrawer, String?>('selectedLabel', (
   if (index == null || index < 0 || index >= destinations.length) {
     return null;
   }
-  return textOfLabel(destinations[index].label);
+  return plainTextOf(destinations[index].label);
 });
 final _destinationCount = widgetProp<NavigationDrawer, int?>(
   'destinationCount',

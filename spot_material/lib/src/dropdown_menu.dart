@@ -1,9 +1,9 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:spot/spot.dart';
-import 'package:spot_material/src/dropdown_button.dart';
 import 'package:spot_material/src/props.dart';
 import 'package:spot_material/src/text_field.dart';
+import 'package:spot_material/src/widget_text.dart';
 
 // DropdownMenu keeps no selected value, only the label of the picked entry in
 // the text of its TextField, whose controller may be private to the state.
@@ -33,7 +33,7 @@ NamedWidgetProp<DropdownMenu<T>, T?> _initialSelection<T>() {
 }
 
 NamedWidgetProp<DropdownMenu<T>, String?> _labelText<T>() {
-  return widgetProp('labelText', (widget) => textOf(widget.label));
+  return widgetProp('labelText', (widget) => plainTextOf(widget.label));
 }
 
 NamedWidgetProp<DropdownMenu<T>, bool?> _enabled<T>() {

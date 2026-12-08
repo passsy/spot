@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:spot/spot.dart';
 import 'package:spot_material/src/props.dart';
+import 'package:spot_material/src/widget_text.dart';
 
 final _selectedIndex = widgetProp<NavigationRail, int?>(
   'selectedIndex',
@@ -14,22 +15,12 @@ final _selectedLabel = widgetProp<NavigationRail, String?>('selectedLabel', (
   if (index == null || index < 0 || index >= widget.destinations.length) {
     return null;
   }
-  return textOfLabel(widget.destinations[index].label);
+  return plainTextOf(widget.destinations[index].label);
 });
 final _destinationCount = widgetProp<NavigationRail, int?>(
   'destinationCount',
   (widget) => widget.destinations.length,
 );
-
-/// The text of a destination [label] when it is a [Text], otherwise `null`.
-///
-/// Not exported, shared with `navigation_drawer.dart`.
-String? textOfLabel(Widget label) {
-  if (label is! Text) {
-    return null;
-  }
-  return label.data ?? label.textSpan?.toPlainText();
-}
 
 /// Filters [NavigationRail]s by their selected destination.
 extension NavigationRailSelector on WidgetSelector<NavigationRail> {

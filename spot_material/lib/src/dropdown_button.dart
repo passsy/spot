@@ -2,17 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:spot/spot.dart';
 import 'package:spot_material/src/props.dart';
-
-/// The text of [widget] when it is a [Text], otherwise `null`.
-///
-/// Not exported, shared with `dropdown_menu.dart`.
-String? textOf(Widget? widget) {
-  return switch (widget) {
-    Text(:final data?) => data,
-    Text(:final textSpan?) => textSpan.toPlainText(),
-    _ => null,
-  };
-}
+import 'package:spot_material/src/widget_text.dart';
 
 // The props are functions, because a top-level field can't be generic over T.
 NamedWidgetProp<DropdownButton<T>, T?> _value<T>() {
@@ -31,7 +21,9 @@ NamedWidgetProp<DropdownButton<T>, bool?> _enabled<T>() {
 NamedWidgetProp<DropdownButton<T>, String?> _hintText<T>() {
   return widgetProp('hintText', (widget) {
     final enabled = _enabled<T>().get(widget)!;
-    return textOf(enabled ? widget.hint : widget.disabledHint ?? widget.hint);
+    return plainTextOf(
+      enabled ? widget.hint : widget.disabledHint ?? widget.hint,
+    );
   });
 }
 
