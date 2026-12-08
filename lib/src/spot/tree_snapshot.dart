@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/src/flutter/frame_clock.dart';
 import 'package:spot/src/spot/diagnostic_props.dart';
+import 'package:spot/src/spot/frozen_diagnostics.dart';
 import 'package:spot/src/spot/query_stats.dart';
 import 'package:spot/src/spot/widget_location.dart';
 
@@ -196,80 +197,187 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
     RenderObject? captureRenderObject,
     Rect? capturePaintBounds,
   }) {
-    var nextId = 0;
+    return toStructuredDataLater(
+      captureRenderObject: captureRenderObject,
+      capturePaintBounds: capturePaintBounds,
+    )();
+  }
 
-    Map<String, dynamic> serialize(WidgetTreeNode node) {
-      final renderObject = node.renderObject;
-      final bounds = _boundsInCapture(
-        renderObject,
+  /// [toStructuredData], read now and assembled when the returned function is
+  /// first called.
+  ///
+  /// Only what the next frame can change is read right away: the properties
+  /// and bounds of render objects, and the properties of widgets, which may
+  /// describe a mutable controller. Everything else, the widget's location
+  /// included, comes from the captured widgets and is put together only when
+  /// a report is written.
+  ///
+  /// The properties are read once per snapshot and shared by every capture
+  /// asked for, while the bounds depend on [captureRenderObject] and are read
+  /// for each.
+  Map<String, dynamic> Function() toStructuredDataLater({
+    RenderObject? captureRenderObject,
+    Rect? capturePaintBounds,
+  }) {
+    final captured = _capturedNodes ??= _captureNodes();
+    Map<RenderObject, Rect?> bounds = const {};
+    if (captureRenderObject != null && capturePaintBounds != null) {
+      bounds = _boundsInCapture(
+        captured,
         captureRenderObject: captureRenderObject,
         capturePaintBounds: capturePaintBounds,
       );
-      final widget = node.widget;
+    }
+
+    Map<String, dynamic> assemble() {
+      var nextId = 0;
+
+      Map<String, dynamic> serialize(WidgetTreeNode node) {
+        final capture = captured[nextId];
+        assert(identical(capture.node, node));
+        final renderObject = node.renderObject;
+        final nodeBounds = renderObject == null ? null : bounds[renderObject];
+        final widget = node.widget;
+
+        return {
+          'id': (nextId++).toString(),
+          'name': widget.runtimeType.toString(),
+          'description': widget.toStringShort(),
+          'elementType': node.element.runtimeType.toString(),
+          'renderObjectType': renderObject?.runtimeType.toString(),
+          'isUserCode': widget.debugWidgetLocation?.isUserCode,
+          'offstage': node.isOffstage,
+          'bounds': nodeBounds == null
+              ? null
+              : {
+                  'x': nodeBounds.left,
+                  'y': nodeBounds.top,
+                  'width': nodeBounds.width,
+                  'height': nodeBounds.height,
+                },
+          'widgetProperties': capture.widgetProperties,
+          'renderProperties': capture.renderProperties,
+          'children': node.children.map(serialize).toList(growable: false),
+        };
+      }
 
       return {
-        'id': (nextId++).toString(),
-        'name': widget.runtimeType.toString(),
-        'description': widget.toStringShort(),
-        'elementType': node.element.runtimeType.toString(),
-        'renderObjectType': renderObject?.runtimeType.toString(),
-        'isUserCode': node.element.debugWidgetLocation?.isUserCode,
-        'offstage': node.isOffstage,
-        'bounds': bounds == null
-            ? null
-            : {
-                'x': bounds.left,
-                'y': bounds.top,
-                'width': bounds.width,
-                'height': bounds.height,
-              },
-        'widgetProperties': _widgetPropertiesOf(widget),
-        'renderProperties': renderObject == null
-            ? const <Map<String, String>>[]
-            : _renderPropertiesOf(renderObject),
-        'children': node.children.map(serialize).toList(growable: false),
+        'captureWidth': capturePaintBounds?.width,
+        'captureHeight': capturePaintBounds?.height,
+        'root': serialize(origin),
       };
     }
 
-    return {
-      'captureWidth': capturePaintBounds?.width,
-      'captureHeight': capturePaintBounds?.height,
-      'root': serialize(origin),
-    };
-  }
-}
-
-Rect? _boundsInCapture(
-  RenderObject? renderObject, {
-  required RenderObject? captureRenderObject,
-  required Rect? capturePaintBounds,
-}) {
-  if (renderObject is! RenderBox ||
-      captureRenderObject == null ||
-      capturePaintBounds == null ||
-      !renderObject.attached ||
-      !renderObject.hasSize ||
-      !_isDescendantOf(renderObject, captureRenderObject)) {
-    return null;
+    Map<String, dynamic>? data;
+    return () => data ??= assemble();
   }
 
-  final transform = renderObject.getTransformTo(captureRenderObject);
-  final rect = MatrixUtils.transformRect(
-    transform,
-    Offset.zero & renderObject.size,
-  );
-  return rect.shift(-capturePaintBounds.topLeft);
-}
+  /// What [toStructuredDataLater] reads of each node, in depth-first order.
+  ///
+  /// Every element above a render object reports that same render object,
+  /// a dozen of them for a typical widget, so its properties are read once and
+  /// shared.
+  List<_CapturedNode>? _capturedNodes;
 
-bool _isDescendantOf(RenderObject node, RenderObject possibleAncestor) {
-  RenderObject? current = node;
-  while (current != null) {
-    if (identical(current, possibleAncestor)) {
-      return true;
+  List<_CapturedNode> _captureNodes() {
+    final renderProperties =
+        Map<RenderObject, List<Map<String, String>>>.identity();
+    final nodes = <_CapturedNode>[];
+    void capture(WidgetTreeNode node) {
+      final renderObject = node.renderObject;
+      List<Map<String, String>> nodeRenderProperties = const [];
+      if (renderObject != null) {
+        nodeRenderProperties = renderProperties.putIfAbsent(
+          renderObject,
+          () => _renderPropertiesOf(renderObject),
+        );
+      }
+      nodes.add(
+        _CapturedNode(
+          node: node,
+          widgetProperties: _widgetPropertiesOf(node.widget),
+          renderProperties: nodeRenderProperties,
+        ),
+      );
+      for (final child in node.children) {
+        capture(child);
+      }
     }
-    current = current.parent;
+
+    capture(origin);
+    return nodes;
   }
-  return false;
+}
+
+/// What a node of a [WidgetTreeSnapshot] looked like when it was captured.
+class _CapturedNode {
+  _CapturedNode({
+    required this.node,
+    required this.widgetProperties,
+    required this.renderProperties,
+  });
+
+  final WidgetTreeNode node;
+  final List<Map<String, String>> widgetProperties;
+  final List<Map<String, String>> renderProperties;
+}
+
+/// The bounds of each render box of [nodes] inside [captureRenderObject],
+/// relative to [capturePaintBounds].
+///
+/// Render objects outside the capture, detached or without a size have none.
+///
+/// The transforms are built top down, each from the one of its parent, which
+/// multiplies the same matrices in the same order as
+/// [RenderObject.getTransformTo] without walking up to the capture for every
+/// render object.
+Map<RenderObject, Rect?> _boundsInCapture(
+  List<_CapturedNode> nodes, {
+  required RenderObject captureRenderObject,
+  required Rect capturePaintBounds,
+}) {
+  final transforms = Map<RenderObject, Matrix4?>.identity();
+  Matrix4? transformToCapture(RenderObject renderObject) {
+    if (identical(renderObject, captureRenderObject)) {
+      return Matrix4.identity();
+    }
+    if (transforms.containsKey(renderObject)) {
+      return transforms[renderObject];
+    }
+    final parent = renderObject.parent;
+    final parentTransform = parent == null ? null : transformToCapture(parent);
+    final Matrix4? transform;
+    if (parentTransform == null) {
+      transform = null;
+    } else {
+      transform = parentTransform.clone();
+      parent!.applyPaintTransform(renderObject, transform);
+    }
+    return transforms[renderObject] = transform;
+  }
+
+  final bounds = Map<RenderObject, Rect?>.identity();
+  for (final captured in nodes) {
+    final renderObject = captured.node.renderObject;
+    if (renderObject is! RenderBox || bounds.containsKey(renderObject)) {
+      continue;
+    }
+    if (!renderObject.attached || !renderObject.hasSize) {
+      bounds[renderObject] = null;
+      continue;
+    }
+    final transform = transformToCapture(renderObject);
+    if (transform == null) {
+      bounds[renderObject] = null;
+      continue;
+    }
+    final rect = MatrixUtils.transformRect(
+      transform,
+      Offset.zero & renderObject.size,
+    );
+    bounds[renderObject] = rect.shift(-capturePaintBounds.topLeft);
+  }
+  return bounds;
 }
 
 /// The properties of [widget], read through the cache every other caller uses.
@@ -487,5 +595,27 @@ class ScopedWidgetTreeSnapshot {
       }
       return buffer.toString();
     }
+  }
+
+  /// [toStringDeep], read now and rendered when the returned function is
+  /// first called.
+  ///
+  /// Rendering the text of a big tree takes a few hundred milliseconds, twenty
+  /// times what reading its descriptions does. A timeline captures the tree of
+  /// every frame it records an event in, but most of its reports are never
+  /// written, so the rendering waits until one is.
+  String Function() toStringDeepLater() {
+    final DiagnosticsNode frozen;
+    try {
+      frozen = freezeDiagnostics(origin.element.toDiagnosticsNode());
+      // Element.widget deliberately throws a TypeError after unmounting.
+      // ignore: avoid_catching_errors
+    } on TypeError {
+      final text = toStringDeep();
+      return () => text;
+    }
+    String? text;
+    // The same arguments Element.toStringDeep renders with.
+    return () => text ??= frozen.toStringDeep();
   }
 }

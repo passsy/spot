@@ -409,8 +409,8 @@ final class _Timeline extends Timeline {
   List<TimelineEvent> get events => List.unmodifiable(_events);
   final List<TimelineEvent> _events = [];
   WidgetTreeSnapshot? _lastEventTreeSnapshot;
-  String? _currentFrameWidgetTree;
-  final Map<(RenderObject?, Rect?), Map<String, dynamic>>
+  String Function()? _currentFrameWidgetTree;
+  final Map<(RenderObject?, Rect?), Map<String, dynamic> Function()>
   _currentFrameStructuredTrees = {};
   int _currentFrameNumber = 0;
 
@@ -465,23 +465,27 @@ final class _Timeline extends Timeline {
     if (!identical(treeSnapshot, _lastEventTreeSnapshot)) {
       _lastEventTreeSnapshot = treeSnapshot;
       _currentFrameNumber++;
-      _currentFrameWidgetTree = treeSnapshot.toStringDeep();
+      _currentFrameWidgetTree = null;
       _currentFrameStructuredTrees.clear();
     }
-    final widgetTree = _currentFrameWidgetTree ??= treeSnapshot.toStringDeep();
+    // Read now, while the elements still show this frame, but only rendered
+    // when a report is written. Most never are: a passing test does not write
+    // one under the default TimelineMode.reportOnError.
+    final widgetTree = _currentFrameWidgetTree ??= treeSnapshot
+        .toStringDeepLater();
     final structuredTreeKey = (
       screenshot?.captureRenderObject,
       screenshot?.capturePaintBounds,
     );
     final structuredWidgetTree = _currentFrameStructuredTrees.putIfAbsent(
       structuredTreeKey,
-      () => treeSnapshot.toStructuredData(
+      () => treeSnapshot.toStructuredDataLater(
         captureRenderObject: screenshot?.captureRenderObject,
         capturePaintBounds: screenshot?.capturePaintBounds,
       ),
     );
     final stack = StackTrace.current;
-    final event = _LazyInitiatorEvent(
+    final event = _LazyEvent(
       id: id,
       frameNumber: _currentFrameNumber,
       renderedFrameNumber: renderedFrameCount,
@@ -503,8 +507,8 @@ final class _Timeline extends Timeline {
       wallTime: DateTime.now(),
       color: color ?? Colors.white,
       treeSnapshot: treeSnapshot,
-      widgetTree: widgetTree,
-      structuredWidgetTree: structuredWidgetTree,
+      readWidgetTree: widgetTree,
+      readStructuredWidgetTree: structuredWidgetTree,
       eventType: TimelineEventType(label: eventType, color: color),
     );
     _addRawEvent(event);
@@ -557,6 +561,16 @@ final class _Timeline extends Timeline {
         ? event.screenshot
         : screenshot as Screenshot?;
 
+    if (event is _LazyEvent) {
+      final updated = event._copyWith(
+        details: updatedDetails,
+        eventType: updatedEventType,
+        color: updatedColor,
+        screenshot: updatedScreenshot,
+      );
+      _events[_events.indexOf(event)] = updated;
+      return;
+    }
     final updated = TimelineEvent(
       id: id,
       frameNumber: event.frameNumber,
@@ -1000,13 +1014,15 @@ class TimelineEvent {
   }
 }
 
-/// A [TimelineEvent] that finds the frame that initiated it in its stack trace
-/// only when that is read.
+/// A [TimelineEvent] that does the expensive parts of an event only when
+/// they are read.
 ///
 /// Parsing the stack trace of every event took a tenth of the CPU of robot
-/// tests, though only a timeline report reads it.
-class _LazyInitiatorEvent extends TimelineEvent {
-  _LazyInitiatorEvent({
+/// tests, and rendering the widget tree of every frame made tests that assert
+/// a lot on a big app several times slower, though only a timeline report
+/// reads either.
+class _LazyEvent extends TimelineEvent {
+  _LazyEvent({
     required super.id,
     required super.frameNumber,
     required super.renderedFrameNumber,
@@ -1018,21 +1034,61 @@ class _LazyInitiatorEvent extends TimelineEvent {
     required super.timestamp,
     required super.wallTime,
     required super.treeSnapshot,
-    required super.widgetTree,
-    required super.structuredWidgetTree,
+    required String Function() readWidgetTree,
+    required Map<String, dynamic> Function() readStructuredWidgetTree,
     required super.details,
     required super.eventType,
     required super.color,
     required Frame? Function() findInitiator,
     super.screenshot,
-  }) : _findInitiator = findInitiator;
+  }) : _findInitiator = findInitiator,
+       _readWidgetTree = readWidgetTree,
+       _readStructuredWidgetTree = readStructuredWidgetTree,
+       super(widgetTree: '', structuredWidgetTree: const {});
 
   final Frame? Function() _findInitiator;
+  final String Function() _readWidgetTree;
+  final Map<String, dynamic> Function() _readStructuredWidgetTree;
 
   late final Frame? _initiator = _findInitiator();
 
   @override
   Frame? get initiator => _initiator;
+
+  @override
+  String get widgetTree => _readWidgetTree();
+
+  @override
+  Map<String, dynamic> get structuredWidgetTree => _readStructuredWidgetTree();
+
+  /// This event with new details, still reading the rest only when asked.
+  _LazyEvent _copyWith({
+    required String details,
+    required TimelineEventType eventType,
+    required Color color,
+    required Screenshot? screenshot,
+  }) {
+    return _LazyEvent(
+      id: id,
+      frameNumber: frameNumber,
+      renderedFrameNumber: renderedFrameNumber,
+      frameGenerationMicros: frameGenerationMicros,
+      testWorkMicros: testWorkMicros,
+      frameClockStep: frameClockStep,
+      totalGenerationMicros: totalGenerationMicros,
+      totalTestWorkMicros: totalTestWorkMicros,
+      timestamp: timestamp,
+      wallTime: wallTime,
+      treeSnapshot: treeSnapshot,
+      readWidgetTree: _readWidgetTree,
+      readStructuredWidgetTree: _readStructuredWidgetTree,
+      details: details,
+      eventType: eventType,
+      color: color,
+      findInitiator: () => initiator,
+      screenshot: screenshot,
+    );
+  }
 }
 
 /// A unique identifier for a [TimelineEvent].

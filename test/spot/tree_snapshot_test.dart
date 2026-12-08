@@ -1,11 +1,112 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
-import 'package:flutter/widgets.dart';
+import 'dart:convert';
+
+// material_ui requires Flutter 3.47, spot still supports Flutter 3.22
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spot/spot.dart' show SelectorToSnapshot, spot;
+import 'package:spot/spot.dart';
 import 'package:spot/src/spot/tree_snapshot.dart';
+import 'package:spot/src/spot/widget_location.dart';
 
 void main() {
+  group('toStringDeepLater', () {
+    testWidgets('renders the same text as toStringDeep', (tester) async {
+      await tester.pumpWidget(_App(controller: TextEditingController()));
+      final snapshot = createWidgetTreeSnapshot();
+
+      final later = snapshot.toStringDeepLater();
+
+      expect(later(), snapshot.toStringDeep());
+    });
+
+    testWidgets('shows the frame it was captured in', (tester) async {
+      final controller = TextEditingController(text: 'before');
+      await tester.pumpWidget(_App(controller: controller));
+      final snapshot = createWidgetTreeSnapshot();
+      final textBefore = snapshot.toStringDeep();
+      final later = snapshot.toStringDeepLater();
+
+      controller.text = 'after';
+      await tester.pumpWidget(_App(controller: controller, wide: true));
+
+      expect(later(), textBefore);
+      expect(createWidgetTreeSnapshot().toStringDeep(), isNot(textBefore));
+    });
+
+    testWidgets('renders the text only once', (tester) async {
+      await tester.pumpWidget(_App(controller: TextEditingController()));
+      final later = createWidgetTreeSnapshot().toStringDeepLater();
+
+      expect(identical(later(), later()), isTrue);
+    });
+  });
+
+  group('toStructuredDataLater', () {
+    testWidgets('assembles what the tree read eagerly would be', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_App(controller: TextEditingController()));
+      final capture = _captureBoundary();
+      final snapshot = createWidgetTreeSnapshot();
+      final expected = _eagerStructuredData(
+        snapshot,
+        captureRenderObject: capture,
+        capturePaintBounds: capture.paintBounds,
+      );
+
+      final later = snapshot.toStructuredDataLater(
+        captureRenderObject: capture,
+        capturePaintBounds: capture.paintBounds,
+      );
+
+      expect(_json(later()), _json(expected));
+      final eager = snapshot.toStructuredData(
+        captureRenderObject: capture,
+        capturePaintBounds: capture.paintBounds,
+      );
+      expect(_json(eager), _json(expected));
+    });
+
+    testWidgets('has no bounds without a capture', (tester) async {
+      await tester.pumpWidget(_App(controller: TextEditingController()));
+      final snapshot = createWidgetTreeSnapshot();
+
+      final data = snapshot.toStructuredDataLater()();
+
+      expect(_json(data), _json(_eagerStructuredData(snapshot)));
+      expect(data['captureWidth'], isNull);
+    });
+
+    testWidgets('shows the frame it was captured in', (tester) async {
+      final controller = TextEditingController(text: 'before');
+      await tester.pumpWidget(_App(controller: controller));
+      final capture = _captureBoundary();
+      final snapshot = createWidgetTreeSnapshot();
+      final expected = _eagerStructuredData(
+        snapshot,
+        captureRenderObject: capture,
+        capturePaintBounds: capture.paintBounds,
+      );
+      final later = snapshot.toStructuredDataLater(
+        captureRenderObject: capture,
+        capturePaintBounds: capture.paintBounds,
+      );
+
+      controller.text = 'after';
+      await tester.pumpWidget(_App(controller: controller, wide: true));
+
+      expect(_json(later()), _json(expected));
+      final live = _eagerStructuredData(
+        createWidgetTreeSnapshot(),
+        captureRenderObject: capture,
+        capturePaintBounds: capture.paintBounds,
+      );
+      expect(_json(live), isNot(_json(expected)));
+    });
+  });
+
   testWidgets('allElements are returned depth-first', (tester) async {
     await tester.pumpWidget(
       Directionality(
@@ -190,5 +291,136 @@ class _CountingRowElement extends MultiChildRenderObjectElement {
   void debugVisitOnstageChildren(ElementVisitor visitor) {
     onstageVisits++;
     super.debugVisitOnstageChildren(visitor);
+  }
+}
+
+/// Compares as text, the trees are nested deeper than [equals] descends.
+String _json(Map<String, dynamic> data) => jsonEncode(data);
+
+/// The repaint boundary inside the app, which leaves some render objects
+/// outside of the capture.
+RenderObject _captureBoundary() {
+  return spotKey(const ValueKey('capture')).snapshotRenderObject();
+}
+
+/// What `toStructuredData` returned when it read the whole tree right away.
+Map<String, dynamic> _eagerStructuredData(
+  WidgetTreeSnapshot snapshot, {
+  RenderObject? captureRenderObject,
+  Rect? capturePaintBounds,
+}) {
+  var nextId = 0;
+
+  List<Map<String, String>> describe(Iterable<DiagnosticsNode> properties) {
+    return properties.where((it) => it.name != null).map((it) {
+      return {'name': it.name!, 'value': it.toDescription()};
+    }).toList();
+  }
+
+  Map<String, double>? boundsOf(RenderObject? renderObject) {
+    if (renderObject is! RenderBox ||
+        captureRenderObject == null ||
+        capturePaintBounds == null) {
+      return null;
+    }
+    RenderObject? ancestor = renderObject;
+    while (ancestor != null && !identical(ancestor, captureRenderObject)) {
+      ancestor = ancestor.parent;
+    }
+    if (ancestor == null) {
+      return null;
+    }
+    final transform = renderObject.getTransformTo(captureRenderObject);
+    final rect = MatrixUtils.transformRect(
+      transform,
+      Offset.zero & renderObject.size,
+    ).shift(-capturePaintBounds.topLeft);
+    return {
+      'x': rect.left,
+      'y': rect.top,
+      'width': rect.width,
+      'height': rect.height,
+    };
+  }
+
+  Map<String, dynamic> serialize(WidgetTreeNode node) {
+    final renderObject = node.renderObject;
+    final widget = node.widget;
+    List<Map<String, String>> renderProperties = const [];
+    if (renderObject != null) {
+      renderProperties = describe(
+        renderObject.toDiagnosticsNode().getProperties(),
+      );
+    }
+    return {
+      'id': (nextId++).toString(),
+      'name': widget.runtimeType.toString(),
+      'description': widget.toStringShort(),
+      'elementType': node.element.runtimeType.toString(),
+      'renderObjectType': renderObject?.runtimeType.toString(),
+      'isUserCode': node.element.debugWidgetLocation?.isUserCode,
+      'offstage': node.isOffstage,
+      'bounds': boundsOf(renderObject),
+      'widgetProperties': describe(widget.toDiagnosticsNode().getProperties()),
+      'renderProperties': renderProperties,
+      'children': node.children.map(serialize).toList(),
+    };
+  }
+
+  return {
+    'captureWidth': capturePaintBounds?.width,
+    'captureHeight': capturePaintBounds?.height,
+    'root': serialize(snapshot.origin),
+  };
+}
+
+/// An app with transforms, scrolling, an offstage route and a text field, so
+/// the tree has offstage parts, nested transforms and mutable state.
+class _App extends StatelessWidget {
+  const _App({required this.controller, this.wide = false});
+
+  final TextEditingController controller;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      routes: {'/': (_) => const Text('offstage route')},
+      onGenerateInitialRoutes: (name) {
+        return [
+          MaterialPageRoute(builder: (_) => const Text('first route')),
+          MaterialPageRoute(
+            builder: (_) {
+              return Scaffold(
+                appBar: AppBar(title: const Text('Title')),
+                body: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: RepaintBoundary(
+                    key: const ValueKey('capture'),
+                    child: ListView(
+                      children: [
+                        Transform.translate(
+                          offset: const Offset(5, 7),
+                          child: Transform.scale(
+                            scale: 0.5,
+                            child: SizedBox(
+                              width: wide ? 300 : 100,
+                              height: 40,
+                              child: const ColoredBox(color: Colors.red),
+                            ),
+                          ),
+                        ),
+                        TextField(controller: controller),
+                        for (var i = 0; i < 5; i++) ListTile(title: Text('$i')),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ];
+      },
+    );
   }
 }

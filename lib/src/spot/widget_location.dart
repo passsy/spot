@@ -69,15 +69,27 @@ extension WidgetLocationExt on Element {
   /// The result is cached per [Widget]. Resolving a location serializes a
   /// diagnostics node to JSON, and hit test diagnostics ask for the location
   /// of the same handful of widgets thousands of times.
+  WidgetLocation? get debugWidgetLocation => widget.debugWidgetLocation;
+}
+
+/// Grants access to the location of a Widget via [WidgetInspectorService].
+extension WidgetLocationOfWidget on Widget {
+  /// Returns where this widget was created in code.
+  ///
+  /// The result is cached per [Widget]. Resolving a location serializes a
+  /// diagnostics node to JSON, and hit test diagnostics ask for the location
+  /// of the same handful of widgets thousands of times.
+  ///
+  /// The inspector reads the location off the widget, also when it is asked
+  /// about an element, so a widget whose element is gone still has one.
   WidgetLocation? get debugWidgetLocation {
-    final widget = this.widget;
-    final cached = _widgetLocationCache[widget];
+    final cached = _widgetLocationCache[this];
     if (cached != null) {
       return cached.location;
     }
 
     final location = _resolveDebugWidgetLocation();
-    _widgetLocationCache[widget] = _CachedWidgetLocation(location);
+    _widgetLocationCache[this] = _CachedWidgetLocation(location);
     return location;
   }
 

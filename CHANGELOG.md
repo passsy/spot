@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Performance
+
+- Fix: Passing tests no longer render the widget tree of every recorded frame for a timeline report they never write. Since 0.23.0 this made tests that check a lot on a big screen several times slower under the default `TimelineMode.reportOnError`. The tree is still read in its frame, and turned into text and inspector data only when a report is generated.
+
 ## 0.23.0
 
 - Breaking: spot now requires Dart 3.8 / Flutter 3.32. Jaspr, which renders the timeline report, is updated to 0.23. #157
