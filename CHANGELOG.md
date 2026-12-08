@@ -1,22 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.23.0
 
 - Breaking: spot now requires Dart 3.8 / Flutter 3.32. Jaspr, which renders the timeline report, is updated to 0.23. #157
-- Breaking: `TimelineEvent` has new required constructor parameters (`frameNumber`, `renderedFrameNumber`, `testWorkMicros`, `frameClockStep`, `totalGenerationMicros`, `totalTestWorkMicros`, `wallTime`, `widgetTree`, `structuredWidgetTree`), and `Timeline` has the new member `renderedFrameCount`. This only affects code that creates events or implements `Timeline` itself. #157
-- Breaking: `WidgetTreeNode.addChild` throws a `StateError` on a node taken from a snapshot, such as `spot<MyWidget>().snapshot().discovered`. Such a node belongs to the snapshot of the current frame, which every selector in that frame shares, so adding a child to it changed what all of them saw. Nodes you create with the `WidgetTreeNode` constructor still accept children. #184
-
-### Performance
-
-- Improvement: `spot` selectors and `act` gestures are faster on screens with wide widgets, such as a `Column` or `ListView` with many children. Reading the widget tree used to take longer with every additional child of the same parent; it now takes the same time per widget however wide the parent is. #184
+- Breaking: `TimelineEvent` has new required constructor parameters (`frameNumber`, `renderedFrameNumber`, `testWorkMicros`, `frameClockStep`, `totalGenerationMicros`, `totalTestWorkMicros`, `wallTime`, `widgetTree`, `structuredWidgetTree`). Only affects code that creates events or implements `Timeline`. #157
+- Breaking: `WidgetTreeNode.addChild` throws a `StateError` on nodes of a snapshot. Nodes created with the `WidgetTreeNode` constructor still accept children. #184
 
 ### Timeline
 
-- New: The HTML timeline report is a workbench instead of a list of screenshots. A filmstrip of the recorded frames runs along the top. Below it are the capture, the widget tree with search and the selected widget outlined on the capture, the source around the line that triggered the event, and the raw event data. Clicking the capture opens it full screen. The arrow keys step through frames and events, Space opens the capture, Home and End jump to the ends. #157
-- New: The timeline counts every frame the test rendered, not just the ones something was recorded in, and the report shows the total. Fewer frames is a faster test, so it is worth seeing which `pumpAndSettle` could have been a `pump`. Frames are labelled with their real number, and the stretches between recorded frames appear as a gap showing how many frames went by and how long they took on both clocks. Gaps hold nothing to select, so the arrow keys step straight over them. Also adds `Timeline.renderedFrameCount` and `TimelineEvent.renderedFrameNumber`. #157
-- New: Whatever failed the test is now the last event of the timeline, in a frame of its own, and the HTML report opens on it. Previously only spot's own assertions reported their failure, so a plain `expect` or an exception from the widget under test left the report ending at the last thing that worked. The event carries the real error message, a stack trace with the test framework folded out, a capture of the screen as the test left it, and the line that threw. #157
-- Fix: A run that reports nothing now deletes the report an earlier run of the same test wrote. A report written by a test of the same name in another file is left alone. The old report used to stay on disk, so the link printed by the earlier run kept opening it and showed the source, events and captures of a run that no longer existed, which reads as the timeline being stale rather than absent. #157
+- New: The HTML timeline report is a workbench: a filmstrip of the recorded frames, the capture with the selected widget outlined, a searchable widget tree, the source of the triggering line and the raw event data. Step through frames and events with the arrow keys. #157
+- New: The timeline counts every rendered frame, not just the recorded ones, and shows the gaps between them. Spot the `pumpAndSettle` that could have been a `pump`. Adds `Timeline.renderedFrameCount` and `TimelineEvent.renderedFrameNumber`. #157
+- New: Whatever failed the test, also a plain `expect` or an exception, is the last event of the timeline, with error message, stack trace and a capture of the screen. The report opens on it. #157
+- Fix: A run that reports nothing deletes the outdated report of an earlier run of the same test. #157
 - Fix: Restore screenshots and interactivity in the hot-restart timeline. #157
+
+### Performance
+
+- Improvement: `spot` and `act` are faster on widgets with many children, such as a long `Column` or `ListView`. #184
+- Improvement: Passing tests no longer pay for the timeline report they never write. Screenshots, callers and widget trees of failed checks are only processed when a report is generated. #181 #182 #183
 
 ## 0.22.0
 
