@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
+import '../util/wasm_skips.dart';
+
 void main() {
   testWidgets('Add event', (_) async {
     final id = timeline.addEvent(
@@ -94,9 +96,6 @@ void main() {
     expect(timeline.events.map((event) => event.frameNumber), [1, 1, 2]);
   });
 
-  test('TimelineEventId.toString()', () {
-    expect(TimelineEventId('a').toString(), 'a');
-  });
   testWidgets('an event read after later frames shows its own frame', (
     tester,
   ) async {
@@ -127,7 +126,9 @@ void main() {
     final bounds = sizedBox['bounds'] as Map<String, dynamic>;
     // Bounds are in the pixels of the screenshot.
     expect(bounds['width'], 120 * tester.view.devicePixelRatio);
-    expect(sizedBox['isUserCode'], isTrue);
+    if (!noWidgetLocationsOnWasm) {
+      expect(sizedBox['isUserCode'], isTrue);
+    }
     final renderProperties = (sizedBox['renderProperties'] as List)
         .cast<Map<String, String>>();
     final constraints = renderProperties.firstWhere(
@@ -160,6 +161,9 @@ void main() {
     expect(bounds['width'], 120 * tester.view.devicePixelRatio);
   });
 
+  test('TimelineEventId.toString()', () {
+    expect(TimelineEventId('a').toString(), 'a');
+  });
   test('TimelineEventId.equals', () {
     expect(TimelineEventId('a'), TimelineEventId('a'));
     expect(TimelineEventId('a'), isNot(TimelineEventId('b')));

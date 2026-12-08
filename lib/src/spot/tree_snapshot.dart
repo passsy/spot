@@ -344,6 +344,12 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
 
 /// [widget] with its properties, as `Text("Hello", textAlign: center)`, the
 /// way an element dump shows it.
+///
+/// shortcut: a property that refers to a mutable object, such as a
+/// `TextEditingController` or a `ScrollController`, is described as that
+/// object is when the report is written, not as it was in the frame of the
+/// snapshot. Describe those while the frame is current, like the render
+/// objects, if a report ever shows a stale one.
 String _describeWidget(Widget widget) {
   List<String> properties = const [];
   try {
@@ -366,6 +372,9 @@ String _describeWidget(Widget widget) {
 }
 
 /// The properties of [widget], read through the cache every other caller uses.
+///
+/// Described when the report is written, see the shortcut on
+/// [_describeWidget].
 ///
 /// A snapshot walks the whole tree, so filling properties here again would
 /// undo the caching for every widget the test goes on to inspect.
