@@ -1,16 +1,16 @@
 // ignore_for_file: prefer_const_constructors
 
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
 import '../util/assert_error.dart';
+import '../util/test_app.dart';
 
 void main() {
   group('direction', () {
     testWidgets('filter', (widgetTester) async {
-      await widgetTester.pumpWidget(MaterialApp(home: Wrap()));
+      await widgetTester.pumpWidget(TestApp(home: Wrap()));
 
       final verticalWrapSpot = spot<Wrap>().withDirection(Axis.vertical);
       verticalWrapSpot.doesNotExist();
@@ -20,7 +20,7 @@ void main() {
     });
 
     testWidgets('filter with subject', (widgetTester) async {
-      await widgetTester.pumpWidget(MaterialApp(home: Wrap()));
+      await widgetTester.pumpWidget(TestApp(home: Wrap()));
 
       final verticalWrapSpot = spot<Wrap>().whereDirection(
         (it) => it.equals(Axis.vertical),
@@ -34,7 +34,7 @@ void main() {
     });
 
     testWidgets('assert', (widgetTester) async {
-      await widgetTester.pumpWidget(MaterialApp(home: Wrap()));
+      await widgetTester.pumpWidget(TestApp(home: Wrap()));
       final wrap = spot<Wrap>().existsOnce();
       wrap.hasDirection(Axis.horizontal);
       expect(

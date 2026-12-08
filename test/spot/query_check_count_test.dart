@@ -1,11 +1,12 @@
 // ignore_for_file: avoid_unnecessary_containers, avoid_print
 
 import 'package:flutter/foundation.dart';
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/spot/tree_snapshot.dart';
+
+import '../util/test_app.dart';
 
 /// Measures the number of checks the spot query engine performs for typical
 /// and pathological queries, and compares them with the number of checks the
@@ -27,7 +28,7 @@ void main() {
       const runs = 20;
       timeline.mode = TimelineMode.reportOnError;
       await tester.pumpWidget(
-        const MaterialApp(
+        const TestApp(
           home: Column(
             children: [
               _BenchWidgetA(),
@@ -166,23 +167,27 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          appBar: AppBar(title: const Text('Home')),
-          body: ListView(
-            itemExtent: 6,
-            children: [
-              for (int i = 0; i < 100; i++)
-                Container(
-                  child: Row(
-                    children: [
-                      const Icon(Icons.star, size: 4),
-                      Text('Item $i', style: const TextStyle(fontSize: 4)),
-                    ],
-                  ),
-                ),
-            ],
-          ),
+      TestApp(
+        home: Column(
+          children: [
+            const _AppBar(title: Text('Home')),
+            Expanded(
+              child: ListView(
+                itemExtent: 6,
+                children: [
+                  for (int i = 0; i < 100; i++)
+                    Container(
+                      child: Row(
+                        children: [
+                          const Icon(_star, size: 4),
+                          Text('Item $i', style: const TextStyle(fontSize: 4)),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -206,27 +211,27 @@ void main() {
     );
 
     final q2Spot = measureSpot(
-      'Q2 spot: spot<MaterialApp>().spot<Scaffold>().spot<AppBar>().spotText("Home")',
+      'Q2 spot: spot<TestApp>().spot<Column>().spot<_AppBar>().spotText("Home")',
       treeSize * 10,
       () {
-        return spot<MaterialApp>()
-            .spot<Scaffold>()
-            .spot<AppBar>()
+        return spot<TestApp>()
+            .spot<Column>()
+            .spot<_AppBar>()
             .spotText('Home')
             .snapshot()
           ..existsOnce();
       },
     );
     final q2Finder = measureFinder(
-      'Q2 finder: find.descendant(MaterialApp > Scaffold > AppBar > "Home")',
+      'Q2 finder: find.descendant(TestApp > Column > _AppBar > "Home")',
       () {
         return _simDescendant(
           of: _simDescendant(
             of: _simDescendant(
-              of: _simLeaf(_typePredicate(MaterialApp)),
-              matching: _simLeaf(_typePredicate(Scaffold)),
+              of: _simLeaf(_typePredicate(TestApp)),
+              matching: _simLeaf(_typePredicate(Column)),
             ),
-            matching: _simLeaf(_typePredicate(AppBar)),
+            matching: _simLeaf(_typePredicate(_AppBar)),
           ),
           matching: _simLeaf(_textPredicate('Home')),
         );
@@ -234,10 +239,10 @@ void main() {
       find.descendant(
         of: find.descendant(
           of: find.descendant(
-            of: find.byElementPredicate(_typePredicate(MaterialApp)),
-            matching: find.byElementPredicate(_typePredicate(Scaffold)),
+            of: find.byElementPredicate(_typePredicate(TestApp)),
+            matching: find.byElementPredicate(_typePredicate(Column)),
           ),
-          matching: find.byElementPredicate(_typePredicate(AppBar)),
+          matching: find.byElementPredicate(_typePredicate(_AppBar)),
         ),
         matching: find.byElementPredicate(_textPredicate('Home')),
       ),
@@ -293,10 +298,10 @@ void main() {
     );
 
     final q4Spot = measureSpot(
-      'Q4 spot: spot<Container>().withChild(spotIcon(Icons.star))',
+      'Q4 spot: spot<Container>().withChild(spotIcon(_star))',
       treeSize * 20,
       () {
-        return spot<Container>().withChild(spotIcon(Icons.star)).snapshot()
+        return spot<Container>().withChild(spotIcon(_star)).snapshot()
           ..existsExactlyNTimes(100);
       },
     );
@@ -304,34 +309,34 @@ void main() {
       'Q4 finder: find.ancestor(of: icon, matching: Container)',
       () {
         return _simAncestor(
-          of: _simLeaf(_iconPredicate(Icons.star)),
+          of: _simLeaf(_iconPredicate(_star)),
           matching: _simLeaf(_typePredicate(Container)),
         );
       },
       find.ancestor(
-        of: find.byElementPredicate(_iconPredicate(Icons.star)),
+        of: find.byElementPredicate(_iconPredicate(_star)),
         matching: find.byElementPredicate(_typePredicate(Container)),
       ),
     );
 
     final q5Spot = measureSpot(
-      'Q5 spot: spot<Row>().withParent(spot<MaterialApp>()) [wide parent]',
+      'Q5 spot: spot<Row>().withParent(spot<TestApp>()) [wide parent]',
       treeSize * 20,
       () {
-        return spot<Row>().withParent(spot<MaterialApp>()).snapshot()
+        return spot<Row>().withParent(spot<TestApp>()).snapshot()
           ..existsAtLeastNTimes(100);
       },
     );
     final q5Finder = measureFinder(
-      'Q5 finder: find.descendant(of: MaterialApp, matching: Row)',
+      'Q5 finder: find.descendant(of: TestApp, matching: Row)',
       () {
         return _simDescendant(
-          of: _simLeaf(_typePredicate(MaterialApp)),
+          of: _simLeaf(_typePredicate(TestApp)),
           matching: _simLeaf(_typePredicate(Row)),
         );
       },
       find.descendant(
-        of: find.byElementPredicate(_typePredicate(MaterialApp)),
+        of: find.byElementPredicate(_typePredicate(TestApp)),
         matching: find.byElementPredicate(_typePredicate(Row)),
       ),
     );
@@ -355,7 +360,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: GridView.count(
           crossAxisCount: 10,
           children: [
@@ -364,7 +369,7 @@ void main() {
                 child: Column(
                   children: [
                     // 4 tiles are highlighted with a star
-                    Icon(i % 25 == 0 ? Icons.star : Icons.circle, size: 8),
+                    Icon(i % 25 == 0 ? _star : _circle, size: 8),
                     Text('Tile $i', style: const TextStyle(fontSize: 8)),
                   ],
                 ),
@@ -378,10 +383,10 @@ void main() {
     print('tree size: $treeSize nodes');
 
     final m1Spot = measureSpot(
-      'M1 spot: spot<_GridTile>().withChild(spotIcon(Icons.star)) -> 4 of 100',
+      'M1 spot: spot<_GridTile>().withChild(spotIcon(_star)) -> 4 of 100',
       treeSize * 8,
       () {
-        return spot<_GridTile>().withChild(spotIcon(Icons.star)).snapshot()
+        return spot<_GridTile>().withChild(spotIcon(_star)).snapshot()
           ..existsExactlyNTimes(4);
       },
     );
@@ -389,21 +394,21 @@ void main() {
       'M1 finder: find.ancestor(of: star icon, matching: _GridTile)',
       () {
         return _simAncestor(
-          of: _simLeaf(_iconPredicate(Icons.star)),
+          of: _simLeaf(_iconPredicate(_star)),
           matching: _simLeaf(_typePredicate(_GridTile)),
         );
       },
       find.ancestor(
-        of: find.byElementPredicate(_iconPredicate(Icons.star)),
+        of: find.byElementPredicate(_iconPredicate(_star)),
         matching: find.byElementPredicate(_typePredicate(_GridTile)),
       ),
     );
 
     final m2Spot = measureSpot(
-      'M2 spot: spotIcon(Icons.star).withParent(spot<_GridTile>()) -> 4 of 100',
+      'M2 spot: spotIcon(_star).withParent(spot<_GridTile>()) -> 4 of 100',
       treeSize * 8,
       () {
-        return spotIcon(Icons.star).withParent(spot<_GridTile>()).snapshot()
+        return spotIcon(_star).withParent(spot<_GridTile>()).snapshot()
           ..existsExactlyNTimes(4);
       },
     );
@@ -412,12 +417,12 @@ void main() {
       () {
         return _simDescendant(
           of: _simLeaf(_typePredicate(_GridTile)),
-          matching: _simLeaf(_iconPredicate(Icons.star)),
+          matching: _simLeaf(_iconPredicate(_star)),
         );
       },
       find.descendant(
         of: find.byElementPredicate(_typePredicate(_GridTile)),
-        matching: find.byElementPredicate(_iconPredicate(Icons.star)),
+        matching: find.byElementPredicate(_iconPredicate(_star)),
       ),
     );
 
@@ -436,7 +441,7 @@ void main() {
     for (int i = 0; i < 50; i++) {
       tree = SizedBox(child: tree);
     }
-    await tester.pumpWidget(MaterialApp(home: tree));
+    await tester.pumpWidget(TestApp(home: tree));
 
     final treeSize = currentWidgetTreeSnapshot().allNodes.length;
     print('tree size: $treeSize nodes');
@@ -826,6 +831,21 @@ String _formatMeasurementRow({
 
 String _formatPercent(double value) {
   return '${(value * 100).toStringAsFixed(0)}%';
+}
+
+const _star = IconData(0xe5f9, fontFamily: 'MaterialIcons');
+const _circle = IconData(0xe163, fontFamily: 'MaterialIcons');
+
+/// The app bar of the common query shapes test
+class _AppBar extends StatelessWidget {
+  const _AppBar({required this.title});
+
+  final Widget title;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(height: 56, child: title);
+  }
 }
 
 /// A grid tile of the multi-result query test

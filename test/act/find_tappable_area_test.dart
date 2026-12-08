@@ -1,13 +1,19 @@
 import 'package:flutter/foundation.dart';
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
 import '../util/assert_error.dart';
 import '../util/capture_console_output.dart';
+import '../util/test_app.dart';
 import '../util/wasm_skips.dart';
 import '../widgets/poke_test_widget.dart';
+
+const _blue = Color(0xFF2196F3);
+const _white = Color(0xFFFFFFFF);
+const _translucentRed = Color(0x80F44336);
+const _searchIcon = IconData(0xe567, fontFamily: 'MaterialIcons');
+const _personIcon = IconData(0xe491, fontFamily: 'MaterialIcons');
 
 void main() {
   testWidgets(
@@ -16,7 +22,7 @@ void main() {
     (tester) async {
       bool tapped = false;
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: PokeTestWidget(
             columns: 5,
             rows: 5,
@@ -49,7 +55,7 @@ void main() {
   testWidgets('Widget partially covered, finds tappable area', (tester) async {
     bool tapped = false;
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: PokeTestWidget(
           columns: 5,
           rows: 5,
@@ -76,7 +82,7 @@ void main() {
     bool tapped = false;
     final output = await captureConsoleOutput(() async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: PokeTestWidget(
             columns: 5,
             rows: 5,
@@ -121,7 +127,7 @@ void main() {
     (tester) async {
       bool tapped = false;
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: PokeTestWidget(
             columns: 5,
             rows: 5,
@@ -158,7 +164,7 @@ void main() {
           ' - Increase the Widget size',
         ),
       );
-      expect(last.eventType.color, Colors.purple);
+      expect(last.eventType.color?.toARGB32(), 0xFF9C27B0);
     },
   );
 
@@ -168,7 +174,7 @@ void main() {
     bool tapped = false;
     final output = await captureConsoleOutput(() async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Stack(
             children: [
               Positioned.fill(
@@ -184,8 +190,7 @@ void main() {
                   child: Transform.translate(
                     offset: const Offset(100, 0),
                     child: Container(
-                      // ignore: deprecated_member_use
-                      color: Colors.red.withOpacity(0.5),
+                      color: _translucentRed,
                       width: 400,
                       height: 400,
                     ),
@@ -220,30 +225,28 @@ void main() {
     );
   });
   testWidgets(
-    'Custom button with InkWell can be tapped',
+    'Custom button with a tap area above its text can be tapped',
     skip: noWidgetLocationsOnWasm,
     (tester) async {
       int tapCount = 0;
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: _InkWellAboveTextButton(
-                text: 'Press Me',
-                onTap: () {
-                  tapCount++;
-                },
-              ),
+        TestApp(
+          home: Center(
+            child: _TapAreaAboveTextButton(
+              text: 'Press Me',
+              onTap: () {
+                tapCount++;
+              },
             ),
           ),
         ),
       );
-      final button = spot<_InkWellAboveTextButton>()..existsOnce();
+      final button = spot<_TapAreaAboveTextButton>()..existsOnce();
       await act.tap(button);
       await tester.pump();
       expect(tapCount, 1);
 
-      final buttonWithText = spot<_InkWellAboveTextButton>().withChild(
+      final buttonWithText = spot<_TapAreaAboveTextButton>().withChild(
         spotText('Press Me'),
       )..existsOnce();
       await act.tap(buttonWithText);
@@ -267,29 +270,20 @@ void main() {
   );
 
   testWidgets(
-    'Size(0,0) Text in NavigationRailDestination can not be tapped',
+    'Size(0,0) Text of a collapsed destination can not be tapped',
     skip: noWidgetLocationsOnWasm,
     (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: NavigationRail(
-              destinations: const [
-                NavigationRailDestination(
-                  icon: Icon(Icons.search),
-                  label: Text('Search'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.person),
-                  label: Text('Profile'),
-                ),
-              ],
-              selectedIndex: 0,
-            ),
+        const TestApp(
+          home: Column(
+            children: [
+              _CollapsedDestination(icon: _searchIcon, label: Text('Search')),
+              _CollapsedDestination(icon: _personIcon, label: Text('Profile')),
+            ],
           ),
         ),
       );
-      spotIcon(Icons.search).existsOnce();
+      spotIcon(_searchIcon).existsOnce();
       spotText('Search').existsOnce();
 
       // This is interesting because the text is hidden but still in the widget tree for semantic reasons
@@ -298,15 +292,34 @@ void main() {
         throwsSpotErrorContaining([
           "RichText can't be interacted with because it has size Size(0.0, 0.0)",
           "SizedBox.shrink forces RichText to have the size Size(0.0, 0.0)",
-          "material/navigation_rail.dart:",
+          "find_tappable_area_test.dart:315:", // SizedBox.shrink in _CollapsedDestination
         ]),
       );
     },
   );
 }
 
-class _InkWellAboveTextButton extends StatelessWidget {
-  const _InkWellAboveTextButton({this.onTap, required this.text});
+/// Hides its label like a collapsed `NavigationRailDestination`: still in the
+/// tree for semantics, but squeezed to zero size.
+class _CollapsedDestination extends StatelessWidget {
+  const _CollapsedDestination({required this.icon, required this.label});
+
+  final IconData icon;
+  final Widget label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Icon(icon),
+        SizedBox.shrink(child: label),
+      ],
+    );
+  }
+}
+
+class _TapAreaAboveTextButton extends StatelessWidget {
+  const _TapAreaAboveTextButton({this.onTap, required this.text});
 
   final void Function()? onTap;
 
@@ -319,11 +332,11 @@ class _InkWellAboveTextButton extends StatelessWidget {
       child: Stack(
         children: [
           Text(text),
-          // Ripple effect on top of the text
+          // Tap area on top of the text, like an InkWell
           Positioned.fill(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(onTap: onTap),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
             ),
           ),
         ],
@@ -346,11 +359,11 @@ class _TestButton extends StatelessWidget {
         height: 50,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Colors.blue,
+          color: _blue,
           borderRadius: BorderRadius.circular(8),
         ),
         child: const Text(
-          style: TextStyle(color: Colors.white, fontSize: 12),
+          style: TextStyle(color: _white, fontSize: 12),
           'Press me',
           textAlign: TextAlign.center,
         ),

@@ -13,15 +13,17 @@ import '../util/run_test_in_process.dart' as process;
 /// failing variant does not fail this suite.
 String _testFile({required bool shouldFail}) {
   return '''
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import '${File('test/util/test_app.dart').absolute.uri}';
 
 void main() {
   testWidgets('stale report probe', (tester) async {
     timeline.mode = TimelineMode.reportOnError;
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: Text('Counter: 3'))),
+      const TestApp(home: Text('Counter: 3')),
     );
     spotText('Counter: 3').existsOnce();
     expect('marker', ${shouldFail ? "'boom'" : "'marker'"});

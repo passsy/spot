@@ -1,0 +1,10 @@
+include: package:lint/package.yaml
+
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - build/**
+
+linter:
+  rules:
+    public_member_api_docs: true

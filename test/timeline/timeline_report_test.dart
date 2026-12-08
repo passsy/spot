@@ -189,14 +189,18 @@ Future<Map<String, String>> _runTimelineTests({
   final widget = File(
     'test/timeline/timeline_test_widget.dart',
   ).readAsStringSync().replaceAll(imports, '');
+  // The nested test file is written elsewhere, so it can't import relatively.
+  final testApp = File('test/util/test_app.dart').absolute.uri;
   final json = await runTestInProcessAndCaptureOutPut(
     shouldFail: true,
     args: ['--reporter', 'json'],
     testFileText: () =>
         '''
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import '$testApp';
 
 $widget
 

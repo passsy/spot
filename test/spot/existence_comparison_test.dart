@@ -1,7 +1,6 @@
 // ignore_for_file: unnecessary_const, prefer_const_constructors, prefer_const_literals_to_create_immutables
 
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
@@ -79,18 +78,19 @@ void main() {
   group('isPresent and isAbsent', () {
     testWidgets('checks presence of widgets filtered by props', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Tooltip(message: 'Open navigation menu', child: SizedBox()),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text('Open navigation menu'),
         ),
       );
 
       bool isBurgerMenuPresent() {
-        return spot<Tooltip>().withMessage('Open navigation menu').isPresent();
+        return spotText('Open navigation menu').isPresent();
       }
 
       expect(isBurgerMenuPresent(), isTrue);
-      expect(spot<Tooltip>().withMessage('Close menu').isPresent(), isFalse);
-      expect(spot<Tooltip>().withMessage('Close menu').isAbsent(), isTrue);
+      expect(spotText('Close menu').isPresent(), isFalse);
+      expect(spotText('Close menu').isAbsent(), isTrue);
     });
 
     testWidgets('ignores quantity constraints', (tester) async {
@@ -187,7 +187,7 @@ void main() {
         ),
       );
 
-      final sizedBox = spot<SizedBox>(parents: [spot<Material>()]);
+      final sizedBox = spot<SizedBox>(parents: [spot<Placeholder>()]);
 
       expect(sizedBox.snapshot().discovered, isEmpty);
 
@@ -218,24 +218,36 @@ void main() {
         ),
       );
 
-      final material = spot<Material>(parents: [spot<SizedBox>()]);
+      final placeholder = spot<Placeholder>(parents: [spot<SizedBox>()]);
 
       final throwsFailureWithMessage = throwsSpotErrorContaining([
-        "Could not find SizedBox ᗕ Material in widget tree",
+        "Could not find SizedBox ᗕ Placeholder in widget tree",
       ]);
 
-      expect(material.snapshot().discovered, isEmpty);
+      expect(placeholder.snapshot().discovered, isEmpty);
 
-      expect(() => material.doesNotExist(), returnsNormally);
-      expect(() => material.existsOnce(), throwsFailureWithMessage);
-      expect(() => material.existsAtLeastOnce(), throwsFailureWithMessage);
-      expect(() => material.existsAtMostOnce(), returnsNormally);
-      expect(() => material.existsExactlyNTimes(1), throwsFailureWithMessage);
-      expect(() => material.existsExactlyNTimes(2), throwsFailureWithMessage);
-      expect(() => material.existsAtLeastNTimes(1), throwsFailureWithMessage);
-      expect(() => material.existsAtLeastNTimes(2), throwsFailureWithMessage);
-      expect(() => material.existsAtMostNTimes(1), returnsNormally);
-      expect(() => material.existsAtMostNTimes(2), returnsNormally);
+      expect(() => placeholder.doesNotExist(), returnsNormally);
+      expect(() => placeholder.existsOnce(), throwsFailureWithMessage);
+      expect(() => placeholder.existsAtLeastOnce(), throwsFailureWithMessage);
+      expect(() => placeholder.existsAtMostOnce(), returnsNormally);
+      expect(
+        () => placeholder.existsExactlyNTimes(1),
+        throwsFailureWithMessage,
+      );
+      expect(
+        () => placeholder.existsExactlyNTimes(2),
+        throwsFailureWithMessage,
+      );
+      expect(
+        () => placeholder.existsAtLeastNTimes(1),
+        throwsFailureWithMessage,
+      );
+      expect(
+        () => placeholder.existsAtLeastNTimes(2),
+        throwsFailureWithMessage,
+      );
+      expect(() => placeholder.existsAtMostNTimes(1), returnsNormally);
+      expect(() => placeholder.existsAtMostNTimes(2), returnsNormally);
     });
 
     testWidgets('error shows alternative item', (tester) async {
@@ -250,13 +262,13 @@ void main() {
 
       final selector = spot<Center>(
         children: [spot<SizedBox>()],
-        parents: [spot<Material>()], // <-- does not exist
+        parents: [spot<Placeholder>()], // <-- does not exist
       );
 
       expect(selector.snapshot().discovered, isEmpty);
 
       final throwsFailureWithMessage = throwsSpotErrorContaining([
-        "Could not find Material ᗕ Center with child SizedBox in widget tree, expected",
+        "Could not find Placeholder ᗕ Center with child SizedBox in widget tree, expected",
         RegExp(r"(?:exactly|at most|at least) \d+"),
         RegExp(
           r"A less specific search \(Center with child SizedBox\) discovered \d+ matches",
@@ -291,16 +303,16 @@ void main() {
 
     final selector = spot<SizedBox>()
         // does not exist
-        .withParent(spot<Scaffold>());
+        .withParent(spot<Placeholder>());
     final snapshot = selector.snapshot();
     expect(snapshot.discovered, isEmpty);
 
     expect(
       () => snapshot.existsOnce(),
       throwsSpotErrorContaining([
-        "Could not find Scaffold ᗕ SizedBox in widget tree, expected exactly 1",
+        "Could not find Placeholder ᗕ SizedBox in widget tree, expected exactly 1",
         "A less specific search (SizedBox) discovered 2 matches!",
-        "Maybe you have to adjust your WidgetSelector (SizedBox with parent Scaffold) to cover those missing elements.",
+        "Maybe you have to adjust your WidgetSelector (SizedBox with parent Placeholder) to cover those missing elements.",
         "Possible match #1:",
         "SizedBox(renderObject:",
         "Possible match #2:",
@@ -350,7 +362,7 @@ void main() {
         ),
       );
 
-      final spotter = spot<SizedBox>(children: [spot<Material>()]);
+      final spotter = spot<SizedBox>(children: [spot<Placeholder>()]);
 
       expect(spotter.snapshot().discovered, isEmpty);
 
@@ -440,21 +452,15 @@ void main() {
       await tester.pumpWidget(
         Directionality(
           textDirection: TextDirection.ltr,
-          child: SegmentedButton<String>(
-            segments: [
-              ButtonSegment(value: "ttt1", label: Text("zzz1")),
-              ButtonSegment(value: "ttt2", label: Text("zzz2")),
-            ],
-            selected: {"ttt2"},
-          ),
+          child: _Segments<String>(values: ["zzz1", "zzz2"]),
         ),
       );
 
       expect(
-        () => spot<SegmentedButton<dynamic>>().spotText("zzz1").existsOnce(),
+        () => spot<_Segments<dynamic>>().spotText("zzz1").existsOnce(),
         throwsSpotErrorContaining([
           'WARNING: You are using a "dynamic" in your selector',
-          "spot<SegmentedButton<dynamic>>() doesn't match a SegmentedButton<String>",
+          "spot<_Segments<dynamic>>() doesn't match a _Segments<String>",
         ]),
       );
     });
@@ -465,18 +471,12 @@ void main() {
         await tester.pumpWidget(
           Directionality(
             textDirection: TextDirection.ltr,
-            child: SegmentedButton<String>(
-              segments: [
-                ButtonSegment(value: "ttt1", label: Text("zzz1")),
-                ButtonSegment(value: "ttt2", label: Text("zzz2")),
-              ],
-              selected: {"ttt2"},
-            ),
+            child: _Segments<String>(values: ["zzz1", "zzz2"]),
           ),
         );
 
         expect(
-          () => spot<SegmentedButton<String>>()
+          () => spot<_Segments<String>>()
               .spotText("i am a dynamic person")
               .existsOnce(),
           throwsSpotErrorContaining(
@@ -491,4 +491,16 @@ void main() {
       },
     );
   });
+}
+
+/// A widget with a type argument, to test selectors with generics
+class _Segments<T> extends StatelessWidget {
+  const _Segments({required this.values});
+
+  final List<T> values;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(children: [for (final value in values) Text('$value')]);
+  }
 }

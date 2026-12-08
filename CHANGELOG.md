@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Breaking: The matchers of Material widgets moved to the new package `spot_material`, because Flutter moves Material out of the framework. Add `spot_material` to your `dev_dependencies` and `import 'package:spot_material/spot_material.dart';` where you use them. Moved are the matchers of `CircularProgressIndicator`, `ElevatedButton`, `FloatingActionButton`, `IconButton`, `LinearProgressIndicator`, `ListTile`, `OutlinedButton`, `SelectableText`, `Slider`, `Switch`, `TextButton`, `TextField` and `Tooltip`. The `GridView` matchers stay in spot. #185
+- Breaking: spot no longer imports `package:flutter/material.dart`. Timeline events and screenshot annotations are painted with plain `Color`s of the same values instead of `Colors` from Material, so `TimelineEventType.color == Colors.purple` is now `false`. Compare with `toARGB32()` instead. #185
+- Breaking: The deprecated `spotTexts()` and `spotSingleText()` no longer read `SelectableText.data`. `spotTexts<SelectableText>()` finds nothing, and `spotTexts('foo')` finds only the `EditableText` inside a `SelectableText` instead of both. Use `spotText()`, which still finds the text of a `SelectableText`. #185
 - Breaking: spot no longer depends on `package:checks`, conditions are spot's own `Expectation`. #190
   Calls like `match: (it) => it.equals(3)` don't change, but code that names checks' types does.
   - `Subject<T>` becomes `Expectation<T>`, `TextStyleSubject` becomes `TextStyleExpectation`. `MatchProp<T>` is `void Function(Expectation<T>)`.
@@ -29,6 +32,7 @@
   - The effective text matchers and selectors: `Text with "maxLines"` becomes `Text with element prop 'maxLines'`, the same for `textStyle`.
 - Deprecated: `whereWidgetProp()`, `whereElementProp()` and `whereRenderObjectProp()`, which take a `bool` predicate. Use the `with*Prop()` methods with a condition, which also describe it in the failure message. #186
 - Deprecated: `getWidgetProp()`, `getElementProp()`, `getStateProp()`, `getRenderObjectProp()` and `getDiagnosticProp()` on `WidgetSelector`. They hide an `existsOnce()`, call `existsOnce().get*Prop()` instead. #186
+- Fix: `loadAppFonts()` no longer throws when the Flutter SDK does not ship the Material fonts, it prints a warning and loads the app fonts. #185
 
 ## 0.23.0
 

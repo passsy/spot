@@ -1,22 +1,23 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import '../util/test_app.dart';
 
 void main() {
   group('first', () {
     testWidgets('first sibling', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(home: Row(children: [Text('a'), Text('b'), Text('c')])),
+        TestApp(home: Row(children: [Text('a'), Text('b'), Text('c')])),
       );
       spot<Text>().first().existsOnce().hasText('a');
     });
 
     testWidgets('first child', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
             child: Row(
               children: [
@@ -35,7 +36,7 @@ void main() {
 
     testWidgets('first().copyWith() returns a single item', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(home: Row(children: [Text('a'), Text('b'), Text('c')])),
+        TestApp(home: Row(children: [Text('a'), Text('b'), Text('c')])),
       );
       final first = spot<Text>().first();
       first.existsOnce().hasText('a');
@@ -47,14 +48,14 @@ void main() {
   group('last', () {
     testWidgets('last sibling', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(home: Row(children: [Text('a'), Text('b'), Text('c')])),
+        TestApp(home: Row(children: [Text('a'), Text('b'), Text('c')])),
       );
       spot<Text>().last().existsOnce().hasText('c');
     });
 
     testWidgets('last child', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
             child: Row(
               children: [
@@ -73,7 +74,7 @@ void main() {
 
   testWidgets('atIndex', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: Row(children: [Text('a'), Text('b'), Text('c')])),
+      TestApp(home: Row(children: [Text('a'), Text('b'), Text('c')])),
     );
 
     spot<Text>().atIndex(1).withText('b').existsOnce();
@@ -82,7 +83,7 @@ void main() {
 
   testWidgets('atIndex does not throw any RangeError', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: Row(children: [Text('a'), Text('b'), Text('c')])),
+      TestApp(home: Row(children: [Text('a'), Text('b'), Text('c')])),
     );
 
     // just report nothing found
@@ -92,7 +93,7 @@ void main() {
   group('offstage', () {
     testWidgets('do not select offstage widgets by default', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Row(
             children: [
               Text('a'),
@@ -111,7 +112,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Row(
             children: [
               Text('a'),
@@ -135,7 +136,7 @@ void main() {
       'select offstage widgets when use .overrideWidgetPresence(VisibilityMode.offstage)',
       (tester) async {
         await tester.pumpWidget(
-          MaterialApp(
+          TestApp(
             home: Row(
               children: [
                 Text('a'),
@@ -205,7 +206,7 @@ void main() {
       'select offstage widgets when use .overrideWidgetPresence(VisibilityMode.combined)',
       (tester) async {
         await tester.pumpWidget(
-          MaterialApp(
+          TestApp(
             home: Row(
               children: [
                 Text('a'),
@@ -271,19 +272,17 @@ void main() {
 
     testWidgets('filter offstage in subtree of parent', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Row(
             children: [
               Expanded(
                 child: Offstage(
-                  child: Scaffold(
-                    body: Column(children: [Text('a'), Text('b')]),
-                  ),
+                  child: _Page(child: Column(children: [Text('a'), Text('b')])),
                 ),
               ),
               Expanded(
-                child: Scaffold(
-                  body: Column(
+                child: _Page(
+                  child: Column(
                     children: [
                       Text('a'),
                       Offstage(child: Text('b')),
@@ -302,35 +301,35 @@ void main() {
       spotOffstage().spotText('a').existsExactlyNTimes(1);
       spotOffstage().spotText('b').existsExactlyNTimes(2);
 
-      // ignores offstage Scaffold
-      spot<Scaffold>().spotText('a').existsExactlyNTimes(1);
+      // ignores offstage _Page
+      spot<_Page>().spotText('a').existsExactlyNTimes(1);
 
       // only search the offstage scaffold
       spotOffstage().spotText('b').existsExactlyNTimes(2);
 
-      spotOffstage().spot<Scaffold>().existsExactlyNTimes(1);
+      spotOffstage().spot<_Page>().existsExactlyNTimes(1);
       spotOffstage().spotText('b').existsExactlyNTimes(2);
-      spotOffstage().spot<Scaffold>().spotText('a').existsExactlyNTimes(1);
+      spotOffstage().spot<_Page>().spotText('a').existsExactlyNTimes(1);
 
-      // only search for widgets within the onstage Scaffold
-      spot<Scaffold>().spotText('a').existsExactlyNTimes(1);
+      // only search for widgets within the onstage _Page
+      spot<_Page>().spotText('a').existsExactlyNTimes(1);
 
-      // find offstage widgets within the onstage Scaffold only!
-      spot<Scaffold>().spotOffstage().spotText('a').existsExactlyNTimes(0);
-      spot<Scaffold>().spotOffstage().spotText('b').existsExactlyNTimes(1);
+      // find offstage widgets within the onstage _Page only!
+      spot<_Page>().spotOffstage().spotText('a').existsExactlyNTimes(0);
+      spot<_Page>().spotOffstage().spotText('b').existsExactlyNTimes(1);
     });
 
     testWidgets('filter offstage in subtree of child', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Row(
             children: [
               Expanded(
-                child: Scaffold(body: Column(children: [Text('a'), Text('b')])),
+                child: _Page(child: Column(children: [Text('a'), Text('b')])),
               ),
               Expanded(
-                child: Scaffold(
-                  body: Column(
+                child: _Page(
+                  child: Column(
                     children: [
                       Text('a'),
                       Offstage(child: Text('b')),
@@ -355,23 +354,23 @@ void main() {
 
     testWidgets('fullscreenDialog', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
-            child: ElevatedButton(
-              onPressed: () {
-                final navigator = Navigator.of(
-                  tester.element(find.byType(ElevatedButton)),
-                );
-                navigator.push(
-                  MaterialPageRoute(
-                    // fullscreenDialog: true,
-                    builder: (context) {
-                      return AlertDialog(content: Text('dialog content'));
-                    },
-                  ),
+            child: Builder(
+              builder: (context) {
+                return GestureDetector(
+                  onTap: () {
+                    Navigator.of(context).push(
+                      PageRouteBuilder<void>(
+                        pageBuilder: (context, animation, secondaryAnimation) {
+                          return _Dialog(child: Text('dialog content'));
+                        },
+                      ),
+                    );
+                  },
+                  child: Text('open dialog'),
                 );
               },
-              child: Text('open dialog'),
             ),
           ),
         ),
@@ -381,14 +380,34 @@ void main() {
       spotText('dialog content').doesNotExist();
       spotOffstage().spotText('dialog content').doesNotExist();
 
-      await tester.tap(find.text('open dialog'));
+      await act.tap(spotText('open dialog'));
       await tester.pumpAndSettle();
 
-      spot<AlertDialog>().existsOnce();
+      spot<_Dialog>().existsOnce();
       spotText('dialog content').existsOnce();
 
       spotText('open dialog').doesNotExist();
       spotOffstage().spotText('open dialog').existsOnce();
     });
   });
+}
+
+/// Stands in for a Scaffold: a page-like region to scope selectors to.
+class _Page extends StatelessWidget {
+  const _Page({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+/// Stands in for an AlertDialog: the content of a pushed route.
+class _Dialog extends StatelessWidget {
+  const _Dialog({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(child: child);
 }

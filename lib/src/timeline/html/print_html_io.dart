@@ -3,15 +3,14 @@ import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:dartx/dartx_io.dart';
-// material_ui requires Flutter 3.47, spot still supports Flutter 3.22
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart' as flt;
+import 'package:flutter/foundation.dart' as flt;
 import 'package:spot/src/timeline/html/ide_link.dart';
 import 'package:spot/src/timeline/html/render_timeline.dart';
 import 'package:spot/src/timeline/html/source_excerpt.dart';
 import 'package:spot/src/timeline/html/web/timeline_event.dart' as x;
 import 'package:spot/src/timeline/timeline.dart';
 import 'package:spot/src/utils/invoker.dart';
+import 'package:spot/src/utils/spot_colors.dart';
 import 'package:stack_trace/stack_trace.dart';
 
 /// Writes the timeline as an HTML file
@@ -218,10 +217,10 @@ extension HtmlTimelinePrinter on Timeline {
         frameClockStepMicros: e.frameClockStep.inMicroseconds,
         totalGenerationMicros: e.totalGenerationMicros,
         totalTestWorkMicros: e.totalTestWorkMicros,
-        color: e.color == flt.Colors.grey
+        // compares the value, a MaterialColor is never == to a plain Color
+        color: e.color.toARGB32() == SpotColors.grey.toARGB32()
             ? null
-            // ignore: deprecated_member_use
-            : e.color.value & 0xFFFFFF,
+            : e.color.toARGB32() & 0xFFFFFF,
         caller: _eventCaller(e.initiator) ?? 'N/A',
         ideLink: ideLink?.url,
         ideName: ideLink?.name,

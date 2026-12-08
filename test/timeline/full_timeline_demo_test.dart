@@ -1,7 +1,32 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import '../util/test_app.dart';
+
+const _sailing = IconData(0xe54d, fontFamily: 'MaterialIcons');
+const _explore = IconData(0xe248, fontFamily: 'MaterialIcons');
+const _twilight = IconData(0xe6db, fontFamily: 'MaterialIcons');
+const _check = IconData(0xe156, fontFamily: 'MaterialIcons');
+const _bookmarkBorder = IconData(0xe0f4, fontFamily: 'MaterialIcons');
+const _arrowForward = IconData(
+  0xe09b,
+  fontFamily: 'MaterialIcons',
+  matchTextDirection: true,
+);
+
+const _seed = Color(0xff0d6e8c);
+const _surface = Color(0xfff6f8fb);
+const _white = Color(0xFFFFFFFF);
+
+/// The font a Material app would have shown, loaded by [loadAppFonts].
+const _roboto = TextStyle(fontFamily: 'Roboto');
+
+const _labelLarge = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
+const _headlineMedium = TextStyle(fontSize: 28);
+const _titleLarge = TextStyle(fontSize: 22);
+const _titleMedium = TextStyle(fontSize: 16, fontWeight: FontWeight.w500);
+const _bodyLarge = TextStyle(fontSize: 16);
 
 void main() {
   testWidgets('travel planner produces a full interaction timeline', (
@@ -16,12 +41,11 @@ void main() {
     await loadAppFonts();
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff0d6e8c)),
-          useMaterial3: true,
+      TestApp(
+        home: DefaultTextStyle.merge(
+          style: _roboto,
+          child: const _TravelPlanner(),
         ),
-        home: const _TravelPlanner(),
       ),
     );
 
@@ -48,13 +72,11 @@ void main() {
     spotText('Golden hour on the Tagus').existsOnce();
     spotText('Reserve for €24').existsOnce();
 
-    await act.tap(spot<FilledButton>().withChild(spotText('Reserve for €24')));
+    await act.tap(spot<_Button>().withChild(spotText('Reserve for €24')));
     await tester.pumpAndSettle();
     spotText('Booked: Sunset cruise').existsOnce();
     spotText('1 experience reserved').existsOnce();
 
-    // By text, not by button type: on Flutter 3.32 the `.icon` constructors
-    // build a private subclass, which `spot<FilledButton>()` does not match.
     await act.tap(spotText('Save itinerary'));
     await tester.pumpAndSettle();
     spotText('Itinerary saved for your weekend').existsOnce();
@@ -98,21 +120,15 @@ class _TravelPlannerState extends State<_TravelPlanner>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xfff6f8fb),
-      body: SafeArea(
+    return ColoredBox(
+      color: _surface,
+      child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Text(
-              'Lisbon, curated',
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
+            const Text('Lisbon, curated', style: _labelLarge),
             const SizedBox(height: 8),
-            Text(
-              'Plan a three-day escape',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+            const Text('Plan a three-day escape', style: _headlineMedium),
             const SizedBox(height: 20),
             _HeroCard(
               booked: _booked,
@@ -122,67 +138,60 @@ class _TravelPlannerState extends State<_TravelPlanner>
             ),
             const SizedBox(height: 20),
             if (!_exploring) ...[
-              Text(
-                'Your weekend',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+              const Text('Your weekend', style: _titleLarge),
               const SizedBox(height: 12),
               const _PlaceCard(
                 title: 'Sunset cruise',
                 subtitle: 'Saturday · 19:30 · Tagus river',
-                icon: Icons.sailing,
+                icon: _sailing,
               ),
               const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: _startExploring,
-                icon: const Icon(Icons.explore),
-                label: const Text('Explore nearby'),
+              _Button(
+                onTap: _startExploring,
+                icon: _explore,
+                child: const Text('Explore nearby'),
               ),
             ] else ...[
-              Text(
-                '18 nearby picks',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+              const Text('18 nearby picks', style: _titleLarge),
               const SizedBox(height: 8),
               AnimatedBuilder(
                 animation: _exploreAnimation,
-                builder: (context, child) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _exploreAnimation.isCompleted
-                          ? 'Choose an ocean view'
-                          : 'Finding the best views…',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(value: _exploreAnimation.value),
-                  ],
-                ),
+                builder: (context, child) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _exploreAnimation.isCompleted
+                            ? 'Choose an ocean view'
+                            : 'Finding the best views…',
+                        style: _titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      _ProgressBar(value: _exploreAnimation.value),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 16),
-              FilterChip(
-                label: const Text('Ocean views'),
-                selected: _oceanViews,
-                onSelected: (_) => setState(() => _oceanViews = !_oceanViews),
+              _Button(
+                tonal: !_oceanViews,
+                onTap: () => setState(() => _oceanViews = !_oceanViews),
+                child: const Text('Ocean views'),
               ),
               const SizedBox(height: 16),
               if (_oceanViews) ...[
-                Text(
-                  '4 ocean-view picks',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+                const Text('4 ocean-view picks', style: _titleMedium),
                 const SizedBox(height: 12),
                 const _PlaceCard(
                   title: 'Blue hour at Miradouro',
                   subtitle: 'A quiet hillside view over the city lights',
-                  icon: Icons.wb_twilight,
+                  icon: _twilight,
                 ),
               ],
               _PlaceCard(
                 title: 'Sunset cruise',
                 subtitle: 'Small boat · sparkling wine included',
-                icon: Icons.sailing,
+                icon: _sailing,
                 onTap: _showCruise,
               ),
             ],
@@ -199,27 +208,124 @@ class _TravelPlannerState extends State<_TravelPlanner>
 
   void _openItinerary() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (context) => const _ItineraryPage()),
+      PageRouteBuilder<void>(
+        pageBuilder: (context, animation, secondaryAnimation) {
+          return DefaultTextStyle.merge(
+            style: _roboto,
+            child: const _ItineraryPage(),
+          );
+        },
+      ),
     );
   }
 
   Future<void> _showCruise() async {
-    await showDialog<void>(
+    await showGeneralDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Golden hour on the Tagus'),
-        content: const Text(
-          'A slow sail beneath the bridge, with room for only 12 guests.',
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () {
-              setState(() => _booked = true);
-              Navigator.pop(context);
-            },
-            child: const Text('Reserve for €24'),
+      barrierDismissible: true,
+      barrierLabel: 'Dismiss',
+      barrierColor: const Color(0x8A000000),
+      pageBuilder: (context, animation, secondaryAnimation) {
+        final dialog = Center(
+          child: Container(
+            width: 300,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: _white,
+              borderRadius: BorderRadius.circular(28),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Golden hour on the Tagus', style: _titleLarge),
+                const SizedBox(height: 16),
+                const Text(
+                  'A slow sail beneath the bridge, with room for only 12 '
+                  'guests.',
+                ),
+                const SizedBox(height: 24),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: _Button(
+                    onTap: () {
+                      setState(() => _booked = true);
+                      Navigator.pop(context);
+                    },
+                    child: const Text('Reserve for €24'),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
+        );
+        return DefaultTextStyle.merge(style: _roboto, child: dialog);
+      },
+    );
+  }
+}
+
+/// A pill-shaped button, filled with the seed color or, when [tonal], with a
+/// light tone of it.
+class _Button extends StatelessWidget {
+  const _Button({
+    required this.onTap,
+    required this.child,
+    this.icon,
+    this.tonal = false,
+  });
+
+  final VoidCallback? onTap;
+  final Widget child;
+  final IconData? icon;
+  final bool tonal;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = tonal ? _seed : _white;
+    final icon = this.icon;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+        decoration: BoxDecoration(
+          color: tonal ? const Color(0xffcde8ef) : _seed,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: DefaultTextStyle.merge(
+          style: _labelLarge.copyWith(color: foreground),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 18, color: foreground),
+                const SizedBox(width: 8),
+              ],
+              Flexible(child: child),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProgressBar extends StatelessWidget {
+  const _ProgressBar({required this.value});
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 4,
+      child: ColoredBox(
+        color: const Color(0xffcde8ef),
+        child: FractionallySizedBox(
+          alignment: Alignment.centerLeft,
+          widthFactor: value,
+          child: const ColoredBox(color: _seed),
+        ),
       ),
     );
   }
@@ -244,17 +350,15 @@ class _HeroCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         gradient: const LinearGradient(
-          colors: [Color(0xff0d6e8c), Color(0xff6ab7bd)],
+          colors: [_seed, Color(0xff6ab7bd)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: DefaultTextStyle(
-          style: Theme.of(
-            context,
-          ).textTheme.bodyLarge!.copyWith(color: Colors.white),
+        child: DefaultTextStyle.merge(
+          style: _bodyLarge.copyWith(color: _white),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -274,10 +378,11 @@ class _HeroCard extends StatelessWidget {
                 const SizedBox(height: 16),
                 const Text('Booked: Sunset cruise'),
                 const SizedBox(height: 16),
-                FilledButton.tonalIcon(
-                  onPressed: saved ? null : onSave,
-                  icon: Icon(saved ? Icons.check : Icons.bookmark_border),
-                  label: Text(
+                _Button(
+                  tonal: true,
+                  onTap: saved ? null : onSave,
+                  icon: saved ? _check : _bookmarkBorder,
+                  child: Text(
                     saved
                         ? 'Itinerary saved for your weekend'
                         : 'Save itinerary',
@@ -285,10 +390,10 @@ class _HeroCard extends StatelessWidget {
                 ),
                 if (saved) ...[
                   const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: onViewItinerary,
-                    icon: const Icon(Icons.arrow_forward),
-                    label: const Text('View itinerary'),
+                  _Button(
+                    onTap: onViewItinerary,
+                    icon: _arrowForward,
+                    child: const Text('View itinerary'),
                   ),
                 ],
               ],
@@ -305,25 +410,37 @@ class _ItineraryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Your Lisbon itinerary')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Sunday, May 19',
-              style: Theme.of(context).textTheme.labelLarge,
+    return const ColoredBox(
+      color: _surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 56,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Your Lisbon itinerary', style: _titleLarge),
+              ),
             ),
-            const SizedBox(height: 16),
-            const ListTile(
-              leading: CircleAvatar(child: Icon(Icons.sailing)),
-              title: Text('Sunset cruise · confirmed'),
-              subtitle: Text('19:30 · Tagus river'),
+          ),
+          Padding(
+            padding: EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Sunday, May 19', style: _labelLarge),
+                SizedBox(height: 16),
+                _Tile(
+                  icon: _sailing,
+                  title: 'Sunset cruise · confirmed',
+                  subtitle: '19:30 · Tagus river',
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -344,14 +461,71 @@ class _PlaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        onTap: onTap,
-        leading: CircleAvatar(child: Icon(icon)),
-        title: Text(title),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.arrow_forward),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 2)],
+        ),
+        child: _Tile(
+          icon: icon,
+          title: title,
+          subtitle: subtitle,
+          trailing: _arrowForward,
+        ),
+      ),
+    );
+  }
+}
+
+/// An avatar, a title with a subtitle below it, and an optional trailing icon.
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final IconData? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final trailing = this.trailing;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: Color(0xffcde8ef),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: _seed),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: _bodyLarge),
+                Text(
+                  subtitle,
+                  style: const TextStyle(color: Color(0xff49454f)),
+                ),
+              ],
+            ),
+          ),
+          if (trailing != null) Icon(trailing),
+        ],
       ),
     );
   }

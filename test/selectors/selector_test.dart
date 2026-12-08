@@ -1,11 +1,14 @@
 // ignore_for_file: deprecated_member_use_from_same_package
 
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
 import '../util/assert_error.dart';
+import '../util/test_app.dart';
+
+const _red = Color(0xFFF44336);
+const _blue = Color(0xFF2196F3);
 
 void main() {
   testWidgets('.single keeps all information', (tester) async {
@@ -77,7 +80,7 @@ void main() {
     final singleSelector = spotText("home").single;
     final multiSelector = singleSelector.multi;
 
-    await tester.pumpWidget(const MaterialApp(home: Text('home')));
+    await tester.pumpWidget(const TestApp(home: Text('home')));
     final centerElement = spotText('home').existsOnce().element;
 
     final AnyText multiMap = multiSelector.mapElementToWidget(centerElement);
@@ -95,14 +98,14 @@ void main() {
   });
 
   testWidgets('snapshotWidget() one widget', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Text('home')));
+    await tester.pumpWidget(const TestApp(home: Text('home')));
     final widget = spotText('home').snapshotWidget();
     expect(widget.text, 'home');
   });
 
   testWidgets('snapshotWidget() multiple widgets', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Column(children: [Text('home'), Text('home')])),
+      const TestApp(home: Column(children: [Text('home'), Text('home')])),
     );
     expect(
       () => spotText('home').snapshotWidget(),
@@ -120,14 +123,12 @@ void main() {
   });
 
   testWidgets('snapshotState() one widget', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: _MyContainer(color: Colors.red)),
-    );
+    await tester.pumpWidget(const TestApp(home: _MyContainer(color: _red)));
     final state = spot<_MyContainer>().snapshotState<_MyContainerState>();
     expect(state.innerValue, 'stateValue');
 
     // Test for non-stateful widget
-    await tester.pumpWidget(const MaterialApp(home: Text('test')));
+    await tester.pumpWidget(const TestApp(home: Text('test')));
     expect(
       () => spot<DefaultTextStyle>().snapshotState(),
       throwsA(
@@ -142,11 +143,11 @@ void main() {
 
   testWidgets('snapshotState() multiple widgets', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      const TestApp(
         home: Row(
           children: [
-            _MyContainer(color: Colors.red),
-            _MyContainer(color: Colors.blue),
+            _MyContainer(color: _red),
+            _MyContainer(color: _blue),
           ],
         ),
       ),
@@ -172,7 +173,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         builder: (_, _) => const Center(child: Text('home')),
-        color: Colors.red,
+        color: _red,
       ),
     );
     final element = spotText('home').snapshotElement();
@@ -182,7 +183,7 @@ void main() {
 
   testWidgets('snapshotElement() multiple widgets', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Row(children: [Text('home'), Text('home')])),
+      const TestApp(home: Row(children: [Text('home'), Text('home')])),
     );
     expect(
       () => spotText('home').snapshotElement(),
@@ -205,7 +206,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         builder: (_, _) => const Center(child: Text('home')),
-        color: Colors.red,
+        color: _red,
       ),
     );
     final renderObject = spotText('home').snapshotRenderObject();
@@ -215,7 +216,7 @@ void main() {
 
   testWidgets('snapshotRenderObject() multiple widgets', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Row(children: [Text('home'), Text('home')])),
+      const TestApp(home: Row(children: [Text('home'), Text('home')])),
     );
     expect(
       () => spotText('home').snapshotRenderObject(),
@@ -238,7 +239,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         builder: (_, _) => const Center(child: Text('home')),
-        color: Colors.red,
+        color: _red,
       ),
     );
     final renderBox = spotText('home').snapshotRenderBox();
@@ -248,7 +249,7 @@ void main() {
 
   testWidgets('snapshotRenderBox() multiple widgets', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Row(children: [Text('home'), Text('home')])),
+      const TestApp(home: Row(children: [Text('home'), Text('home')])),
     );
     expect(
       () => spotText('home').snapshotRenderBox(),
@@ -263,7 +264,7 @@ void main() {
       await tester.pumpWidget(
         WidgetsApp(
           builder: (_, _) => const Center(child: Text('home')),
-          color: Colors.red,
+          color: _red,
         ),
       );
 
@@ -289,7 +290,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Row(children: [Text('home'), Text('home')])),
+        const TestApp(home: Row(children: [Text('home'), Text('home')])),
       );
 
       final snapshot = spotText('home').snapshot();
@@ -306,7 +307,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Row(children: [Text('home'), Text('home')])),
+        const TestApp(home: Row(children: [Text('home'), Text('home')])),
       );
 
       final snapshot = spotText('home').snapshot();
@@ -331,7 +332,7 @@ void main() {
       await tester.pumpWidget(
         WidgetsApp(
           builder: (_, _) => const Center(child: Text('home')),
-          color: Colors.red,
+          color: _red,
         ),
       );
 
@@ -355,7 +356,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Row(children: [Text('home'), Text('home')])),
+        const TestApp(home: Row(children: [Text('home'), Text('home')])),
       );
 
       final snapshot = spotText('home').snapshot();
@@ -370,7 +371,7 @@ void main() {
 
     testWidgets('discoveredRenderBoxes with multiple widgets', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Row(children: [Text('home'), Text('home')])),
+        const TestApp(home: Row(children: [Text('home'), Text('home')])),
       );
 
       final snapshot = spotText('home').snapshot();

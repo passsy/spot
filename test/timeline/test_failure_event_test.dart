@@ -14,9 +14,11 @@ import 'printed_timeline.dart';
 /// spot's own teardown, the way a test's own cleanup does.
 String _failingTest({required String failure, String teardown = ''}) {
   return '''
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import '${File('test/util/test_app.dart').absolute.uri}';
 
 void main() {
   testWidgets('failing test', (tester) async {
@@ -25,10 +27,10 @@ void main() {
       $teardown
     });
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          backgroundColor: Colors.green,
-          body: Text('Counter: 3'),
+      const TestApp(
+        home: ColoredBox(
+          color: Color(0xFF4CAF50),
+          child: Text('Counter: 3'),
         ),
       ),
     );
@@ -194,10 +196,10 @@ void main() {
         failure: 'expect(1, 2);',
         teardown: '''
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            backgroundColor: Colors.red,
-            body: Text('torn down'),
+        const TestApp(
+          home: ColoredBox(
+            color: Color(0xFFF44336),
+            child: Text('torn down'),
           ),
         ),
       );

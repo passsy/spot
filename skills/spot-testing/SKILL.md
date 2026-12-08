@@ -18,6 +18,7 @@ Keep the project's existing test setup and migrate only the tests relevant to th
   Finish with `existsOnce()`, `doesNotExist()`, or `existsExactlyNTimes(n)` according to the expected count.
 - Once the intended widget is identified, assert its properties with `has...` matchers instead of adding more `with...` filters.
   For example, `spot<Tooltip>().existsOnce().hasMessage('Save')` reports the actual message when it differs.
+- The `with...`/`has...` matchers of Material widgets such as `Tooltip`, `ElevatedButton` or `TextField` come from `package:spot_material/spot_material.dart`.
 - For a property without a ready-made matcher, define a prop once and reuse it to select, assert and read.
   The prop layer is the widget, its `Element`, its `State` or its `RenderObject`:
   ```dart

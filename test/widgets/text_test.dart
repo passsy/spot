@@ -1,20 +1,20 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables, deprecated_member_use_from_same_package
 
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
-import '../spot/existence_comparison_test.dart';
+import '../util/test_app.dart';
 
-const testTextStyle = TextStyle(color: Colors.red);
+const red = Color(0xFFF44336);
+const testTextStyle = TextStyle(color: red);
+const addIcon = IconData(0xe047, fontFamily: 'MaterialIcons');
 const zeroWidthSpace = '\u200B';
 const nonBreakingSpace = '\u00A0';
 
 void main() {
   // does inherit TextStyle
   final treeText = _stage(children: [Text('foo')]);
-  final treeSelectableText = _stage(children: [SelectableText('foo')]);
 
   final treeEditableText = _stage(
     children: [
@@ -24,8 +24,8 @@ void main() {
         maxLines: null,
         // not inherited from DefaultTextStyle
         style: testTextStyle,
-        cursorColor: Colors.black,
-        backgroundCursorColor: Colors.black,
+        cursorColor: Color(0xFF000000),
+        backgroundCursorColor: Color(0xFF000000),
       ),
     ],
   );
@@ -44,7 +44,6 @@ void main() {
 
   final trees = {
     'Text': treeText,
-    'SelectableText': treeSelectableText,
     'EditableText': treeEditableText,
     'RichText': treeRichText,
   };
@@ -93,7 +92,7 @@ void main() {
               .existsOnce()
               .hasTextWhere((it) => it.equals('foo'))
               .hasMaxLinesWhere((it) => it.isNull())
-              .hasFontColor(Colors.red)
+              .hasFontColor(red)
               .hasFontSize(14)
               .hasFontStyleWhere((it) => it.isNull());
         });
@@ -159,7 +158,11 @@ void main() {
                 text: TextSpan(
                   children: [
                     TextSpan(text: 'foo'),
-                    WidgetSpan(child: Icon(Icons.ac_unit)),
+                    WidgetSpan(
+                      child: Icon(
+                        IconData(0xe037, fontFamily: 'MaterialIcons'),
+                      ),
+                    ),
                     TextSpan(text: 'bar'),
                   ],
                 ),
@@ -209,10 +212,22 @@ void main() {
 
   group('text editability', () {
     testWidgets('whereIsEditable keeps editable text inputs', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+
+      final controller = TextEditingController(text: 'username');
+      addTearDown(controller.dispose);
+
       await tester.pumpWidget(
         _stage(
           children: [
-            TextFormField(initialValue: 'username'),
+            EditableText(
+              controller: controller,
+              focusNode: focusNode,
+              style: testTextStyle,
+              cursorColor: Color(0xFF000000),
+              backgroundCursorColor: Color(0xFF000000),
+            ),
             Text('username'),
           ],
         ),
@@ -226,20 +241,24 @@ void main() {
     testWidgets('whereIsEditable rejects read-only text inputs', (
       tester,
     ) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+
+      final controller = TextEditingController(text: 'username');
+      addTearDown(controller.dispose);
+
       await tester.pumpWidget(
         _stage(
-          children: [TextFormField(initialValue: 'username', readOnly: true)],
-        ),
-      );
-
-      spotText('username').whereIsEditable().doesNotExist();
-      spotText('username').whereIsNotEditable().existsOnce();
-    });
-
-    testWidgets('whereIsEditable rejects disabled text inputs', (tester) async {
-      await tester.pumpWidget(
-        _stage(
-          children: [TextFormField(initialValue: 'username', enabled: false)],
+          children: [
+            EditableText(
+              controller: controller,
+              focusNode: focusNode,
+              readOnly: true,
+              style: testTextStyle,
+              cursorColor: Color(0xFF000000),
+              backgroundCursorColor: Color(0xFF000000),
+            ),
+          ],
         ),
       );
 
@@ -263,8 +282,8 @@ void main() {
               controller: controller,
               focusNode: focusNode,
               style: testTextStyle,
-              cursorColor: Colors.black,
-              backgroundCursorColor: Colors.black,
+              cursorColor: Color(0xFF000000),
+              backgroundCursorColor: Color(0xFF000000),
             ),
           ],
         ),
@@ -279,7 +298,6 @@ void main() {
         _stage(
           children: [
             Text('username'),
-            SelectableText('username'),
             RichText(
               text: TextSpan(text: 'username', style: testTextStyle),
             ),
@@ -288,7 +306,7 @@ void main() {
       );
 
       spotText('username').whereIsEditable().doesNotExist();
-      spotText('username').whereIsNotEditable().existsExactlyNTimes(3);
+      spotText('username').whereIsNotEditable().existsExactlyNTimes(2);
     });
   });
 
@@ -419,8 +437,8 @@ void main() {
               controller: controller,
               focusNode: focusNode,
               style: testTextStyle,
-              cursorColor: Colors.red,
-              backgroundCursorColor: Colors.grey,
+              cursorColor: red,
+              backgroundCursorColor: Color(0xFF9E9E9E),
             ),
           ],
         ),
@@ -479,32 +497,6 @@ void main() {
         spotText('foo').existsOnce().hasMaxLines(null);
       });
     });
-    group('SelectableText', () {
-      testWidgets('spotTexts finds SelectableText', (tester) async {
-        await tester.pumpWidget(treeSelectableText);
-
-        spotTexts<SelectableText>('foo').existsOnce();
-
-        // Does not work because SelectableText wraps Text and it always finds 2 Widgets
-        expect(() => spotTexts('foo').existsOnce(), throwsTestFailure);
-      });
-
-      testWidgets('spotSingleText finds SelectableText', (tester) async {
-        await tester.pumpWidget(treeSelectableText);
-
-        spotSingleText<SelectableText>('foo').existsOnce();
-
-        // Does not work because SelectableText wraps Text and it always finds 2 Widgets
-        expect(() => spotSingleText('foo').existsOnce(), throwsTestFailure);
-      });
-
-      testWidgets('spotText finds SelectableText', (tester) async {
-        await tester.pumpWidget(treeSelectableText);
-
-        spotText('foo').existsOnce();
-        spotText('foo').existsOnce().hasMaxLines(null);
-      });
-    });
 
     group('EditableText', () {
       testWidgets('spotTexts finds EditableText', (tester) async {
@@ -544,7 +536,7 @@ void main() {
           'text: "foo",',
           'softWrap: wrapping at box width,',
           'maxLines: unlimited,',
-          'font_color: ${Colors.red},',
+          'font_color: $red,',
         ]),
       );
       expect(
@@ -554,7 +546,7 @@ void main() {
           'softWrap: wrapping at box width,',
           'maxLines: unlimited,',
           'text: "foo"',
-          'font_color: ${Colors.red},',
+          'font_color: $red,',
         ]),
       );
       expect(
@@ -563,7 +555,7 @@ void main() {
           'RichText(text: "foo"',
           'softWrap: wrapping at box width,',
           'maxLines: unlimited',
-          'font_color: ${Colors.red}',
+          'font_color: $red',
           'font_size: null',
         ]),
       );
@@ -579,7 +571,7 @@ void main() {
         stringContainsInOrder([
           'EditableText(',
           'text: "foo",',
-          'color: ${Colors.red},',
+          'color: $red,',
         ]),
       );
       expect(
@@ -587,7 +579,7 @@ void main() {
         stringContainsInOrder([
           'EditableText(',
           'text: "foo",',
-          'font_color: ${Colors.red},',
+          'font_color: $red,',
         ]),
       );
       expect(
@@ -595,7 +587,7 @@ void main() {
         stringContainsInOrder([
           'EditableText(text: "foo"',
           'maxLines: unlimited',
-          'font_color: ${Colors.red}',
+          'font_color: $red',
           'font_size: null',
         ]),
       );
@@ -662,11 +654,8 @@ void main() {
     testWidgets('extractTextContent returns null for non-text widgets', (
       tester,
     ) async {
-      await tester.pumpWidget(_stage(children: [Icon(Icons.add)]));
-      expect(
-        AnyText.extractText(tester.element(find.byIcon(Icons.add))),
-        isNull,
-      );
+      await tester.pumpWidget(_stage(children: [Icon(addIcon)]));
+      expect(AnyText.extractText(tester.element(find.byIcon(addIcon))), isNull);
     });
 
     testWidgets('spotText ignores ZWSP', (tester) async {
@@ -797,12 +786,10 @@ void main() {
 }
 
 Widget _stage({required List<Widget> children}) {
-  return MaterialApp(
-    home: Scaffold(
-      body: DefaultTextStyle(
-        style: testTextStyle,
-        child: Column(children: children),
-      ),
+  return TestApp(
+    home: DefaultTextStyle(
+      style: testTextStyle,
+      child: Column(children: children),
     ),
   );
 }

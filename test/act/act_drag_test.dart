@@ -1,9 +1,11 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
 import '../timeline/drag/drag_until_visible_test_widget.dart';
+import '../util/test_app.dart';
+
+const _green = Color(0xFF4CAF50);
 
 void main() {
   // Runs the tests as executed with `flutter test`
@@ -438,7 +440,7 @@ void dragTests() {
       'Throws a plain TestFailure, not a TapFailure, when the drag start is covered',
       (tester) async {
         await tester.pumpWidget(
-          MaterialApp(
+          TestApp(
             home: Stack(
               children: [
                 ListView(
@@ -447,7 +449,7 @@ void dragTests() {
                       SizedBox(height: 100, child: Text('Item at index: $i')),
                   ],
                 ),
-                const Positioned.fill(child: ColoredBox(color: Colors.green)),
+                const Positioned.fill(child: ColoredBox(color: _green)),
               ],
             ),
           ),

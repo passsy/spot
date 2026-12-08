@@ -1,8 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
@@ -147,7 +146,7 @@ void main() {
       final output = await _capture(TimelineMode.live, () async {
         await tapCounter(tester);
         timeline.mode = TimelineMode.off;
-        await act.tap(spotIcon(Icons.clear));
+        await act.tap(spotIcon(_clear));
         spotText('Counter: 0').existsOnce();
       });
 
@@ -185,6 +184,8 @@ void main() {
     });
   });
 }
+
+const _clear = IconData(0xe168, fontFamily: 'MaterialIcons');
 
 /// Switches the timeline to [mode] and returns what [body] printed after that.
 Future<String> _capture(TimelineMode mode, Future<void> Function() body) async {

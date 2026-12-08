@@ -1,103 +1,108 @@
 // ignore_for_file: avoid_unnecessary_containers, prefer_const_constructors
 
-// ignore: deprecated_member_use
-import 'package:flutter/cupertino.dart';
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import '../util/test_app.dart';
 
 void main() {
   testWidgets('parents can have parents too', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Container(
-          child: Scaffold(
-            appBar: AppBar(
-              title: DefaultTextStyle(
-                style: TextStyle(),
-                maxLines: 2,
-                child: Text('Pepe'),
-              ),
-              actions: [
-                Wrap(
-                  children: [
-                    Container(
-                      child: Padding(
-                        padding: const EdgeInsets.all(8.0),
+          child: Column(
+            children: [
+              // app bar
+              Row(
+                children: [
+                  DefaultTextStyle(
+                    style: TextStyle(),
+                    maxLines: 2,
+                    child: Text('Pepe'),
+                  ),
+                  Wrap(
+                    children: [
+                      Container(
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
 
-                        /// find this IconButton
-                        child: IconButton(
-                          icon: const Icon(Icons.home),
-                          onPressed: () {},
+                          /// find this button
+                          child: GestureDetector(
+                            onTap: () {},
+                            child: const Icon(_home),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                IconButton(icon: const Icon(Icons.home), onPressed: () {}),
-              ],
-            ),
+                    ],
+                  ),
+                  GestureDetector(onTap: () {}, child: const Icon(_home)),
+                ],
+              ),
+            ],
           ),
         ),
       ),
     );
 
-    final materialApp = spot<MaterialApp>();
-    final scaffold = materialApp.spot<Scaffold>();
-    final wrap = scaffold.spot<Wrap>();
+    final testApp = spot<TestApp>();
+    final page = testApp.spot<Column>();
+    final wrap = page.spot<Wrap>();
 
-    // IconButton has parents with a different scope
-    // and search is not limited to scope of IconButton
-    scaffold.spot<IconButton>(parents: [wrap]).existsOnce();
+    // GestureDetector has parents with a different scope
+    // and search is not limited to scope of GestureDetector
+    page.spot<GestureDetector>(parents: [wrap]).existsOnce();
   });
 
   testWidgets('children can have parents too', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Container(
-          child: Scaffold(
-            appBar: AppBar(
-              title: DefaultTextStyle(
-                style: TextStyle(),
-                maxLines: 2,
-                child: Text('Pepe'),
-              ),
-              actions: [
-                Wrap(
-                  children: [
-                    /// find this Container
-                    Container(
-                      child: Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: IconButton(
-                          icon: const Icon(Icons.home),
-                          onPressed: () {},
+          child: Column(
+            children: [
+              // app bar
+              Row(
+                children: [
+                  DefaultTextStyle(
+                    style: TextStyle(),
+                    maxLines: 2,
+                    child: Text('Pepe'),
+                  ),
+                  Wrap(
+                    children: [
+                      /// find this Container
+                      Container(
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: GestureDetector(
+                            onTap: () {},
+                            child: const Icon(_home),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                IconButton(icon: const Icon(Icons.home), onPressed: () {}),
-              ],
-            ),
+                    ],
+                  ),
+                  GestureDetector(onTap: () {}, child: const Icon(_home)),
+                ],
+              ),
+            ],
           ),
         ),
       ),
     );
 
-    final materialApp = spot<MaterialApp>();
-    final scaffold = materialApp.spot<Scaffold>();
-    final wrap = scaffold.spot<Wrap>();
+    final testApp = spot<TestApp>();
+    final page = testApp.spot<Column>();
+    final wrap = page.spot<Wrap>();
 
-    final iconButton = wrap.spot<IconButton>();
+    final button = wrap.spot<GestureDetector>();
 
-    scaffold.spot<Container>(children: [iconButton]).existsOnce();
+    page.spot<Container>(children: [button]).existsOnce();
   });
 
   testWidgets('children scope checks quantity only in subtree', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Row(
           children: [
             Wrap(),
@@ -117,16 +122,16 @@ void main() {
     // There is only a single Wrap in the subtree of the last Container, so this test passes.
     containers.withChild(spot<Wrap>()).existsOnce();
 
-    // The child matcher can reach outside of the subtree. MaterialApp (parent) is defined outside.
+    // The child matcher can reach outside of the subtree. TestApp (parent) is defined outside.
     // Still both Wraps match, but only the one in the subtree is counted
-    containers.withChild(spot<MaterialApp>().spot<Wrap>()).existsOnce();
+    containers.withChild(spot<TestApp>().spot<Wrap>()).existsOnce();
   });
 
   testWidgets('children scope does not throw when quantity does not match', (
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Row(
           children: [
             Wrap(),
@@ -157,7 +162,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Row(
           children: [
             Wrap(),
@@ -169,10 +174,10 @@ void main() {
       ),
     );
 
-    spot<CupertinoApp>().doesNotExist();
-    spot<CupertinoApp>().atMost(1).doesNotExist();
-    spot<CupertinoApp>().atLeast(1).doesNotExist();
-    spot<CupertinoApp>().amount(1).doesNotExist();
+    spot<Placeholder>().doesNotExist();
+    spot<Placeholder>().atMost(1).doesNotExist();
+    spot<Placeholder>().atLeast(1).doesNotExist();
+    spot<Placeholder>().amount(1).doesNotExist();
 
     final containers = spot<Container>();
     containers.existsExactlyNTimes(3);
@@ -193,7 +198,7 @@ void main() {
 
   testWidgets('withChild', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Row(
           children: [
             Container(),
@@ -211,7 +216,7 @@ void main() {
 
   testWidgets('withChild(a).withChild(b) == withChildren(a,b)', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Row(
           children: [
             Container(),
@@ -235,7 +240,7 @@ void main() {
 
   testWidgets('withParent', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Row(
           children: [
             Container(),
@@ -255,14 +260,12 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          appBar: AppBar(
-            title: Text('Test'),
-            actions: [
-              Wrap(children: [Center(child: Container())]),
-            ],
-          ),
+      TestApp(
+        home: Row(
+          children: [
+            Text('Test'),
+            Wrap(children: [Center(child: Container())]),
+          ],
         ),
       ),
     );
@@ -278,3 +281,5 @@ void main() {
     expect(withParents.parents.length, 2);
   });
 }
+
+const _home = IconData(0xe318, fontFamily: 'MaterialIcons');

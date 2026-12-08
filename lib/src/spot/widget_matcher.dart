@@ -1,7 +1,5 @@
 import 'package:dartx/dartx.dart';
-// material_ui requires Flutter 3.47, spot still supports Flutter 3.22
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/expectation/expectation.dart';
@@ -15,6 +13,7 @@ import 'package:spot/src/spot/props.dart'
         readStateProp,
         readWidgetProp;
 import 'package:spot/src/spot/widget_location.dart';
+import 'package:spot/src/utils/spot_colors.dart';
 
 /// A representation of a single [Widget] found by a [WidgetSnapshot]
 /// with direct access to its [element] and the original [selector].
@@ -320,7 +319,7 @@ extension MultiWidgetMatcherExtensions<W extends Widget>
           eventType: 'Assertion Failed',
           details: message,
           screenshot: screenshot,
-          color: Colors.red,
+          color: SpotColors.red,
         );
       }
       throw Exception(message);
@@ -346,7 +345,7 @@ extension MultiWidgetMatcherExtensions<W extends Widget>
           eventType: 'Assertion',
           details: 'All candidates $discovered match',
           screenshot: screenshot,
-          color: Colors.grey,
+          color: SpotColors.grey,
         );
       }
       return this;
@@ -361,7 +360,7 @@ extension MultiWidgetMatcherExtensions<W extends Widget>
         eventType: 'Assertion',
         details: failMessage,
         screenshot: screenshot,
-        color: Colors.red,
+        color: SpotColors.red,
       );
     }
     throw TestFailure(failMessage);
@@ -456,7 +455,7 @@ void _addAssertionToTimeline(
     eventType: 'Assertion',
     details: detailsSb.toString(),
     screenshot: screenshot,
-    color: actual == null ? Colors.grey : Colors.red,
+    color: actual == null ? SpotColors.grey : SpotColors.red,
   );
 }
 

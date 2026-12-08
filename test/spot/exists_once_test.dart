@@ -1,20 +1,20 @@
 // ignore_for_file: unnecessary_const, prefer_const_constructors, prefer_const_literals_to_create_immutables
 
 import 'package:flutter/foundation.dart';
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/spot/snapshot.dart';
 
 import '../util/assert_error.dart';
+import '../util/test_app.dart';
 
 void main() {
   testWidgets('existsOnce() finds widgets that only exist once in tree', (
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Center(
           child: Padding(
             padding: EdgeInsets.all(8.0),
@@ -31,24 +31,18 @@ void main() {
       ),
     );
     expect(
-      find.descendant(
-        of: find.byType(MaterialApp),
-        matching: find.byType(Center),
-      ),
+      find.descendant(of: find.byType(TestApp), matching: find.byType(Center)),
       findsOneWidget,
     );
 
     expect(
-      find.ancestor(
-        of: find.byType(Center),
-        matching: find.byType(MaterialApp),
-      ),
+      find.ancestor(of: find.byType(Center), matching: find.byType(TestApp)),
       findsOneWidget,
     );
 
-    spot<MaterialApp>().spot<Center>().existsOnce();
+    spot<TestApp>().spot<Center>().existsOnce();
     spot<Center>(
-      parents: [spot<MaterialApp>()],
+      parents: [spot<TestApp>()],
       children: [spot<Padding>()],
     ).existsOnce();
     spot<Padding>().existsOnce();
@@ -60,7 +54,7 @@ void main() {
 
   testWidgets('existsOnce() fails when multiple widgets exist', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Center(
           child: Padding(
             padding: EdgeInsets.all(8.0),
@@ -131,26 +125,33 @@ void main() {
     'existsOnce() finds the correct widget differentiating by props',
     (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            appBar: AppBar(title: Text('App Title', maxLines: 2)),
-            body: Center(
-              child: Padding(
-                padding: EdgeInsets.all(8.0),
-                child: Wrap(
-                  children: [
-                    SizedBox(
-                      child: GestureDetector(child: Text('Hello', maxLines: 2)),
+        TestApp(
+          home: Column(
+            children: [
+              // app bar
+              Row(children: [Text('App Title', maxLines: 2)]),
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(8.0),
+                    child: Wrap(
+                      children: [
+                        SizedBox(
+                          child: GestureDetector(
+                            child: Text('Hello', maxLines: 2),
+                          ),
+                        ),
+                        Text('World', maxLines: 1),
+                      ],
                     ),
-                    Text('World', maxLines: 1),
-                  ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       );
-      final appBar = spot<AppBar>();
+      final appBar = spot<Row>();
       appBar.spot<Text>().existsOnce().hasText('App Title').hasMaxLines(2);
 
       // Error message only show that it could not be found
@@ -195,7 +196,7 @@ void main() {
 
   testWidgets('narrow down scope', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Center(
           child: SizedBox(
             child: Padding(

@@ -1,14 +1,15 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/timeline/html/components/timeline_app.dart';
+
+import '../util/test_app.dart';
 
 void main() {
   testWidgets('multiple assertions in the same frame share one capture', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: Text('same frame')));
+    await tester.pumpWidget(const TestApp(home: Text('same frame')));
 
     spot<Text>().existsOnce();
     spot<Text>().existsOnce();
@@ -18,29 +19,32 @@ void main() {
   });
 
   testWidgets('existsOnce adds to timeline', (tester) async {
-    await tester.pumpWidget(MaterialApp(home: Scaffold(appBar: AppBar())));
-    spot<AppBar>().existsOnce();
+    await tester.pumpWidget(const TestApp(home: Toolbar()));
+    spot<Toolbar>().existsOnce();
     final existsOnceEvent = timeline.events.single;
-    expect(existsOnceEvent.details, contains('AppBar exists once.'));
-    expect(existsOnceEvent.widgetTree, contains('AppBar'));
-    expect(existsOnceEvent.structuredWidgetTree.toString(), contains('AppBar'));
+    expect(existsOnceEvent.details, contains('Toolbar exists once.'));
+    expect(existsOnceEvent.widgetTree, contains('Toolbar'));
+    expect(
+      existsOnceEvent.structuredWidgetTree.toString(),
+      contains('Toolbar'),
+    );
     expect(
       existsOnceEvent.structuredWidgetTree.toString(),
       contains('bounds: {'),
     );
-    final appBar = _findStructuredNode(
+    final toolbar = _findStructuredNode(
       existsOnceEvent.structuredWidgetTree['root'] as Map<String, dynamic>,
-      'AppBar',
+      'Toolbar',
     );
     final root =
         existsOnceEvent.structuredWidgetTree['root'] as Map<String, dynamic>;
-    final appBarNode = appBar!;
-    expect(appBarNode['isUserCode'], isTrue);
-    final searchResult = searchStructuredWidgetTree(root, 'appbar');
-    expect(searchResult.matches, contains(appBarNode['id']));
+    final toolbarNode = toolbar!;
+    expect(toolbarNode['isUserCode'], isTrue);
+    final searchResult = searchStructuredWidgetTree(root, 'toolbar');
+    expect(searchResult.matches, contains(toolbarNode['id']));
     expect(searchResult.visible, contains(root['id']));
     expect(collectStructuredWidgetNodeIds(root).length, greaterThan(100));
-    final bounds = appBarNode['bounds'] as Map<String, dynamic>;
+    final bounds = toolbarNode['bounds'] as Map<String, dynamic>;
     expect(
       bounds['width'] as num,
       lessThanOrEqualTo(
@@ -51,23 +55,21 @@ void main() {
 
   testWidgets('existsOnce adds to timeline - error', (tester) async {
     try {
-      spot<AppBar>().existsOnce();
+      spot<Toolbar>().existsOnce();
     } catch (e) {
       // ignore error
     }
     final existsOnceEvent = timeline.events.single;
     expect(
       existsOnceEvent.details,
-      contains('Could not find AppBar in widget tree'),
+      contains('Could not find Toolbar in widget tree'),
     );
   });
 
   group('QuantityMatchers timeline events', () {
     testWidgets('existsAtLeastOnce adds to timeline', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Column(children: [Text('Text 1'), Text('Text 2')]),
-        ),
+        const TestApp(home: Column(children: [Text('Text 1'), Text('Text 2')])),
       );
 
       spot<Text>().existsAtLeastOnce();
@@ -82,9 +84,7 @@ void main() {
 
     testWidgets('existsAtLeastOnce adds to timeline - error', (tester) async {
       // No Text widgets in the tree
-      await tester.pumpWidget(
-        const MaterialApp(home: Center(child: SizedBox())),
-      );
+      await tester.pumpWidget(const TestApp(home: Center(child: SizedBox())));
 
       try {
         spot<Text>().existsAtLeastOnce();
@@ -101,7 +101,7 @@ void main() {
     });
 
     testWidgets('existsAtMostOnce adds to timeline', (tester) async {
-      await tester.pumpWidget(const MaterialApp(home: Text('Hello')));
+      await tester.pumpWidget(const TestApp(home: Text('Hello')));
 
       spot<Text>().existsAtMostOnce();
 
@@ -116,9 +116,7 @@ void main() {
     testWidgets('existsAtMostOnce adds to timeline - error', (tester) async {
       // Multiple Text widgets in the tree
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Column(children: [Text('Text 1'), Text('Text 2')]),
-        ),
+        const TestApp(home: Column(children: [Text('Text 1'), Text('Text 2')])),
       );
 
       try {
@@ -138,9 +136,7 @@ void main() {
     });
 
     testWidgets('doesNotExist adds to timeline', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Center(child: SizedBox())),
-      );
+      await tester.pumpWidget(const TestApp(home: Center(child: SizedBox())));
 
       spot<Text>().doesNotExist();
 
@@ -151,7 +147,7 @@ void main() {
 
     testWidgets('doesNotExist adds to timeline - error', (tester) async {
       // Text widget exists when it shouldn't
-      await tester.pumpWidget(const MaterialApp(home: Text('Hello')));
+      await tester.pumpWidget(const TestApp(home: Text('Hello')));
 
       try {
         spot<Text>().doesNotExist();
@@ -171,9 +167,7 @@ void main() {
 
     testWidgets('existsExactlyNTimes adds to timeline', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Column(children: [Text('Text 1'), Text('Text 2')]),
-        ),
+        const TestApp(home: Column(children: [Text('Text 1'), Text('Text 2')])),
       );
 
       spot<Text>().existsExactlyNTimes(2);
@@ -189,9 +183,7 @@ void main() {
     testWidgets('existsExactlyNTimes adds to timeline - error', (tester) async {
       // Wrong number of Text widgets in the tree
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Column(children: [Text('Text 1'), Text('Text 2')]),
-        ),
+        const TestApp(home: Column(children: [Text('Text 1'), Text('Text 2')])),
       );
 
       try {
@@ -212,7 +204,7 @@ void main() {
 
     testWidgets('existsAtLeastNTimes adds to timeline', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
+        const TestApp(
           home: Column(
             children: [Text('Text 1'), Text('Text 2'), Text('Text 3')],
           ),
@@ -232,7 +224,7 @@ void main() {
     testWidgets('existsAtLeastNTimes adds to timeline - error', (tester) async {
       // Too few Text widgets in the tree
       await tester.pumpWidget(
-        const MaterialApp(home: Column(children: [Text('Text 1')])),
+        const TestApp(home: Column(children: [Text('Text 1')])),
       );
 
       try {
@@ -253,7 +245,7 @@ void main() {
 
     testWidgets('existsAtMostNTimes adds to timeline', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Column(children: [Text('Text 1')])),
+        const TestApp(home: Column(children: [Text('Text 1')])),
       );
 
       spot<Text>().existsAtMostNTimes(2);
@@ -269,7 +261,7 @@ void main() {
     testWidgets('existsAtMostNTimes adds to timeline - error', (tester) async {
       // Too many Text widgets in the tree
       await tester.pumpWidget(
-        const MaterialApp(
+        const TestApp(
           home: Column(
             children: [Text('Text 1'), Text('Text 2'), Text('Text 3')],
           ),
@@ -293,9 +285,7 @@ void main() {
     });
 
     testWidgets('failure cases add error events to timeline', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Center(child: SizedBox())),
-      );
+      await tester.pumpWidget(const TestApp(home: Center(child: SizedBox())));
 
       try {
         spot<Text>().existsOnce();
@@ -311,6 +301,16 @@ void main() {
       );
     });
   });
+}
+
+/// A widget of the test's own, which the widget tree marks as user code.
+class Toolbar extends StatelessWidget {
+  const Toolbar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(height: 56, child: Text('Home'));
+  }
 }
 
 Map<String, dynamic>? _findStructuredNode(

@@ -1,10 +1,10 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:spot/spot.dart';
 import 'package:spot/src/spot/widget_location.dart';
 
+import '../util/test_app.dart';
 import '../util/wasm_skips.dart';
 
 void main() {
@@ -12,7 +12,7 @@ void main() {
     'reports the location where the widget was created',
     skip: noWidgetLocationsOnWasm,
     (tester) async {
-      await tester.pumpWidget(const MaterialApp(home: Text('hello')));
+      await tester.pumpWidget(const TestApp(home: Text('hello')));
 
       final location = spot<Text>().snapshotElement().debugWidgetLocation;
 
@@ -30,13 +30,13 @@ void main() {
       // while its widget comes from a different line. A location cached per
       // Element would keep reporting the first branch.
       await tester.pumpWidget(
-        const MaterialApp(home: _SwitchingText(useFirst: true)),
+        const TestApp(home: _SwitchingText(useFirst: true)),
       );
       final firstElement = spot<Text>().snapshotElement();
       final first = firstElement.debugWidgetLocation;
 
       await tester.pumpWidget(
-        const MaterialApp(home: _SwitchingText(useFirst: false)),
+        const TestApp(home: _SwitchingText(useFirst: false)),
       );
       final secondElement = spot<Text>().snapshotElement();
       final second = secondElement.debugWidgetLocation;

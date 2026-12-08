@@ -1,8 +1,9 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/spot/snapshot.dart';
+
+import '../util/test_app.dart';
 
 void main() {
   test('toString() Not child parent ambiguity', () {
@@ -40,10 +41,10 @@ void main() {
 
   group('all', () {
     testWidgets('find all widgets', (tester) async {
-      await tester.pumpWidget(const MaterialApp());
+      await tester.pumpWidget(const TestApp(home: SizedBox()));
       final s = spotAllWidgets().snapshot();
       expect(s.discovered.length, greaterThan(10));
-      spotAllWidgets().spot<MaterialApp>().existsOnce();
+      spotAllWidgets().spot<TestApp>().existsOnce();
     });
   });
 
