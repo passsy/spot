@@ -108,15 +108,7 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   /// ```
   @useResult
   WidgetSelector<TextField> whereText(MatchProp<String> match) {
-    return withProp<String>(
-      elementSelector: (subject) {
-        return subject.context.nest<String>(
-          () => ['with ${_text.name}'],
-          (element) => Extracted.value(_text.get(element)),
-        );
-      },
-      match: match,
-    );
+    return withElementProp(prop: _text, match: match);
   }
 
   /// Finds the [TextField]s whose [InputDecoration.hintText] is [hintText].
@@ -126,13 +118,13 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   /// ```
   @useResult
   WidgetSelector<TextField> withHintText(String hintText) {
-    return whereProp(_hintText, equalsOrNull(hintText));
+    return withWidgetProp(prop: _hintText, match: equalsOrNull(hintText));
   }
 
   /// Finds the [TextField]s whose [InputDecoration.hintText] matches [match].
   @useResult
   WidgetSelector<TextField> whereHintText(MatchProp<String> match) {
-    return whereProp(_hintText, match);
+    return withWidgetProp(prop: _hintText, match: match);
   }
 
   /// Finds the [TextField]s whose [InputDecoration.labelText] is [labelText].
@@ -144,27 +136,27 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   /// ```
   @useResult
   WidgetSelector<TextField> withLabelText(String labelText) {
-    return whereProp(_labelText, equalsOrNull(labelText));
+    return withWidgetProp(prop: _labelText, match: equalsOrNull(labelText));
   }
 
   /// Finds the [TextField]s whose [InputDecoration.labelText] matches [match].
   @useResult
   WidgetSelector<TextField> whereLabelText(MatchProp<String> match) {
-    return whereProp(_labelText, match);
+    return withWidgetProp(prop: _labelText, match: match);
   }
 
   /// Finds the [TextField]s whose [InputDecoration.helperText] is
   /// [helperText].
   @useResult
   WidgetSelector<TextField> withHelperText(String helperText) {
-    return whereProp(_helperText, equalsOrNull(helperText));
+    return withWidgetProp(prop: _helperText, match: equalsOrNull(helperText));
   }
 
   /// Finds the [TextField]s whose [InputDecoration.helperText] matches
   /// [match].
   @useResult
   WidgetSelector<TextField> whereHelperText(MatchProp<String> match) {
-    return whereProp(_helperText, match);
+    return withWidgetProp(prop: _helperText, match: match);
   }
 
   /// Finds the [TextField]s that show the error [errorText].
@@ -176,13 +168,13 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   /// ```
   @useResult
   WidgetSelector<TextField> withErrorText(String errorText) {
-    return whereProp(_errorText, equalsOrNull(errorText));
+    return withWidgetProp(prop: _errorText, match: equalsOrNull(errorText));
   }
 
   /// Finds the [TextField]s whose [InputDecoration.errorText] matches [match].
   @useResult
   WidgetSelector<TextField> whereErrorText(MatchProp<String> match) {
-    return whereProp(_errorText, match);
+    return withWidgetProp(prop: _errorText, match: match);
   }
 
   /// Finds the [TextField]s that accept input, or with `false` the disabled
@@ -196,7 +188,7 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   /// ```
   @useResult
   WidgetSelector<TextField> withEnabled(bool enabled) {
-    return whereProp(_enabled, equalsOrNull(enabled));
+    return withWidgetProp(prop: _enabled, match: equalsOrNull(enabled));
   }
 
   /// Finds the [TextField]s that hide their text, like password fields, or
@@ -207,14 +199,14 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   /// ```
   @useResult
   WidgetSelector<TextField> withObscured(bool obscured) {
-    return whereProp(_obscureText, equalsOrNull(obscured));
+    return withWidgetProp(prop: _obscureText, match: equalsOrNull(obscured));
   }
 
   /// Finds the [TextField]s whose text can't be changed, or with `false`
   /// the editable ones.
   @useResult
   WidgetSelector<TextField> withReadOnly(bool readOnly) {
-    return whereProp(_readOnly, equalsOrNull(readOnly));
+    return withWidgetProp(prop: _readOnly, match: equalsOrNull(readOnly));
   }
 
   /// Finds the [TextField]s limited to [maxLength] characters.
@@ -222,7 +214,7 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   /// Pass `null` to find the fields without a limit.
   @useResult
   WidgetSelector<TextField> withMaxLength(int maxLength) {
-    return whereProp(_maxLength, equalsOrNull(maxLength));
+    return withWidgetProp(prop: _maxLength, match: equalsOrNull(maxLength));
   }
 
   /// Finds the [TextField]s that open the [keyboardType] keyboard.
@@ -234,7 +226,10 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   /// ```
   @useResult
   WidgetSelector<TextField> withKeyboardType(TextInputType keyboardType) {
-    return whereProp(_keyboardType, equalsOrNull(keyboardType));
+    return withWidgetProp(
+      prop: _keyboardType,
+      match: equalsOrNull(keyboardType),
+    );
   }
 
   /// Finds the [TextField]s whose keyboard action button is
@@ -246,7 +241,10 @@ extension TextFieldSelector on WidgetSelector<TextField> {
   WidgetSelector<TextField> withTextInputAction(
     TextInputAction textInputAction,
   ) {
-    return whereProp(_textInputAction, equalsOrNull(textInputAction));
+    return withWidgetProp(
+      prop: _textInputAction,
+      match: equalsOrNull(textInputAction),
+    );
   }
 }
 

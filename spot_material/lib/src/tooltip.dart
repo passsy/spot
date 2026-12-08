@@ -30,7 +30,7 @@ extension TooltipSelector on WidgetSelector<Tooltip> {
   /// ```
   @useResult
   WidgetSelector<Tooltip> withMessage(String message) {
-    return whereProp(_message, equalsOrNull(message));
+    return withWidgetProp(prop: _message, match: equalsOrNull(message));
   }
 
   /// Finds the [Tooltip]s whose message matches [match].
@@ -40,7 +40,7 @@ extension TooltipSelector on WidgetSelector<Tooltip> {
   /// ```
   @useResult
   WidgetSelector<Tooltip> whereMessage(MatchProp<String> match) {
-    return whereProp(_message, match);
+    return withWidgetProp(prop: _message, match: match);
   }
 
   /// Finds the [Tooltip]s that open on [triggerMode].
@@ -49,7 +49,7 @@ extension TooltipSelector on WidgetSelector<Tooltip> {
   /// inherited from the `TooltipTheme`.
   @useResult
   WidgetSelector<Tooltip> withTriggerMode(TooltipTriggerMode triggerMode) {
-    return whereProp(_triggerMode, equalsOrNull(triggerMode));
+    return withWidgetProp(prop: _triggerMode, match: equalsOrNull(triggerMode));
   }
 }
 

@@ -27,7 +27,7 @@ extension ButtonStyleButtonSelector<W extends ButtonStyleButton>
   /// ```
   @useResult
   WidgetSelector<W> withEnabled(bool enabled) {
-    return whereProp(_enabled<W>(), equalsOrNull(enabled));
+    return withWidgetProp(prop: _enabled<W>(), match: equalsOrNull(enabled));
   }
 }
 

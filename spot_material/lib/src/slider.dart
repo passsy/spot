@@ -25,7 +25,7 @@ extension SliderSelector on WidgetSelector<Slider> {
   /// ```
   @useResult
   WidgetSelector<Slider> withValue(double value) {
-    return whereProp(_value, equalsOrNull(value));
+    return withWidgetProp(prop: _value, match: equalsOrNull(value));
   }
 
   /// Finds the [Slider]s whose value matches [match].
@@ -35,13 +35,13 @@ extension SliderSelector on WidgetSelector<Slider> {
   /// ```
   @useResult
   WidgetSelector<Slider> whereValue(MatchProp<double> match) {
-    return whereProp(_value, match);
+    return withWidgetProp(prop: _value, match: match);
   }
 
   /// Finds the [Slider]s that show [label] in their value indicator.
   @useResult
   WidgetSelector<Slider> withLabel(String label) {
-    return whereProp(_label, equalsOrNull(label));
+    return withWidgetProp(prop: _label, match: equalsOrNull(label));
   }
 
   /// Finds the [Slider]s that can be dragged (`true`) or not (`false`).
@@ -49,7 +49,7 @@ extension SliderSelector on WidgetSelector<Slider> {
   /// A slider is enabled when [Slider.onChanged] is set.
   @useResult
   WidgetSelector<Slider> withEnabled(bool enabled) {
-    return whereProp(_enabled, equalsOrNull(enabled));
+    return withWidgetProp(prop: _enabled, match: equalsOrNull(enabled));
   }
 }
 

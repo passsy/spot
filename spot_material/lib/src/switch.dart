@@ -18,7 +18,7 @@ extension SwitchSelector on WidgetSelector<Switch> {
   /// ```
   @useResult
   WidgetSelector<Switch> withValue(bool value) {
-    return whereProp(_value, equalsOrNull(value));
+    return withWidgetProp(prop: _value, match: equalsOrNull(value));
   }
 
   /// Finds the [Switch]es that react to taps (`true`) or not (`false`).
@@ -26,7 +26,7 @@ extension SwitchSelector on WidgetSelector<Switch> {
   /// A switch is enabled when [Switch.onChanged] is set.
   @useResult
   WidgetSelector<Switch> withEnabled(bool enabled) {
-    return whereProp(_enabled, equalsOrNull(enabled));
+    return withWidgetProp(prop: _enabled, match: equalsOrNull(enabled));
   }
 }
 

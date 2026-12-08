@@ -29,7 +29,7 @@ extension ListTileSelector on WidgetSelector<ListTile> {
   /// A disabled tile ignores taps and greys out its content.
   @useResult
   WidgetSelector<ListTile> withEnabled(bool enabled) {
-    return whereProp(_enabled, equalsOrNull(enabled));
+    return withWidgetProp(prop: _enabled, match: equalsOrNull(enabled));
   }
 
   /// Finds the [ListTile]s that are selected (`true`) or not (`false`).
@@ -39,7 +39,7 @@ extension ListTileSelector on WidgetSelector<ListTile> {
   /// ```
   @useResult
   WidgetSelector<ListTile> withSelected(bool selected) {
-    return whereProp(_selected, equalsOrNull(selected));
+    return withWidgetProp(prop: _selected, match: equalsOrNull(selected));
   }
 
   /// Finds the [ListTile]s that react to a tap or long press (`true`) or
@@ -49,7 +49,7 @@ extension ListTileSelector on WidgetSelector<ListTile> {
   /// [ListTile.onLongPress] is set.
   @useResult
   WidgetSelector<ListTile> withTappable(bool tappable) {
-    return whereProp(_tappable, equalsOrNull(tappable));
+    return withWidgetProp(prop: _tappable, match: equalsOrNull(tappable));
   }
 }
 

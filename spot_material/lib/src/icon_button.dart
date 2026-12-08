@@ -33,7 +33,7 @@ extension IconButtonSelector on WidgetSelector<IconButton> {
   /// ```
   @useResult
   WidgetSelector<IconButton> withEnabled(bool enabled) {
-    return whereProp(_enabled, equalsOrNull(enabled));
+    return withWidgetProp(prop: _enabled, match: equalsOrNull(enabled));
   }
 
   /// Finds the icon buttons with exactly the [tooltip].
@@ -43,13 +43,13 @@ extension IconButtonSelector on WidgetSelector<IconButton> {
   /// ```
   @useResult
   WidgetSelector<IconButton> withTooltip(String tooltip) {
-    return whereProp(_tooltip, equalsOrNull(tooltip));
+    return withWidgetProp(prop: _tooltip, match: equalsOrNull(tooltip));
   }
 
   /// Finds the icon buttons whose tooltip matches [match].
   @useResult
   WidgetSelector<IconButton> whereTooltip(MatchProp<String> match) {
-    return whereProp(_tooltip, match);
+    return withWidgetProp(prop: _tooltip, match: match);
   }
 
   /// Finds the icon buttons that show [icon].
@@ -62,7 +62,7 @@ extension IconButtonSelector on WidgetSelector<IconButton> {
   /// ```
   @useResult
   WidgetSelector<IconButton> withIcon(IconData icon) {
-    return whereProp(_icon, equalsOrNull(icon));
+    return withWidgetProp(prop: _icon, match: equalsOrNull(icon));
   }
 
   /// Finds the toggle icon buttons that are selected, or unselected when
@@ -72,7 +72,7 @@ extension IconButtonSelector on WidgetSelector<IconButton> {
   /// never match.
   @useResult
   WidgetSelector<IconButton> withSelected(bool selected) {
-    return whereProp(_selected, equalsOrNull(selected));
+    return withWidgetProp(prop: _selected, match: equalsOrNull(selected));
   }
 }
 

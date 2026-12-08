@@ -30,7 +30,7 @@ extension FloatingActionButtonSelector on WidgetSelector<FloatingActionButton> {
   /// ```
   @useResult
   WidgetSelector<FloatingActionButton> withEnabled(bool enabled) {
-    return whereProp(_enabled, equalsOrNull(enabled));
+    return withWidgetProp(prop: _enabled, match: equalsOrNull(enabled));
   }
 
   /// Finds the floating action buttons with exactly the [tooltip].
@@ -40,13 +40,13 @@ extension FloatingActionButtonSelector on WidgetSelector<FloatingActionButton> {
   /// ```
   @useResult
   WidgetSelector<FloatingActionButton> withTooltip(String tooltip) {
-    return whereProp(_tooltip, equalsOrNull(tooltip));
+    return withWidgetProp(prop: _tooltip, match: equalsOrNull(tooltip));
   }
 
   /// Finds the floating action buttons whose tooltip matches [match].
   @useResult
   WidgetSelector<FloatingActionButton> whereTooltip(MatchProp<String> match) {
-    return whereProp(_tooltip, match);
+    return withWidgetProp(prop: _tooltip, match: match);
   }
 
   /// Finds the floating action buttons that show their label, or only their
@@ -59,7 +59,7 @@ extension FloatingActionButtonSelector on WidgetSelector<FloatingActionButton> {
   /// ```
   @useResult
   WidgetSelector<FloatingActionButton> withExtended(bool extended) {
-    return whereProp(_extended, equalsOrNull(extended));
+    return withWidgetProp(prop: _extended, match: equalsOrNull(extended));
   }
 }
 

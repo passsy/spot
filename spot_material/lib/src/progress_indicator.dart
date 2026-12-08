@@ -31,7 +31,7 @@ extension ProgressIndicatorSelector<W extends ProgressIndicator>
   /// ```
   @useResult
   WidgetSelector<W> withValue(double? value) {
-    return whereProp(_value<W>(), equalsOrNull(value));
+    return withWidgetProp(prop: _value<W>(), match: equalsOrNull(value));
   }
 
   /// Finds the determinate indicators whose value matches [match].
@@ -43,20 +43,26 @@ extension ProgressIndicatorSelector<W extends ProgressIndicator>
   /// ```
   @useResult
   WidgetSelector<W> whereValue(MatchProp<double> match) {
-    return whereProp(_value<W>(), match);
+    return withWidgetProp(prop: _value<W>(), match: match);
   }
 
   /// Finds the indicators that show a known progress (`true`) or spin
   /// without one (`false`).
   @useResult
   WidgetSelector<W> withDeterminate(bool determinate) {
-    return whereProp(_determinate<W>(), equalsOrNull(determinate));
+    return withWidgetProp(
+      prop: _determinate<W>(),
+      match: equalsOrNull(determinate),
+    );
   }
 
   /// Finds the indicators that screen readers announce as [semanticsLabel].
   @useResult
   WidgetSelector<W> withSemanticsLabel(String semanticsLabel) {
-    return whereProp(_semanticsLabel<W>(), equalsOrNull(semanticsLabel));
+    return withWidgetProp(
+      prop: _semanticsLabel<W>(),
+      match: equalsOrNull(semanticsLabel),
+    );
   }
 }
 

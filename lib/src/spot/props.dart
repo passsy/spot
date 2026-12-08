@@ -68,6 +68,65 @@ extension WidgetSelectorProp<W extends Widget> on WidgetSelector<W> {
       return true;
     }, description: name);
   }
+
+  /// Finds the widgets whose [prop] meets the [match] condition.
+  ///
+  /// The selector counterpart of [WidgetMatcherExtensions.hasWidgetProp].
+  /// A `null` value only passes a condition that accepts it, like `isNull()`.
+  ///
+  /// #### Example usage:
+  /// ```dart
+  /// final checked = widgetProp('value', (Checkbox widget) => widget.value);
+  /// spot<Checkbox>()
+  ///     .withWidgetProp(prop: checked, match: (it) => it.isTrue())
+  ///     .existsOnce();
+  /// ```
+  @useResult
+  WidgetSelector<W> withWidgetProp<T>({
+    required NamedWidgetProp<W, T?> prop,
+    required MatchProp<T> match,
+  }) {
+    return withProp<T?>(
+      widgetSelector: (subject) {
+        return subject.context.nest<T?>(
+          () => ["with prop '${prop.name}'"],
+          (widget) => Extracted.value(prop.get(widget)),
+        );
+      },
+      match: match.hideNullability(),
+    );
+  }
+
+  /// Finds the widgets whose element [prop] meets the [match] condition.
+  ///
+  /// The selector counterpart of [WidgetMatcherExtensions.hasElementProp].
+  /// Use it for values the widget doesn't hold, like the text of a field
+  /// without a controller.
+  ///
+  /// #### Example usage:
+  /// ```dart
+  /// final focused = elementProp('focused', (element) {
+  ///   return Focus.of(element).hasFocus;
+  /// });
+  /// spot<MyInput>()
+  ///     .withElementProp(prop: focused, match: (it) => it.isTrue())
+  ///     .existsOnce();
+  /// ```
+  @useResult
+  WidgetSelector<W> withElementProp<T>({
+    required NamedElementProp<T?> prop,
+    required MatchProp<T> match,
+  }) {
+    return withProp<T?>(
+      elementSelector: (subject) {
+        return subject.context.nest<T?>(
+          () => ["with prop '${prop.name}'"],
+          (element) => Extracted.value(prop.get(element)),
+        );
+      },
+      match: match.hideNullability(),
+    );
+  }
 }
 
 /// Read properties directly from a selector

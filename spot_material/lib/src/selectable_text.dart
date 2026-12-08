@@ -32,7 +32,10 @@ extension SelectableTextSelector on WidgetSelector<SelectableText> {
   /// ```
   @useResult
   WidgetSelector<SelectableText> withSelectionEnabled(bool selectionEnabled) {
-    return whereProp(_selectionEnabled, equalsOrNull(selectionEnabled));
+    return withWidgetProp(
+      prop: _selectionEnabled,
+      match: equalsOrNull(selectionEnabled),
+    );
   }
 }
 
