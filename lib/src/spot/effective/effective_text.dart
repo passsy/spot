@@ -1,6 +1,10 @@
+import 'package:checks/context.dart';
 import 'package:flutter/widgets.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/spot/element_extensions.dart';
+
+final _maxLines = elementProp('maxLines', _extractMaxLines);
+final _textStyle = elementProp('textStyle', _extractTextStyle);
 
 /// Matchers for the [Text] widget to make assertions about:
 /// - [Text.maxLines]
@@ -18,13 +22,7 @@ extension EffectiveTextMatcher on WidgetMatcher<Text> {
   /// - [hasEffectiveMaxLines], for matching [Text] widgets by performing a
   ///   singular assertion against a fixed `maxLines` value.
   WidgetMatcher<Text> hasEffectiveMaxLinesWhere(MatchProp<int> match) {
-    return hasProp(
-      elementSelector: (subject) => subject.context.nest<int?>(
-        () => ['has "maxLines"'],
-        (Element element) => Extracted.value(_extractMaxLines(element)),
-      ),
-      match: match.hideNullability(),
-    );
+    return hasElementProp(prop: _maxLines, match: match);
   }
 
   /// A [WidgetMatcher] for [Text] widgets that performs a singular assertion
@@ -66,13 +64,7 @@ extension EffectiveTextMatcher on WidgetMatcher<Text> {
   /// - [hasEffectiveTextStyle], for matching [Text] widgets by performing a
   ///   singular assertion against a fixed [TextStyle] value.
   WidgetMatcher<Text> hasEffectiveTextStyleWhere(MatchProp<TextStyle> match) {
-    return hasProp(
-      elementSelector: (subject) => subject.context.nest<TextStyle?>(
-        () => ['has "textStyle"'],
-        (Element element) => Extracted.value(_extractTextStyle(element)),
-      ),
-      match: match.hideNullability(),
-    );
+    return hasElementProp(prop: _textStyle, match: match);
   }
 
   /// A [WidgetMatcher] for [Text] widgets that performs a singular assertion
@@ -162,13 +154,7 @@ extension EffectiveTextSelector on WidgetSelector<Text> {
   /// - [withEffectiveMaxLines], for selecting [Text] widgets that have a fixed
   ///   `maxLines` value.
   WidgetSelector<Text> withEffectiveMaxLinesMatching(MatchProp<int?> match) {
-    return withProp(
-      elementSelector: (subject) => subject.context.nest<int?>(
-        () => ['with "maxLines"'],
-        (Element element) => Extracted.value(_extractMaxLines(element)),
-      ),
-      match: match,
-    );
+    return withElementProp<int?>(prop: _maxLines, match: match);
   }
 
   /// A [WidgetSelector] for [Text] widgets with a fixed `maxLines` value.
@@ -206,13 +192,7 @@ extension EffectiveTextSelector on WidgetSelector<Text> {
   WidgetSelector<Text> withEffectiveTextStyleMatching(
     MatchProp<TextStyle> match,
   ) {
-    return withProp(
-      elementSelector: (subject) => subject.context.nest<TextStyle>(
-        () => ['with "textStyle"'],
-        (Element element) => Extracted.value(_extractTextStyle(element)),
-      ),
-      match: match,
-    );
+    return withElementProp(prop: _textStyle, match: match);
   }
 
   /// A [WidgetSelector] for [Text] widgets widgets that have a fixed

@@ -16,26 +16,14 @@ extension HideNullableSubject<T> on Subject<T?> {
       atSameLevel: true,
     );
   }
-
-  Subject<T?> revealNullability() {
-    return context.nest<T?>(
-      () => [], // no label, this is synthetic
-      (actual) {
-        return Extracted.value(actual);
-      },
-      atSameLevel: true,
-    );
-  }
 }
 
-/// Like [softCheck] but ignores isNotNull() errors when the actual value is null
+/// Like [softCheck], but lets a condition ending in `isNull()` pass on a
+/// `null` value.
 ///
-/// Workaround allowing to use
-/// `hasProp((subject)=> subject.equals(X));`
-/// instead of
-/// `hasProp((subject)=> subject.isNotNull().equals(X));`
-///
-/// when Subject is Subject<T> but the value can actually be null (should be Subject<T?>).
+/// [HideNullableSubject.hideNullability] rejects `null` before the condition
+/// runs, so `match: (it) => it.isNull()` on a non-nullable prop would fail
+/// although the value is `null`.
 CheckFailure? softCheckHideNull<T>(T value, Condition<T> condition) {
   final failure = softCheck(value, condition);
   if (failure == null) {

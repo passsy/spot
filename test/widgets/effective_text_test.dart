@@ -62,7 +62,7 @@ void main() {
       expect(
         () => spot<Text>().existsOnce().hasEffectiveMaxLines(5),
         throwsSpotErrorContaining([
-          'has "maxLines" that: equals <5>, actual: <null>',
+          "with element prop 'maxLines' that: equals <5>, actual: <null>",
         ]),
       );
     });
@@ -83,7 +83,7 @@ void main() {
       expect(
         () => spot<Text>().existsOnce().hasEffectiveMaxLines(5),
         throwsSpotErrorContaining([
-          'has "maxLines" that: equals <5>, actual: <2>',
+          "with element prop 'maxLines' that: equals <5>, actual: <2>",
         ]),
       );
     });
@@ -143,7 +143,7 @@ void main() {
       // both web compilers, so ask about the numbers instead of the platform.
       const jsNumbers = identical(1, 1.0);
       const jsError =
-          'has "textStyle" that: has fontSize that: equals <20>, actual: <14>';
+          "with element prop 'textStyle' that: has fontSize that: equals <20>, actual: <14>";
       expect(
         () => spot<Text>().existsOnce().hasEffectiveTextStyleWhere(
           (style) => style..fontSize.equals(20),
@@ -152,7 +152,7 @@ void main() {
           if (jsNumbers)
             jsError
           else
-            'has "textStyle" that: has fontSize that: equals <20.0>, actual: <14.0>',
+            "with element prop 'textStyle' that: has fontSize that: equals <20.0>, actual: <14.0>",
         ]),
       );
 
@@ -161,7 +161,7 @@ void main() {
           (style) => style..fontStyle.equals(FontStyle.italic),
         ),
         throwsSpotErrorContaining([
-          'has "textStyle" that: has fontStyle that: equals <FontStyle.italic>, actual: <FontStyle.normal>',
+          "with element prop 'textStyle' that: has fontStyle that: equals <FontStyle.italic>, actual: <FontStyle.normal>",
         ]),
       );
       expect(
@@ -169,7 +169,7 @@ void main() {
           (style) => style..fontWeight.equals(FontWeight.bold),
         ),
         throwsSpotErrorContaining([
-          'has "textStyle" that: has fontWeight that: equals <FontWeight.w700>, actual: <FontWeight.w400>',
+          "with element prop 'textStyle' that: has fontWeight that: equals <FontWeight.w700>, actual: <FontWeight.w400>",
         ]),
       );
     });
@@ -214,7 +214,7 @@ void main() {
             ),
           ),
           throwsSpotErrorContaining([
-            'has "textStyle" that: equals <TextStyle(inherit: true, size: 16.0, weight: 400, style: normal, letterSpacing: 1.0)>, actual: <TextStyle(inherit: true, size: 20.0, weight: 700, style: italic, letterSpacing: 2.0)>',
+            "with element prop 'textStyle' that: equals <TextStyle(inherit: true, size: 16.0, weight: 400, style: normal, letterSpacing: 1.0)>, actual: <TextStyle(inherit: true, size: 20.0, weight: 700, style: italic, letterSpacing: 2.0)>",
           ]),
         );
       },
@@ -296,7 +296,7 @@ void main() {
             .withEffectiveTextStyle(style.copyWith(fontStyle: FontStyle.normal))
             .existsOnce(),
         throwsSpotErrorContaining([
-          'with "textStyle" that: equals <TextStyle(inherit: true, size: 20.0, weight: 700, style: normal, letterSpacing: 2.0)>',
+          "with element prop 'textStyle' that: equals <TextStyle(inherit: true, size: 20.0, weight: 700, style: normal, letterSpacing: 2.0)>",
         ]),
       );
     });
