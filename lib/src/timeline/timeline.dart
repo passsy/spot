@@ -475,7 +475,10 @@ final class _Timeline extends Timeline {
     final frameTrees = _frameTreesOf(treeSnapshot);
     // The render objects are the one part of the tree that is gone after this
     // frame.
-    frameTrees.recordRenderObjects(screenshot);
+    frameTrees.recordRenderObjects(
+      screenshot,
+      full: _wantsFullRenderProperties,
+    );
     final stack = StackTrace.current;
     final event = _LazyEvent(
       id: id,
@@ -505,6 +508,14 @@ final class _Timeline extends Timeline {
     _addRawEvent(event);
     return id;
   }
+
+  /// Whether every event records full render-object diagnostics up front.
+  ///
+  /// Modes that always write a report pay for `debugFillProperties` on every
+  /// frame; `reportOnError` keeps passing frames lightweight and only upgrades
+  /// the failing frame.
+  bool get _wantsFullRenderProperties =>
+      mode == TimelineMode.always || mode == TimelineMode.live;
 
   /// The trees of the frame [treeSnapshot] was taken in, shared by all of its
   /// events.
@@ -560,7 +571,10 @@ final class _Timeline extends Timeline {
 
     // Still the same frame, checked above, so the widgets can still be
     // measured in a new screenshot.
-    event.frameTrees.recordRenderObjects(updatedScreenshot);
+    event.frameTrees.recordRenderObjects(
+      updatedScreenshot,
+      full: _wantsFullRenderProperties,
+    );
     final index = _events.indexOf(event);
     _events[index] = event.copyWith(
       details: updatedDetails,
@@ -648,7 +662,7 @@ final class _Timeline extends Timeline {
     // Usually done the moment the test failed, see [_recordFailureFrame]. This
     // covers the failures that never reached the error handler, as long as
     // their frame is still the current one.
-    frameTrees.recordRenderObjects(screenshot);
+    frameTrees.recordRenderObjects(screenshot, full: true);
 
     _currentFrameNumber++;
     _addRawEvent(
@@ -730,7 +744,9 @@ final class _Timeline extends Timeline {
     if (mode == TimelineMode.off || tree == null) {
       return;
     }
-    _frameTreesOf(tree).recordRenderObjects(_screenshotWhenTestFailed);
+    _frameTreesOf(
+      tree,
+    ).recordRenderObjects(_screenshotWhenTestFailed, full: true);
   }
 
   /// A teardown-time fallback capture for errors that bypass Flutter's error
@@ -1092,9 +1108,13 @@ class _FrameTrees {
   /// The tree of this frame.
   final WidgetTreeSnapshot snapshot;
 
-  /// What the render objects said about themselves, or `null` when the frame
-  /// was gone before anybody asked.
+  /// Full diagnostic properties of the render objects, recorded for the
+  /// failing frame and for modes that always write a report.
   Map<RenderObject, List<RenderProperty>>? _renderProperties;
+
+  /// Lightweight layout and runtime fields copied directly from the render
+  /// objects during passing frames in [TimelineMode.reportOnError].
+  Map<RenderObject, RenderObjectSnapshot>? _renderSnapshots;
 
   /// Where the render boxes sit in each capture taken of this frame.
   final Map<(RenderObject, Rect), Map<RenderObject, Rect>> _bounds = {};
@@ -1111,25 +1131,55 @@ class _FrameTrees {
   /// Copies what a report shows of the render objects, and where they sit in
   /// [screenshot].
   ///
+  /// When [full] is `false`, copies only core layout and runtime fields
+  /// directly (in the same render-tree walk as bounds for full-screen
+  /// captures). When [full] is `true`, records full `debugFillProperties`
+  /// diagnostics, upgrading any lightweight snapshot already taken for this
+  /// frame.
+  ///
   /// Does nothing once [snapshot] is no longer the current frame, because the
   /// render objects describe a later one by then. A frame is often captured
   /// once and asserted on several times, so both are only read once.
-  void recordRenderObjects(Screenshot? screenshot) {
+  void recordRenderObjects(Screenshot? screenshot, {bool full = false}) {
     if (!snapshot.isFromThisFrame) {
       return;
     }
     try {
-      _renderProperties ??= snapshot.describeRenderObjects();
       final captureRenderObject = screenshot?.captureRenderObject;
       final capturePaintBounds = screenshot?.capturePaintBounds;
-      if (captureRenderObject == null || capturePaintBounds == null) {
+      final captureKey =
+          captureRenderObject != null && capturePaintBounds != null
+          ? (captureRenderObject, capturePaintBounds)
+          : null;
+
+      if (full) {
+        if (_renderProperties == null) {
+          _renderProperties = snapshot.describeRenderObjects();
+          _renderSnapshots = null;
+          _structuredTrees.clear();
+        }
+      } else if (_renderProperties == null && _renderSnapshots == null) {
+        if (captureKey != null &&
+            !_bounds.containsKey(captureKey) &&
+            identical(captureRenderObject, snapshot.origin.renderObject)) {
+          final captured = snapshot.captureRenderBoundsAndSnapshots(
+            captureRenderObject: captureRenderObject!,
+            capturePaintBounds: capturePaintBounds!,
+          );
+          _bounds[captureKey] = captured.bounds;
+          _renderSnapshots = captured.snapshots;
+          return;
+        }
+        _renderSnapshots = snapshot.snapshotRenderObjects();
+      }
+
+      if (captureKey == null) {
         return;
       }
-      _bounds[(captureRenderObject, capturePaintBounds)] ??= snapshot
-          .boundsInCapture(
-            captureRenderObject: captureRenderObject,
-            capturePaintBounds: capturePaintBounds,
-          );
+      _bounds[captureKey] ??= snapshot.boundsInCapture(
+        captureRenderObject: captureRenderObject!,
+        capturePaintBounds: capturePaintBounds!,
+      );
     } catch (error, stackTrace) {
       // A tree that failed in the middle of a layout may not be measurable.
       // The report then misses outlines, which is no reason to fail a test.
@@ -1153,7 +1203,10 @@ class _FrameTrees {
     return _structuredTrees[key] ??= snapshot.toStructuredData(
       capturePaintBounds: key.$2,
       bounds: _bounds[key] ?? const {},
-      renderProperties: _renderProperties ?? const {},
+      renderProperties: _renderProperties,
+      renderSnapshots: _renderProperties == null
+          ? (_renderSnapshots ?? const {})
+          : null,
     );
   }
 }

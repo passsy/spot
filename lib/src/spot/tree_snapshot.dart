@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/src/flutter/frame_clock.dart';
@@ -210,9 +211,76 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
     required Rect capturePaintBounds,
   }) {
     final bounds = Map<RenderObject, Rect>.identity();
-    if (!captureRenderObject.attached) {
-      return bounds;
+    _walkRenderTreeWithBounds(
+      captureRenderObject: captureRenderObject,
+      capturePaintBounds: capturePaintBounds,
+      bounds: bounds,
+    );
+    return bounds;
+  }
+
+  /// Captures both screenshot-relative bounds and lightweight
+  /// [RenderObjectSnapshot]s in a single walk of the render tree.
+  ///
+  /// Only use when [captureRenderObject] is the root render object of this
+  /// snapshot, so the single walk visits every render object in the tree.
+  /// Otherwise use [boundsInCapture] and [snapshotRenderObjects] separately.
+  ({
+    Map<RenderObject, Rect> bounds,
+    Map<RenderObject, RenderObjectSnapshot> snapshots,
+  })
+  captureRenderBoundsAndSnapshots({
+    required RenderObject captureRenderObject,
+    required Rect capturePaintBounds,
+  }) {
+    final bounds = Map<RenderObject, Rect>.identity();
+    final snapshots = Map<RenderObject, RenderObjectSnapshot>.identity();
+    _walkRenderTreeWithBounds(
+      captureRenderObject: captureRenderObject,
+      capturePaintBounds: capturePaintBounds,
+      bounds: bounds,
+      snapshots: snapshots,
+    );
+    return (bounds: bounds, snapshots: snapshots);
+  }
+
+  /// Reads core layout and runtime fields from every attached render object of
+  /// this frame directly, without calling [RenderObject.toDiagnosticsNode] or
+  /// formatting strings.
+  ///
+  /// Render objects are mutable and keep no history, so this is only correct
+  /// while this snapshot [isFromThisFrame].
+  Map<RenderObject, RenderObjectSnapshot> snapshotRenderObjects() {
+    final snapshots = Map<RenderObject, RenderObjectSnapshot>.identity();
+    final root = origin.renderObject;
+    if (root == null || !root.attached) {
+      return snapshots;
     }
+    final stack = <RenderObject>[root];
+    while (stack.isNotEmpty) {
+      final renderObject = stack.removeLast();
+      if (renderObject is RenderBox && !renderObject.hasSize) {
+        continue;
+      }
+      final snapshot = _snapshotRenderObject(renderObject);
+      if (snapshot != null) {
+        snapshots[renderObject] = snapshot;
+      }
+      renderObject.visitChildren(stack.add);
+    }
+    return snapshots;
+  }
+
+  void _walkRenderTreeWithBounds({
+    required RenderObject captureRenderObject,
+    required Rect capturePaintBounds,
+    required Map<RenderObject, Rect> bounds,
+    Map<RenderObject, RenderObjectSnapshot>? snapshots,
+  }) {
+    if (!captureRenderObject.attached) {
+      return;
+    }
+    final originOffset = -capturePaintBounds.topLeft;
     final stack = <(RenderObject, Matrix4)>[
       (captureRenderObject, Matrix4.identity()),
     ];
@@ -228,7 +296,13 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
           transform,
           Offset.zero & renderObject.size,
         );
-        bounds[renderObject] = rect.shift(-capturePaintBounds.topLeft);
+        bounds[renderObject] = rect.shift(originOffset);
+      }
+      if (snapshots != null) {
+        final snapshot = _snapshotRenderObject(renderObject);
+        if (snapshot != null) {
+          snapshots[renderObject] = snapshot;
+        }
       }
       renderObject.visitChildren((child) {
         final childTransform = Matrix4.copy(transform);
@@ -236,7 +310,6 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
         stack.add((child, childTransform));
       });
     }
-    return bounds;
   }
 
   /// Describes the render objects of this frame, each of them once.
@@ -267,9 +340,11 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
   /// long after the frame is gone, also once the tree is unmounted.
   ///
   /// The render objects are not: the next frame lays them out again. Pass
-  /// what [boundsInCapture] and [describeRenderObjects] read while the frame
-  /// was current as [bounds] and [renderProperties]. Whatever is left out is
-  /// read now, which is only correct while this snapshot [isFromThisFrame].
+  /// what [boundsInCapture] and either [describeRenderObjects] or
+  /// [snapshotRenderObjects] read while the frame was current as [bounds],
+  /// [renderProperties], or [renderSnapshots]. When both [renderProperties]
+  /// and [renderSnapshots] are omitted, [describeRenderObjects] is read now,
+  /// which is only correct while this snapshot [isFromThisFrame].
   ///
   /// Bounds are in the coordinate space of the screenshot that rendered
   /// [capturePaintBounds] of [captureRenderObject]. Widgets outside of it
@@ -279,6 +354,7 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
     Rect? capturePaintBounds,
     Map<RenderObject, Rect>? bounds,
     Map<RenderObject, List<RenderProperty>>? renderProperties,
+    Map<RenderObject, RenderObjectSnapshot>? renderSnapshots,
   }) {
     Map<RenderObject, Rect> measureNow() {
       if (captureRenderObject == null || capturePaintBounds == null) {
@@ -291,7 +367,9 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
     }
 
     final measured = bounds ?? measureNow();
-    final described = renderProperties ?? describeRenderObjects();
+    final described =
+        renderProperties ??
+        (renderSnapshots == null ? describeRenderObjects() : null);
     final creators = _creatorChains(origin);
     final complete = Map<RenderObject, List<Map<String, String>>>.identity();
     int nextId = 0;
@@ -300,11 +378,18 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
       if (renderObject == null) {
         return const [];
       }
-      return complete[renderObject] ??= _renderPropertyMaps(
-        described[renderObject] ?? const [],
-        // Every render object that names a creator has one among the nodes.
-        creator: creators[renderObject] ?? '',
-      );
+      if (described != null) {
+        return complete[renderObject] ??= _renderPropertyMaps(
+          described[renderObject] ?? const [],
+          // Every render object that names a creator has one among the nodes.
+          creator: creators[renderObject] ?? '',
+        );
+      }
+      return complete[renderObject] ??=
+          renderSnapshots![renderObject]?.toPropertyMaps(
+            creator: renderObject is RenderView ? null : creators[renderObject],
+          ) ??
+          const [];
     }
 
     Map<String, dynamic> serialize(WidgetTreeNode node) {
@@ -382,11 +467,206 @@ List<Map<String, String>> _widgetPropertiesOf(Widget widget) {
   return _describe(() => diagnosticPropsOf(widget));
 }
 
+/// Core layout and mutable runtime fields copied directly from a [RenderObject]
+/// while its frame is current.
+///
+/// Unlike [RenderProperty] (which runs [RenderObject.toDiagnosticsNode] and
+/// formats every diagnostic property into a string), this reads immutable
+/// fields directly during the render-tree walk so passing tests in
+/// `reportOnError` mode pay almost nothing per frame. Values are formatted into
+/// report maps only when [toPropertyMaps] is called while writing a report.
+@immutable
+class RenderObjectSnapshot {
+  /// Creates a lightweight snapshot of a render object's fields.
+  const RenderObjectSnapshot({
+    this.size,
+    this.constraints,
+    this.geometry,
+    this.parentOffset,
+    this.flex,
+    this.flexFit,
+    this.sliverPaintOffset,
+    this.sliverLayoutOffset,
+    this.scrollOffset,
+    this.animatedOpacity,
+    this.selection,
+  });
+
+  /// The laid-out logical size of a [RenderBox].
+  final Size? size;
+
+  /// The layout constraints of a [RenderBox] or [RenderSliver].
+  final Constraints? constraints;
+
+  /// The layout geometry of a [RenderSliver].
+  final SliverGeometry? geometry;
+
+  /// The offset from [BoxParentData.offset].
+  final Offset? parentOffset;
+
+  /// The flex factor from [FlexParentData.flex].
+  final int? flex;
+
+  /// The flex fit from [FlexParentData.fit].
+  final FlexFit? flexFit;
+
+  /// The paint offset from [SliverPhysicalParentData.paintOffset].
+  final Offset? sliverPaintOffset;
+
+  /// The layout offset from [SliverLogicalParentData.layoutOffset].
+  final double? sliverLayoutOffset;
+
+  /// The scroll offset in pixels of a [RenderViewportBase] or [RenderEditable].
+  final double? scrollOffset;
+
+  /// The current animated opacity of a [RenderAnimatedOpacityMixin].
+  final double? animatedOpacity;
+
+  /// The text selection of a [RenderEditable].
+  final TextSelection? selection;
+
+  /// Formats the captured fields into the property list shown in reports.
+  List<Map<String, String>> toPropertyMaps({String? creator}) {
+    final properties = <Map<String, String>>[];
+    if (creator != null && creator.isNotEmpty) {
+      properties.add({'name': 'creator', 'value': creator});
+    }
+    final parentDataDescription = _describeParentData();
+    if (parentDataDescription != null) {
+      properties.add({'name': 'parentData', 'value': parentDataDescription});
+    }
+    if (constraints != null) {
+      properties.add({'name': 'constraints', 'value': constraints.toString()});
+    }
+    if (size != null) {
+      properties.add({'name': 'size', 'value': size.toString()});
+    }
+    if (geometry != null) {
+      properties.add({'name': 'geometry', 'value': geometry.toString()});
+    }
+    if (scrollOffset != null) {
+      properties.add({
+        'name': 'scrollOffset',
+        'value': scrollOffset!.toStringAsFixed(1),
+      });
+    }
+    if (animatedOpacity != null) {
+      properties.add({
+        'name': 'opacity',
+        'value': animatedOpacity!.toStringAsFixed(2),
+      });
+    }
+    if (selection != null) {
+      properties.add({'name': 'selection', 'value': selection.toString()});
+    }
+    return List.unmodifiable(properties);
+  }
+
+  String? _describeParentData() {
+    if (parentOffset != null) {
+      final buffer = StringBuffer('offset=$parentOffset');
+      if (flex != null) {
+        buffer.write('; flex=$flex');
+      }
+      if (flexFit != null) {
+        buffer.write('; fit=$flexFit');
+      }
+      return buffer.toString();
+    }
+    if (sliverPaintOffset != null) {
+      return 'paintOffset=$sliverPaintOffset';
+    }
+    if (sliverLayoutOffset != null) {
+      return 'layoutOffset=${sliverLayoutOffset!.toStringAsFixed(1)}';
+    }
+    return null;
+  }
+}
+
+RenderObjectSnapshot? _snapshotRenderObject(RenderObject renderObject) {
+  Size? size;
+  Constraints? constraints;
+  SliverGeometry? geometry;
+  if (renderObject is RenderBox) {
+    if (renderObject.hasSize) {
+      size = renderObject.size;
+      constraints = renderObject.constraints;
+    }
+  } else if (renderObject is RenderSliver) {
+    final sliverGeometry = renderObject.geometry;
+    if (sliverGeometry != null) {
+      geometry = sliverGeometry;
+      constraints = renderObject.constraints;
+    }
+  }
+
+  Offset? parentOffset;
+  int? flex;
+  FlexFit? flexFit;
+  Offset? sliverPaintOffset;
+  double? sliverLayoutOffset;
+  final parentData = renderObject.parentData;
+  if (parentData is BoxParentData) {
+    parentOffset = parentData.offset;
+    if (parentData is FlexParentData) {
+      flex = parentData.flex;
+      flexFit = parentData.fit;
+    }
+  } else if (parentData is SliverPhysicalParentData) {
+    sliverPaintOffset = parentData.paintOffset;
+  } else if (parentData is SliverLogicalParentData) {
+    sliverLayoutOffset = parentData.layoutOffset;
+  }
+
+  double? scrollOffset;
+  double? animatedOpacity;
+  TextSelection? selection;
+  if (renderObject is RenderViewportBase) {
+    final offset = renderObject.offset;
+    if (offset.hasPixels) {
+      scrollOffset = offset.pixels;
+    }
+  } else if (renderObject is RenderAnimatedOpacityMixin) {
+    animatedOpacity = renderObject.opacity.value;
+  } else if (renderObject is RenderEditable) {
+    selection = renderObject.selection;
+    final offset = renderObject.offset;
+    if (offset.hasPixels) {
+      scrollOffset = offset.pixels;
+    }
+  }
+
+  if (size == null &&
+      constraints == null &&
+      geometry == null &&
+      parentOffset == null &&
+      sliverPaintOffset == null &&
+      sliverLayoutOffset == null &&
+      scrollOffset == null &&
+      animatedOpacity == null &&
+      selection == null) {
+    return null;
+  }
+
+  return RenderObjectSnapshot(
+    size: size,
+    constraints: constraints,
+    geometry: geometry,
+    parentOffset: parentOffset,
+    flex: flex,
+    flexFit: flexFit,
+    sliverPaintOffset: sliverPaintOffset,
+    sliverLayoutOffset: sliverLayoutOffset,
+    scrollOffset: scrollOffset,
+    animatedOpacity: animatedOpacity,
+    selection: selection,
+  );
+}
+
 /// The name and value a render object gave one of its diagnostic properties.
 ///
-/// Recorded for every render object of every frame an event is added in,
-/// which a passing test never reads. So it is kept as plain as possible, and
-/// only becomes the map a report shows when one is written.
+/// Recorded for the failing frame and for timeline modes that always write a
+/// report, so the report shows full render-object diagnostics there.
 @immutable
 class RenderProperty {
   /// Creates the [value] a render object gave its property [name].

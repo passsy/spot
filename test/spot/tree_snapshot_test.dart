@@ -368,6 +368,133 @@ void main() {
         );
       }
     });
+
+    testWidgets(
+      'snapshotRenderObjects captures layout and runtime state without debugFillProperties',
+      (tester) async {
+        final scrollController = ScrollController(initialScrollOffset: 40);
+        final opacity = AnimationController(
+          vsync: const TestVSync(),
+          value: 0.25,
+        );
+        final textController = TextEditingController(text: 'hello world')
+          ..selection = const TextSelection(baseOffset: 0, extentOffset: 5);
+        final focusNode = FocusNode();
+        addTearDown(() {
+          scrollController.dispose();
+          opacity.dispose();
+          textController.dispose();
+          focusNode.dispose();
+        });
+
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Column(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: ListView.builder(
+                    controller: scrollController,
+                    itemCount: 30,
+                    itemBuilder: (_, index) =>
+                        SizedBox(height: 50, child: Text('item $index')),
+                  ),
+                ),
+                FadeTransition(
+                  opacity: opacity,
+                  child: SizedBox(width: 80, height: 20, child: _CountingBox()),
+                ),
+                EditableText(
+                  controller: textController,
+                  focusNode: focusNode,
+                  style: const TextStyle(),
+                  cursorColor: const Color(0xFF000000),
+                  backgroundCursorColor: const Color(0xFF000000),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        final box = tester.renderObject<_RenderCountingBox>(
+          find.byType(_CountingBox),
+        );
+        box.described = 0;
+
+        final tree = currentWidgetTreeSnapshot();
+        final capture = tree.origin.renderObject!;
+        final captured = tree.captureRenderBoundsAndSnapshots(
+          captureRenderObject: capture,
+          capturePaintBounds: capture.paintBounds,
+        );
+
+        expect(
+          box.described,
+          0,
+          reason: 'Lightweight snapshots must not call debugFillProperties.',
+        );
+        expect(
+          captured.bounds,
+          tree.boundsInCapture(
+            captureRenderObject: capture,
+            capturePaintBounds: capture.paintBounds,
+          ),
+        );
+
+        // Mutate every live render object before formatting the earlier frame.
+        scrollController.jumpTo(180);
+        opacity.value = 1.0;
+        textController.selection = const TextSelection.collapsed(offset: 2);
+        await tester.pump();
+
+        final data = tree.toStructuredData(
+          capturePaintBounds: capture.paintBounds,
+          bounds: captured.bounds,
+          renderSnapshots: captured.snapshots,
+        );
+
+        final countingBox = _structuredNode(data, '_CountingBox');
+        expect(_renderProperty(countingBox, 'size'), 'Size(80.0, 20.0)');
+        expect(
+          _renderProperty(countingBox, 'constraints'),
+          'BoxConstraints(w=80.0, h=20.0)',
+        );
+        expect(_renderProperty(countingBox, 'creator'), isNotNull);
+
+        final expanded = _structuredNode(data, 'Expanded');
+        expect(_renderProperty(expanded, 'parentData'), contains('flex=2'));
+        expect(
+          _renderProperty(expanded, 'parentData'),
+          contains('fit=FlexFit.tight'),
+        );
+
+        final viewport = _structuredNode(data, 'Viewport');
+        expect(_renderProperty(viewport, 'scrollOffset'), '40.0');
+
+        final sliver = _structuredNode(data, 'SliverList');
+        expect(_renderProperty(sliver, 'geometry'), contains('scrollExtent'));
+        expect(
+          _renderProperty(sliver, 'constraints'),
+          contains('SliverConstraints'),
+        );
+
+        final fade = _structuredNode(data, 'FadeTransition');
+        expect(_renderProperty(fade, 'opacity'), '0.25');
+
+        final editable = _structuredNode(data, '_Editable');
+        expect(
+          _renderProperty(editable, 'selection'),
+          contains('baseOffset: 0, extentOffset: 5'),
+        );
+
+        // RenderView has no creator, matching Flutter's RenderView.
+        expect(
+          _renderProperty(data['root'] as Map<String, dynamic>, 'creator'),
+          isNull,
+        );
+      },
+    );
   });
 }
 

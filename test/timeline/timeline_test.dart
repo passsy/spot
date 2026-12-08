@@ -131,10 +131,45 @@ void main() {
     }
     final renderProperties = (sizedBox['renderProperties'] as List)
         .cast<Map<String, String>>();
+    final size = renderProperties.firstWhere((it) => it['name'] == 'size');
+    expect(size['value'], startsWith('Size(120.0, '));
     final constraints = renderProperties.firstWhere(
+      (it) => it['name'] == 'constraints',
+    );
+    expect(constraints['value'], contains('BoxConstraints'));
+    expect(renderProperties.where((it) => it['name'] == 'creator'), isNotEmpty);
+  });
+
+  testWidgets('TimelineMode.always records full render-object diagnostics', (
+    tester,
+  ) async {
+    timeline.mode = TimelineMode.always;
+    addTearDown(() => timeline.mode = TimelineMode.off);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(child: SizedBox(width: 120, child: Text('frame'))),
+      ),
+    );
+    timeline.addEvent(
+      details: 'first',
+      eventType: 'type',
+      screenshot: timeline.takeScreenshotSync(),
+    );
+    await tester.pumpWidget(const SizedBox());
+
+    final root =
+        timeline.events.single.structuredWidgetTree['root']
+            as Map<String, dynamic>;
+    final sizedBox = _findStructuredNode(root, 'SizedBox')!;
+    final renderProperties = (sizedBox['renderProperties'] as List)
+        .cast<Map<String, String>>();
+    final additionalConstraints = renderProperties.firstWhere(
       (it) => it['name'] == 'additionalConstraints',
     );
-    expect(constraints['value'], 'BoxConstraints(w=120.0, 0.0<=h<=Infinity)');
+    expect(
+      additionalConstraints['value'],
+      'BoxConstraints(w=120.0, 0.0<=h<=Infinity)',
+    );
   });
 
   testWidgets('a new screenshot of an updated event is measured as well', (
