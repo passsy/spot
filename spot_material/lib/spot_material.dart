@@ -17,18 +17,26 @@ export 'package:spot_material/src/chip.dart'
         FilterChipSelector,
         InputChipMatcher,
         InputChipSelector;
+export 'package:spot_material/src/dropdown_button.dart'
+    show DropdownButtonMatcher, DropdownButtonSelector;
+export 'package:spot_material/src/dropdown_menu.dart'
+    show DropdownMenuMatcher, DropdownMenuSelector;
 export 'package:spot_material/src/floating_action_button.dart'
     show FloatingActionButtonMatcher, FloatingActionButtonSelector;
 export 'package:spot_material/src/icon_button.dart'
     show IconButtonMatcher, IconButtonSelector;
 export 'package:spot_material/src/list_tile.dart'
     show ListTileMatcher, ListTileSelector;
+export 'package:spot_material/src/menu_item_button.dart'
+    show MenuItemButtonMatcher, MenuItemButtonSelector;
 export 'package:spot_material/src/navigation_bar.dart'
     show NavigationBarMatcher, NavigationBarSelector;
 export 'package:spot_material/src/navigation_drawer.dart'
     show NavigationDrawerMatcher, NavigationDrawerSelector;
 export 'package:spot_material/src/navigation_rail.dart'
     show NavigationRailMatcher, NavigationRailSelector;
+export 'package:spot_material/src/popup_menu_button.dart'
+    show PopupMenuButtonMatcher, PopupMenuButtonSelector;
 export 'package:spot_material/src/progress_indicator.dart'
     show ProgressIndicatorMatcher, ProgressIndicatorSelector;
 export 'package:spot_material/src/selectable_text.dart'
