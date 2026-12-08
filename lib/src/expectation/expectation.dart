@@ -14,9 +14,20 @@
 /// );
 /// ```
 ///
-/// `null` is a value like any other. [ObjectExpectation.equals] and
-/// [ObjectExpectation.isNull] accept it, every other condition fails on it
-/// with `actual: <null>`, so there is no need to check for `null` first.
+/// `null` is a value like any other, so there is no need to check for `null`
+/// first. Conditions that compare with a given value accept it when that value
+/// is `null` too ([ObjectExpectation.equals], [ObjectExpectation.identicalTo],
+/// [ObjectExpectation.deepEquals]), [ObjectExpectation.isNull] and
+/// `isA<String?>()` accept it, and [satisfies] hands it to its test for a
+/// nullable [T]. Every other condition fails on it with `actual: <null>`.
+///
+/// For a prop, [T] is the non-nullable type of the value, even when the prop
+/// can be `null`. Pass the nullable type to compare with `null`:
+/// `hasWidgetProp<int?>(prop: maxLines, match: (it) => it.equals(null))`, or
+/// use `isNull()`.
+///
+/// Conditions run synchronously, an `async` condition throws an
+/// [ArgumentError] instead of passing before it ran.
 ///
 /// Write a reusable condition as an extension:
 ///
@@ -243,6 +254,11 @@ extension NumExpectation on Expectation<num?> {
     _checkValue('is within ${literal(delta)} of ${literal(expected)}', (
       num value,
     ) {
+      if (value is int && expected is int && delta is int) {
+        // BigInt, so values near the int limits don't overflow
+        final distance = (BigInt.from(value) - BigInt.from(expected)).abs();
+        return distance <= BigInt.from(delta);
+      }
       return (value - expected).abs() <= delta;
     });
   }
@@ -274,6 +290,19 @@ extension StringExpectation on Expectation<String?> {
   /// The whole value matches [pattern].
   void matchesPattern(Pattern pattern) {
     _checkValue('matches ${literal(pattern)}', (String value) {
+      if (pattern is String) {
+        return value == pattern;
+      }
+      if (pattern is RegExp) {
+        // anchored, so the engine backtracks to a match of the whole value
+        final whole = RegExp(
+          '^(?:${pattern.pattern})\$',
+          caseSensitive: pattern.isCaseSensitive,
+          unicode: pattern.isUnicode,
+          dotAll: pattern.isDotAll,
+        );
+        return whole.hasMatch(value);
+      }
       return pattern.allMatches(value).any((it) => it.group(0) == value);
     });
   }
@@ -332,31 +361,42 @@ extension IterableExpectation<E> on Expectation<Iterable<E>?> {
   /// The failure names the first element that doesn't, e.g.
   /// `actual: element at 1 <-2>`.
   void every(void Function(Expectation<E> element) condition) {
-    final description = describeCondition(condition);
-    final clause = ['every element', ...description].join(' ');
+    String clause([String? failed]) {
+      final description = failed ?? describeCondition(condition).join(' and ');
+      return [
+        'every element',
+        if (description.isNotEmpty) description,
+      ].join(' ');
+    }
+
     if (!_evaluates) {
-      _check(clause, () => true);
+      _check(clause(), () => true);
       return;
     }
     final value = _value;
     if (value is! Iterable<E>) {
-      _check(clause, () => false);
+      _check(clause(), () => false);
       return;
     }
     var index = 0;
-    for (final element in value) {
-      final failure = checkCondition(element, condition);
-      if (failure != null) {
-        _fail(
-          clause,
-          'element at $index ${failure.actual}',
-          failure.stackTrace,
-        );
-        return;
+    try {
+      for (final element in value) {
+        final failure = checkCondition(element, condition);
+        if (failure != null) {
+          _fail(
+            clause(failure.clause),
+            'element at $index ${failure.actual}',
+            failure.stackTrace,
+          );
+          return;
+        }
+        index++;
       }
-      index++;
+    } catch (e, stackTrace) {
+      // the iterable itself threw while iterating
+      _fail(clause(), 'element at $index threw $e', stackTrace);
     }
-    _check(clause, () => true);
+    // passed: no clause needed, only describing collects them
   }
 }
 
@@ -391,6 +431,7 @@ class _Run {
 /// Runs [condition] without a value, so it must not read anything but the
 /// [Expectation] it receives.
 List<String> describeCondition<T>(void Function(Expectation<T>) condition) {
+  _rejectAsync(condition);
   final run = _Run(evaluating: false);
   condition(Expectation<T>._(run, '', null, alive: false));
   return run.clauses;
@@ -403,24 +444,45 @@ ExpectationFailure? checkCondition<T>(
   T? value,
   void Function(Expectation<T>) condition,
 ) {
+  _rejectAsync(condition);
   final run = _Run(evaluating: true);
   condition(Expectation<T>._(run, '', value, alive: true));
   return run.failure;
 }
 
+void _rejectAsync<T>(void Function(Expectation<T>) condition) {
+  // an async condition would return before it checked anything, and pass
+  if (condition is Future<void> Function(Expectation<T>)) {
+    throw ArgumentError.value(
+      condition,
+      'condition',
+      'must be synchronous, it would pass before it checked anything',
+    );
+  }
+}
+
 /// [object] for a failure message: strings quoted, other values in `<>`.
 ///
 /// Collections print their first [_maxItems] elements, a collection that
-/// contains itself prints `(recursive)` instead of recursing forever.
+/// contains itself prints `(recursive)` instead of recursing forever. Never
+/// throws, a value that can't be printed names its type instead.
 String literal(Object? object) {
-  return _literal(object, Set.identity());
+  try {
+    return _literal(object, Set.identity());
+  } catch (e) {
+    return '<${object.runtimeType}, printing it threw $e>';
+  }
 }
 
 const _maxItems = 25;
 
 String _literal(Object? object, Set<Object> seen) {
   if (object is String) {
-    return "'${object.replaceAll('\n', r'\n').replaceAll("'", r"\'")}'";
+    final escaped = object
+        .replaceAll(r'\', r'\\')
+        .replaceAll('\n', r'\n')
+        .replaceAll("'", r"\'");
+    return "'$escaped'";
   }
   if (object is RegExp) {
     return '/${object.pattern}/';
@@ -431,7 +493,9 @@ String _literal(Object? object, Set<Object> seen) {
   if (seen.contains(object)) {
     return '(recursive)';
   }
-  final inner = {...seen, object!};
+  final inner = Set<Object>.identity()
+    ..addAll(seen)
+    ..add(object!);
   if (object is Map) {
     final entries = object.entries.map((e) {
       return '${_literal(e.key, inner)}: ${_literal(e.value, inner)}';
@@ -454,13 +518,35 @@ String _join(Iterable<String> items) {
   return shown.join(', ');
 }
 
-bool _deepEquals(Object? a, Object? b) {
+bool _deepEquals(Object? a, Object? b, [List<(Object?, Object?)>? visiting]) {
+  if (identical(a, b)) {
+    return true;
+  }
+  // a pair already being compared further up is equal unless proven otherwise,
+  // so a collection that contains itself doesn't recurse forever
+  final stack = visiting ?? [];
+  if (stack.any((pair) => identical(pair.$1, a) && identical(pair.$2, b))) {
+    return true;
+  }
+  stack.add((a, b));
+  try {
+    return _deepEqualsUnvisited(a, b, stack);
+  } finally {
+    stack.removeLast();
+  }
+}
+
+bool _deepEqualsUnvisited(
+  Object? a,
+  Object? b,
+  List<(Object?, Object?)> visiting,
+) {
   if (a is Map || b is Map) {
     if (a is! Map || b is! Map || a.length != b.length) {
       return false;
     }
     for (final key in a.keys) {
-      if (!b.containsKey(key) || !_deepEquals(a[key], b[key])) {
+      if (!b.containsKey(key) || !_deepEquals(a[key], b[key], visiting)) {
         return false;
       }
     }
@@ -473,7 +559,7 @@ bool _deepEquals(Object? a, Object? b) {
     // match every element once, a set may hold elements that are deeply equal
     final remaining = b.toList();
     for (final x in a) {
-      final index = remaining.indexWhere((y) => _deepEquals(x, y));
+      final index = remaining.indexWhere((y) => _deepEquals(x, y, visiting));
       if (index == -1) {
         return false;
       }
@@ -488,7 +574,7 @@ bool _deepEquals(Object? a, Object? b) {
       return false;
     }
     for (var i = 0; i < listA.length; i++) {
-      if (!_deepEquals(listA[i], listB[i])) {
+      if (!_deepEquals(listA[i], listB[i], visiting)) {
         return false;
       }
     }

@@ -98,6 +98,46 @@ void main() {
     });
   });
 
+  testWidgets('an iterable that throws while iterating does not match', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            _Values(_brokenValues()),
+            _Values(const [1, 2]),
+          ],
+        ),
+      ),
+    );
+    final values = widgetProp('values', (_Values w) => w.values);
+    spot<_Values>()
+        .withWidgetProp(
+          prop: values,
+          match: (it) => it.every((e) => e.isGreaterThan(0)),
+        )
+        .existsOnce();
+  });
+
+  testWidgets('a matcher runs a passing condition once', (tester) async {
+    timeline.mode = TimelineMode.off;
+    await tester.pumpWidget(
+      Directionality(textDirection: TextDirection.ltr, child: Text('a')),
+    );
+    final data = widgetProp('data', (Text w) => w.data);
+    var calls = 0;
+    spot<Text>().existsOnce().hasWidgetProp(
+      prop: data,
+      match: (it) {
+        calls++;
+        it.equals('a');
+      },
+    );
+    expect(calls, 1);
+  });
+
   testWidgets('a condition that throws does not match', (tester) async {
     await tester.pumpWidget(
       Directionality(
@@ -137,4 +177,20 @@ void main() {
         .existsOnce()
         .hasText('b');
   });
+}
+
+class _Values extends StatelessWidget {
+  const _Values(this.values);
+
+  final Iterable<int> values;
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox();
+  }
+}
+
+Iterable<int> _brokenValues() sync* {
+  yield 1;
+  throw StateError('broken iteration');
 }

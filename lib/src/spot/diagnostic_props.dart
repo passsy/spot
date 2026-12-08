@@ -91,13 +91,20 @@ T? _readDiagnosticProp<T>(Widget widget, String propName) {
   if (prop == null) {
     throw PropReadFailure('Has no prop "$propName"');
   }
-  final value = prop.value ?? prop.getDefaultValue<T>();
+  var value = prop.value;
+  if (value == null && prop is DiagnosticsProperty) {
+    final defaultValue = prop.defaultValue;
+    // kNoDefaultValue marks a property without default, it is no value
+    if (defaultValue != kNoDefaultValue) {
+      value = defaultValue;
+    }
+  }
   if (value == null) {
     return null;
   }
   if (value is! T) {
     throw PropReadFailure(
-      'Has no prop "$propName" of type "$T", the type is "${prop.value.runtimeType}"',
+      'Has no prop "$propName" of type "$T", the type is "${value.runtimeType}"',
     );
   }
   return value as T;

@@ -144,6 +144,33 @@ void main() {
       );
     });
 
+    testWidgets('a property without default is null, not a sentinel', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const _Diagnostics());
+      final matcher = spot<_Diagnostics>().existsOnce();
+
+      matcher.hasDiagnosticProp<Object?>('unset', (it) => it.isNull());
+      spot<_Diagnostics>()
+          .withDiagnosticProp<Object?>('unset', (it) => it.isNull())
+          .existsOnce();
+    });
+
+    testWidgets('a default value is the value, with its type checked', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const _Diagnostics());
+      final matcher = spot<_Diagnostics>().existsOnce();
+
+      matcher.hasDiagnosticProp<int>('defaultInt', (it) => it.equals(3));
+      expect(() {
+        matcher.hasDiagnosticProp<String>('defaultInt', (it) => it.isNull());
+      }, throwsPropertyCheckFailure(contains('the type is "int"')));
+      spot<_Diagnostics>()
+          .withDiagnosticProp<String>('defaultInt', (it) => it.isNull())
+          .doesNotExist();
+    });
+
     testWidgets('withDiagnosticProp', (tester) async {
       await tester.pumpWidget(
         MaterialApp(home: Icon(Icons.add, semanticLabel: 'add')),
@@ -473,4 +500,22 @@ Matcher throwsPropertyCheckFailure(Matcher message) {
   return throwsA(
     isA<PropertyCheckFailure>().having((e) => e.message, 'message', message),
   );
+}
+
+class _Diagnostics extends StatelessWidget {
+  const _Diagnostics();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<String>('unset', null));
+    properties.add(
+      DiagnosticsProperty<int>('defaultInt', null, defaultValue: 3),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox();
+  }
 }

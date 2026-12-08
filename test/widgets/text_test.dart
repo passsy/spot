@@ -292,6 +292,79 @@ void main() {
     });
   });
 
+  group('spotTextWhere conditions', () {
+    Widget twoTexts() {
+      return const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(children: [Text('ab'), Text('b')]),
+      );
+    }
+
+    testWidgets('describes a cascade with and', (tester) async {
+      final text = spotTextWhere((it) {
+        it
+          ..startsWith('a')
+          ..endsWith('b');
+      });
+      expect('$text', contains("starts with 'a' and ends with 'b'"));
+    });
+
+    testWidgets('a condition throwing for one text skips only that text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(twoTexts());
+      final text = spotTextWhere((it) {
+        it
+          ..satisfies('accepts candidate', (s) {
+            if (s == 'b') {
+              throw StateError('bad candidate');
+            }
+            return true;
+          })
+          ..endsWith('b');
+      });
+      text.existsOnce().hasText('ab');
+    });
+  });
+
+  testWidgets(
+    'a prop assertion adds a timeline event with expected and actual',
+    (tester) async {
+      timeline.mode = TimelineMode.always;
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text('ab'),
+        ),
+      );
+      final data = widgetProp('data', (Text w) => w.data);
+      final matcher = spot<Text>().existsOnce();
+
+      matcher.hasWidgetProp(prop: data, match: (it) => it.startsWith('a'));
+      final passed = timeline.events.last;
+      expect(
+        passed.details,
+        contains("Expected: Text with prop 'data' that: starts with 'a'"),
+      );
+      expect(passed.details, isNot(contains('Actual:')));
+
+      expect(() {
+        matcher.hasWidgetProp(
+          prop: data,
+          match: (it) {
+            it
+              ..startsWith('a')
+              ..endsWith('z');
+          },
+        );
+      }, throwsA(isA<PropertyCheckFailure>()));
+      final failed = timeline.events.last;
+      expect(failed.details, contains("starts with 'a' and ends with 'z'"));
+      expect(failed.details, contains("Actual: 'ab'"));
+      expect(failed.color, isNot(passed.color));
+    },
+  );
+
   group('spotTextWhere', () {
     for (final tree in trees.entries) {
       final widgetType = tree.key;
