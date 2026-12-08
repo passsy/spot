@@ -1,0 +1,25 @@
+name: spot_material
+description: Material widget matchers for spot, the Flutter widget test toolkit.
+version: 0.1.0
+repository: https://github.com/passsy/spot/tree/main/spot_material
+issue_tracker: https://github.com/passsy/spot/issues
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+  flutter: ">=3.32.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  # spot 0.23.0 is the first release without these matchers, older versions clash with them
+  spot: ^0.23.0
+
+dev_dependencies:
+  lint: ^2.1.0
+
+dependency_overrides:
+  # shortcut: develops against the spot in this repository, remove before publishing spot_material
+  spot:
+    path: ../

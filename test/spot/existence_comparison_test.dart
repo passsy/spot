@@ -79,18 +79,19 @@ void main() {
   group('isPresent and isAbsent', () {
     testWidgets('checks presence of widgets filtered by props', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Tooltip(message: 'Open navigation menu', child: SizedBox()),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text('Open navigation menu'),
         ),
       );
 
       bool isBurgerMenuPresent() {
-        return spot<Tooltip>().withMessage('Open navigation menu').isPresent();
+        return spot<Text>().withText('Open navigation menu').isPresent();
       }
 
       expect(isBurgerMenuPresent(), isTrue);
-      expect(spot<Tooltip>().withMessage('Close menu').isPresent(), isFalse);
-      expect(spot<Tooltip>().withMessage('Close menu').isAbsent(), isTrue);
+      expect(spot<Text>().withText('Close menu').isPresent(), isFalse);
+      expect(spot<Text>().withText('Close menu').isAbsent(), isTrue);
     });
 
     testWidgets('ignores quantity constraints', (tester) async {

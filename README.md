@@ -549,11 +549,11 @@ Quantity constraints are ignored because these methods only check whether at lea
 Use `countWidgets()` to read the exact number of matching widgets.
 
 ```dart
-if (spot<Tooltip>().withMessage('Open navigation menu').isPresent()) {
+if (spotText('Open navigation menu').isPresent()) {
   // ...
 }
 
-if (spot<Tooltip>().withMessage('Close menu').isAbsent()) {
+if (spotText('Close menu').isAbsent()) {
   // ...
 }
 
@@ -604,6 +604,24 @@ final size = spot<Tooltip>().getRenderObjectProp(
   renderObjectProp<Size, RenderBox>('size', (r) => r.size),
 );
 final message = spot<Tooltip>().getDiagnosticProp<String>('message');
+```
+
+### Material matchers
+
+spot ships matchers for the widgets of `package:flutter/widgets.dart`, like `Text`, `Icon` or `Container`.
+The matchers of Material widgets like `ElevatedButton`, `TextField` or `Tooltip` live in the separate package [spot_material](spot_material), because Flutter moves Material out of the framework.
+
+```yaml
+dev_dependencies:
+  spot: ^0.23.0
+  spot_material: ^0.1.0
+```
+
+```dart
+import 'package:spot_material/spot_material.dart';
+
+spot<Tooltip>().existsOnce().hasMessage('Favorite');
+spot<ElevatedButton>().withEnabled(true).existsOnce();
 ```
 
 ### Debug slow selectors
