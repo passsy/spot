@@ -456,6 +456,288 @@ void main() {
     });
   });
 
+  group('edge cases', () {
+    test('equals compares collections by identity, deepEquals by content', () {
+      _fails<List<int>>([1], (it) => it.equals([1]));
+      _passes<List<int>>([1], (it) => it.deepEquals([1]));
+    });
+
+    test('deepEquals keeps lists, sets and maps apart', () {
+      _fails<Object>([1], (it) => it.deepEquals({1}));
+      _fails<Object>({1}, (it) => it.deepEquals([1]));
+      _fails<Object>({'a': 1}, (it) => it.deepEquals([1]));
+    });
+
+    test('deepEquals matches every set element once', () {
+      final twoOnes = {
+        [1],
+        [1],
+      };
+      final oneAndTwo = {
+        [1],
+        [2],
+      };
+      _fails<Object>(twoOnes, (it) => it.deepEquals(oneAndTwo));
+      _fails<Object>(oneAndTwo, (it) => it.deepEquals(twoOnes));
+    });
+
+    test('isA accepts null for a nullable type', () {
+      _passes<Object?>(null, (it) => it.isA<String?>().isNull());
+    });
+
+    test('a failed isA skips the conditions that follow', () {
+      _fails<Object>(
+        1,
+        (it) => it.isA<String>().has((s) => fail('read $s'), 'length'),
+        clause: 'is a String',
+      );
+    });
+
+    test('a failed has skips the nested conditions', () {
+      _fails<List<int>>(
+        <int>[],
+        (it) => it.first.satisfies('never runs', (_) => fail('ran')),
+        clause: 'has first',
+      );
+    });
+
+    test('comparisons mix int and double', () {
+      _passes(2, (it) => it.isGreaterThan(1.5));
+      _passes(1.5, (it) => it.isLessThan(2));
+    });
+
+    test('every names the first failing element', () {
+      _fails(
+        [1, -2, -3],
+        (it) => it.every((e) => e.isGreaterThan(0)),
+        clause: 'every element is greater than <0>',
+        actual: 'element at 1 <-2>',
+      );
+    });
+
+    test('every without a condition passes', () {
+      expect(describeCondition<List<int>>((it) => it.every((e) {})), [
+        'every element',
+      ]);
+      _passes([1], (it) => it.every((e) {}));
+    });
+
+    test('every keeps the stack trace of a throwing element condition', () {
+      final failure = checkCondition(
+        [1],
+        (it) =>
+            it.every((e) => e.satisfies('is fine', (v) => _throwBoom(v) == 0)),
+      );
+      expect(failure?.actual, 'element at 0 Bad state: boom');
+      expect(failure?.stackTrace.toString(), contains('_throwBoom'));
+    });
+
+    test('a condition that throws outside a clause is not caught', () {
+      expect(
+        () => checkCondition(1, (it) => throw StateError('bug in the test')),
+        throwsStateError,
+      );
+    });
+
+    test('describing walks nested and chained conditions', () {
+      expect(
+        describeCondition<Object?>((it) {
+          it.isNotNull().isA<List<String>>()
+            ..length.isGreaterThan(0)
+            ..every((e) => e.startsWith('a'));
+        }),
+        [
+          'is not null',
+          'is a List<String>',
+          'has length that: is greater than <0>',
+          "every element starts with 'a'",
+        ],
+      );
+    });
+  });
+
+  group('review findings', () {
+    test('every reports an iterable that throws while iterating', () {
+      final failure = checkCondition(
+        _broken(),
+        (it) => it.every((e) => e.isGreaterThan(0)),
+      );
+      expect(failure?.clause, 'every element is greater than <0>');
+      expect(failure?.actual, contains('element at 1 threw'));
+      expect(failure?.actual, contains('broken iteration'));
+      expect(failure?.stackTrace.toString(), contains('_broken'));
+    });
+
+    test('every reports the clause that failed for the element', () {
+      final failure = checkCondition(['abc', 'a', ''], (it) {
+        it.every((e) {
+          e
+            ..isNotEmpty()
+            ..has((s) => s.length, 'length').isGreaterThan(2);
+        });
+      });
+      expect(
+        failure?.clause,
+        'every element has length that: is greater than <2>',
+      );
+      expect(failure?.actual, 'element at 1 <1>');
+    });
+
+    test('matchesPattern backtracks to a whole match', () {
+      _passes('ab', (it) => it.matchesPattern(RegExp('a|ab')));
+      _passes('ab', (it) => it.matchesPattern(RegExp('.*?')));
+      _passes(
+        'AB',
+        (it) => it.matchesPattern(RegExp('ab', caseSensitive: false)),
+      );
+      _fails('ab\n', (it) => it.matchesPattern(RegExp('ab')));
+      _fails('xab', (it) => it.matchesPattern(RegExp('ab', multiLine: true)));
+    });
+
+    test('async conditions are rejected instead of passing', () {
+      Future<void> asyncMatch(Expectation<int> it) async {
+        await Future<void>.value();
+        it.equals(2);
+      }
+
+      expect(() => checkCondition(1, asyncMatch), throwsArgumentError);
+      expect(() => describeCondition<int>(asyncMatch), throwsArgumentError);
+    });
+
+    test('isCloseTo does not overflow at the int limits', () {
+      // ints are doubles on the web, there are no 64 bit limits to cross
+      if (!identical(1, 1.0)) {
+        final min = int.parse('-9223372036854775808');
+        final max = int.parse('9223372036854775807');
+        _fails(min, (it) => it.isCloseTo(0, 0));
+        _fails(min, (it) => it.isCloseTo(max, 1));
+        _passes(max, (it) => it.isCloseTo(max - 1, 1));
+      }
+      _passes(1.5, (it) => it.isCloseTo(1, 0.5));
+    });
+
+    test('deepEquals stops at a collection that contains itself', () {
+      final xs = <Object>[];
+      xs.add(xs);
+      _passes<Object>(xs, (it) => it.deepEquals(xs));
+      final ys = <Object>[];
+      ys.add(ys);
+      _passes<Object>(xs, (it) => it.deepEquals(ys));
+    });
+
+    test('deepEquals handles null elements', () {
+      _passes(<Object?>[null], (it) => it.deepEquals([null]));
+      _fails(<Object?>[null], (it) => it.deepEquals([1]));
+    });
+
+    test('deepEquals compares map keys with ==', () {
+      // a structural key would need a linear search, keys use ==
+      final map = {
+        [1]: 2,
+      };
+      final copy = {
+        [1]: 2,
+      };
+      _fails<Object>(map, (it) => it.deepEquals(copy));
+    });
+
+    test('unorderedEquals compares elements with ==, counting them', () {
+      _passes(<int?>[1, null, 1], (it) => it.unorderedEquals([1, 1, null]));
+      final nested = [
+        [1],
+      ];
+      final copy = [
+        [1],
+      ];
+      _fails<List<List<int>>>(nested, (it) => it.unorderedEquals(copy));
+    });
+
+    test('a value that fails to print does not hide the failure', () {
+      _fails<Object>(
+        0,
+        (it) {
+          it
+            ..equals(1)
+            ..equals(_StringBomb());
+        },
+        clause: 'equals <1>',
+        actual: '<0>',
+      );
+      expect(() {
+        describeCondition<Iterable<int>>((it) => it.unorderedEquals(_broken()));
+      }, returnsNormally);
+    });
+
+    test(
+      'null passes conditions that compare with null or a nullable type',
+      () {
+        _passes<Object?>(null, (it) => it.identicalTo(null));
+        _passes<Object?>(null, (it) => it.deepEquals(null));
+        _passes<Object?>(null, (it) => it.isA<String?>());
+        _fails<Object?>(null, (it) => it.isA<String>(), actual: '<null>');
+        _passes<int?>(
+          null,
+          (it) => it.satisfies('accepts null', (v) => v == null),
+        );
+      },
+    );
+
+    test('extensions on nullable receivers work for non-nullable values', () {
+      _passes<int>(4, (it) {
+        it
+          ..isGreaterThan(3.5)
+          ..isCloseTo(4, 0);
+      });
+      _fails<int>(null, (it) => it.isCloseTo(4, 0), actual: '<null>');
+    });
+
+    test('a failure skips later getters and tests', () {
+      var reads = 0;
+      void condition(Expectation<String?> it) {
+        it.isNotNull().has<int?>((_) {
+          reads++;
+          return null;
+        }, 'child').isNull();
+      }
+
+      expect(describeCondition(condition), [
+        'is not null',
+        'has child that: is null',
+      ]);
+      expect(reads, 0);
+      _fails<String?>(null, condition, clause: 'is not null', actual: '<null>');
+      expect(reads, 0);
+      // a getter that returns null is a live value
+      _passes<String?>('parent', condition);
+      expect(reads, 1);
+
+      var tests = 0;
+      _fails(0, (it) {
+        it
+          ..isGreaterThan(1)
+          ..satisfies('counts', (_) {
+            tests++;
+            return true;
+          });
+      });
+      expect(tests, 0);
+    });
+
+    test('every runs its condition once per element when it passes', () {
+      var calls = 0;
+      void element(Expectation<int> e) {
+        calls++;
+        e.isGreaterThan(0);
+      }
+
+      _passes([1, 2], (it) => it.every(element));
+      expect(calls, 2);
+      calls = 0;
+      _passes(<int>[], (it) => it.every(element));
+      expect(calls, 0);
+    });
+  });
+
   group('literal', () {
     test('quotes strings and escapes quotes and line breaks', () {
       expect(literal('a'), "'a'");
@@ -479,15 +761,66 @@ void main() {
     test('prints a RegExp as its pattern', () {
       expect(literal(RegExp('a.b')), '/a.b/');
     });
+
+    test('prints the first 25 elements of a long or endless iterable', () {
+      final longList = List.generate(30, (i) => i);
+      expect(literal(longList), endsWith('<24>, ...]'));
+      // reading item 27 would mean the formatter walks the whole iterable
+      Iterable<int> guarded() sync* {
+        yield* Iterable<int>.generate(26);
+        throw StateError('read item 27');
+      }
+
+      expect(literal(guarded()), endsWith('<24>, ...)'));
+    });
+
+    test('prints a collection that contains itself', () {
+      final list = <Object>[1];
+      list.add(list);
+      expect(literal(list), '[<1>, (recursive)]');
+      final map = <String, Object>{};
+      map['self'] = map;
+      expect(literal(map), "{'self': (recursive)}");
+    });
+
+    test('escapes backslashes, so a line break and \\n differ', () {
+      expect(literal('a\nb'), r"'a\nb'");
+      expect(literal(r'a\nb'), r"'a\\nb'");
+    });
+
+    test('tells equal but distinct nested collections apart', () {
+      expect(
+        literal(
+          _EqualIterable([
+            _EqualIterable([1]),
+          ]),
+        ),
+        '((<1>))',
+      );
+    });
+
+    test('never throws, also when toString or iterating does', () {
+      expect(literal(_StringBomb()), contains('_StringBomb'));
+      expect(literal(_broken()), contains('broken iteration'));
+    });
+
+    test(
+      'prints the same collection twice when it is not nested in itself',
+      () {
+        final inner = [1];
+        expect(literal([inner, inner]), '[[<1>], [<1>]]');
+      },
+    );
   });
 
   test('a custom condition reads like a built-in one', () {
-    final failure = checkCondition(
-      const TextStyle(fontSize: 12),
-      (it) => it.hasFontSize(14),
+    // fractions print the same on the VM and the web, 14.0 doesn't
+    _fails(
+      const TextStyle(fontSize: 12.5),
+      (it) => it.hasFontSize(14.25),
+      clause: 'has fontSize that: equals <14.25>',
+      actual: '<12.5>',
     );
-    // doubles print without .0 on the web
-    expect(failure?.clause, startsWith('has fontSize that: equals <14'));
   });
 
   testWidgets('a nullable prop selects without a null check', (tester) async {
@@ -547,4 +880,33 @@ extension on Expectation<TextStyle?> {
   void hasFontSize(double size) {
     has((s) => s.fontSize, 'fontSize').equals(size);
   }
+}
+
+Iterable<int> _broken() sync* {
+  yield 1;
+  throw StateError('broken iteration');
+}
+
+class _StringBomb {
+  @override
+  String toString() => throw StateError('toString bomb');
+}
+
+/// Equal to any other [_EqualIterable] of the same length.
+class _EqualIterable extends Iterable<Object> {
+  _EqualIterable(this._elements);
+
+  final List<Object> _elements;
+
+  @override
+  Iterator<Object> get iterator => _elements.iterator;
+
+  @override
+  bool operator ==(Object other) {
+    return other is _EqualIterable &&
+        other._elements.length == _elements.length;
+  }
+
+  @override
+  int get hashCode => _elements.length;
 }

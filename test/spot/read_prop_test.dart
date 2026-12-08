@@ -271,6 +271,85 @@ void main() {
       expect(trace.toString(), contains('_throwBoom'));
     });
 
+    testWidgets('a throwing condition keeps its stack trace', (tester) async {
+      await tester.pumpWidget(_twoContainers());
+      final width = widgetProp('width', (SizedBox w) => w.width);
+
+      StackTrace? trace;
+      String? message;
+      try {
+        spot<SizedBox>().existsOnce().hasWidgetProp(
+          prop: width,
+          match: (it) {
+            it.satisfies('is fine', (_) => _throwBoom(const SizedBox()) > 0);
+          },
+        );
+      } on PropertyCheckFailure catch (e, stackTrace) {
+        trace = stackTrace;
+        message = e.message;
+      }
+      expect(message, contains("that: is fine, actual: Bad state: boom"));
+      expect(trace.toString(), contains('_throwBoom'));
+    });
+
+    testWidgets('a nested failure names the path and the actual value', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_twoContainers());
+      final state = stateProp('state', (_MyContainerState s) => s);
+
+      expect(
+        () {
+          spot<_MyContainer>().first().existsOnce().hasStateProp(
+            prop: state,
+            match: (it) {
+              it.has((s) => s.innerValue, 'innerValue').equals('other');
+            },
+          );
+        },
+        throwsA(
+          isA<PropertyCheckFailure>()
+              .having(
+                (e) => e.message,
+                'message',
+                "Failed to match widget: _MyContainer with state prop 'state' "
+                    "that: has innerValue that: equals 'other', "
+                    "actual: 'stateValue'",
+              )
+              .having(
+                (e) => e.matcherDescription,
+                'matcherDescription',
+                "state prop 'state' that: has innerValue that: equals 'other'",
+              ),
+        ),
+      );
+    });
+
+    testWidgets('all() reports the condition of the failing matcher', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_twoContainers());
+
+      expect(
+        () {
+          spot<_MyContainer>().existsAtLeastOnce().all((it) {
+            it.hasStateProp(prop: nullableValue, match: (it) => it.isNotNull());
+          });
+        },
+        throwsA(
+          isA<TestFailure>().having(
+            (e) => e.message,
+            'message',
+            contains(
+              "Expected that all candidates fulfill matcher "
+              "'state prop 'nullableValue' that: is not null', "
+              'but only 0 of 2 did.',
+            ),
+          ),
+        ),
+      );
+    });
+
     testWidgets('a State of another type fails the check', (tester) async {
       await tester.pumpWidget(_twoContainers());
       final otherState = stateProp('value', (_OtherState s) => s.value);

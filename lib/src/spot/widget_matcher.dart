@@ -379,25 +379,35 @@ void assertMatch<T>({
   required T? Function() read,
   required MatchProp<T> match,
 }) {
-  final expected = describeMatch(label, match);
+  // described only for a failure or the timeline, so a passing condition
+  // runs once
+  String expected() => describeMatch(label, match);
   final T? value;
   try {
     value = read();
   } on PropReadFailure catch (e, stackTrace) {
-    _addAssertionToTimeline('$widgetName $expected', e.actual, element);
+    _addAssertionToTimeline(
+      () => '$widgetName ${expected()}',
+      e.actual,
+      element,
+    );
     _throwPropertyCheckFailure(
       widgetName,
-      expected,
+      expected(),
       e.actual,
       e.cause == null ? null : stackTrace,
     );
   }
   final failure = checkCondition(value, match);
-  _addAssertionToTimeline('$widgetName $expected', failure?.actual, element);
+  _addAssertionToTimeline(
+    () => '$widgetName ${expected()}',
+    failure?.actual,
+    element,
+  );
   if (failure != null) {
     _throwPropertyCheckFailure(
       widgetName,
-      expected,
+      expected(),
       failure.actual,
       failure.stackTrace,
     );
@@ -421,12 +431,16 @@ Never _throwPropertyCheckFailure(
   Error.throwWithStackTrace(failure, stackTrace);
 }
 
-void _addAssertionToTimeline(String expected, String? actual, Element element) {
+void _addAssertionToTimeline(
+  String Function() expected,
+  String? actual,
+  Element element,
+) {
   if (timeline.mode == TimelineMode.off) {
     return;
   }
   final detailsSb = StringBuffer();
-  detailsSb.writeln('Expected: $expected');
+  detailsSb.writeln('Expected: ${expected()}');
   detailsSb.writeln('Widget: $element');
   detailsSb.writeln(
     'Widget location: at ${element.debugWidgetLocation?.file.path}',

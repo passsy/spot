@@ -103,6 +103,19 @@ void main() {
           );
     });
 
+    testWidgets('unset parts read the defaults of Flutter', (tester) async {
+      await tester.pumpWidget(
+        const Directionality(textDirection: TextDirection.ltr, child: Text('')),
+      );
+      spot<Text>().existsOnce().hasEffectiveTextStyleWhere((style) {
+        style
+          ..fontSize.equals(14)
+          ..fontWeight.equals(FontWeight.normal)
+          ..fontStyle.equals(FontStyle.normal)
+          ..letterSpacing.equals(0);
+      });
+    });
+
     testWidgets('Read values from DefaultTextStyle', (widgetTester) async {
       await widgetTester.pumpWidget(
         TestApp(
