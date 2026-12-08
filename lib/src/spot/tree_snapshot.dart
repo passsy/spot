@@ -1,6 +1,7 @@
 import 'dart:developer' as developer;
 
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/src/flutter/frame_clock.dart';
@@ -193,50 +194,122 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
   /// what the snapshot captured, so it stays correct after the frame is gone.
   String toWidgetStringDeep() => _widgetsToStringDeep(origin);
 
-  /// Measures where every render box of this tree sits in a screenshot.
+  /// Measures where the render boxes of this frame sit in a screenshot.
   ///
   /// Bounds come from live render objects, so they are only correct while
-  /// this snapshot [isFromThisFrame]. Everything else [toStructuredData] needs
-  /// comes from the captured widgets and can wait for a report.
+  /// this snapshot [isFromThisFrame].
   ///
-  /// Nodes outside the captured repaint boundary have no entry.
-  Map<WidgetTreeNode, Rect> boundsInCapture({
+  /// Walks the render tree once, from [captureRenderObject] down, and hands
+  /// each transform on to the children. Asking every box for its transform
+  /// climbs back up to the capture each time, which took 16 times as long on
+  /// a screen with 19k widgets.
+  ///
+  /// Render objects outside the captured repaint boundary have no entry.
+  Map<RenderObject, Rect> boundsInCapture({
     required RenderObject captureRenderObject,
     required Rect capturePaintBounds,
   }) {
-    final bounds = Map<WidgetTreeNode, Rect>.identity();
-    final stack = <WidgetTreeNode>[origin];
+    final bounds = Map<RenderObject, Rect>.identity();
+    if (!captureRenderObject.attached) {
+      return bounds;
+    }
+    final stack = <(RenderObject, Matrix4)>[
+      (captureRenderObject, Matrix4.identity()),
+    ];
     while (stack.isNotEmpty) {
-      final node = stack.removeLast();
-      final rect = _boundsInCapture(
-        node.renderObject,
-        captureRenderObject: captureRenderObject,
-        capturePaintBounds: capturePaintBounds,
-      );
-      if (rect != null) {
-        bounds[node] = rect;
+      final (renderObject, transform) = stack.removeLast();
+      if (renderObject is RenderBox) {
+        if (!renderObject.hasSize) {
+          // Never laid out, like a route kept alive below an opaque one. It
+          // cannot say where its children are, so none of them has a place.
+          continue;
+        }
+        final rect = MatrixUtils.transformRect(
+          transform,
+          Offset.zero & renderObject.size,
+        );
+        bounds[renderObject] = rect.shift(-capturePaintBounds.topLeft);
       }
-      stack.addAll(node.children);
+      renderObject.visitChildren((child) {
+        final childTransform = Matrix4.copy(transform);
+        renderObject.applyPaintTransform(child, childTransform);
+        stack.add((child, childTransform));
+      });
     }
     return bounds;
   }
 
+  /// Describes the render objects of this frame, each of them once.
+  ///
+  /// Render objects are mutable and keep no history, so this is only correct
+  /// while this snapshot [isFromThisFrame].
+  ///
+  /// Most widgets have no render object of their own and show the one of a
+  /// descendant. Describing per widget described the same render object
+  /// twice on average.
+  Map<RenderObject, List<RenderProperty>> describeRenderObjects() {
+    final described = Map<RenderObject, List<RenderProperty>>.identity();
+    final stack = <WidgetTreeNode>[origin];
+    while (stack.isNotEmpty) {
+      final node = stack.removeLast();
+      final renderObject = node.renderObject;
+      if (renderObject != null) {
+        described[renderObject] ??= _renderPropertiesOf(renderObject);
+      }
+      stack.addAll(node.children);
+    }
+    return described;
+  }
+
   /// Creates a JSON-compatible tree for offline inspection.
   ///
-  /// Reads only what the snapshot captured, so it is correct long after the
-  /// frame is gone, also once the tree is unmounted. The layout of a frame
-  /// does not survive it, so its [bounds] have to be measured with
-  /// [boundsInCapture] while the frame is current. [capturePaintBounds] is the
-  /// size of the screenshot those bounds belong to.
+  /// The widgets are read from what the snapshot captured, which is correct
+  /// long after the frame is gone, also once the tree is unmounted.
+  ///
+  /// The render objects are not: the next frame lays them out again. Pass
+  /// what [boundsInCapture] and [describeRenderObjects] read while the frame
+  /// was current as [bounds] and [renderProperties]. Whatever is left out is
+  /// read now, which is only correct while this snapshot [isFromThisFrame].
+  ///
+  /// Bounds are in the coordinate space of the screenshot that rendered
+  /// [capturePaintBounds] of [captureRenderObject]. Widgets outside of it
+  /// remain inspectable but have no bounds.
   Map<String, dynamic> toStructuredData({
+    RenderObject? captureRenderObject,
     Rect? capturePaintBounds,
-    Map<WidgetTreeNode, Rect> bounds = const {},
+    Map<RenderObject, Rect>? bounds,
+    Map<RenderObject, List<RenderProperty>>? renderProperties,
   }) {
-    var nextId = 0;
+    Map<RenderObject, Rect> measureNow() {
+      if (captureRenderObject == null || capturePaintBounds == null) {
+        return const {};
+      }
+      return boundsInCapture(
+        captureRenderObject: captureRenderObject,
+        capturePaintBounds: capturePaintBounds,
+      );
+    }
+
+    final measured = bounds ?? measureNow();
+    final described = renderProperties ?? describeRenderObjects();
+    final creators = _creatorChains(origin);
+    final complete = Map<RenderObject, List<Map<String, String>>>.identity();
+    int nextId = 0;
+
+    List<Map<String, String>> renderPropertiesOf(RenderObject? renderObject) {
+      if (renderObject == null) {
+        return const [];
+      }
+      return complete[renderObject] ??= _renderPropertyMaps(
+        described[renderObject] ?? const [],
+        // Every render object that names a creator has one among the nodes.
+        creator: creators[renderObject] ?? '',
+      );
+    }
 
     Map<String, dynamic> serialize(WidgetTreeNode node) {
       final renderObject = node.renderObject;
-      final rect = bounds[node];
+      final rect = measured[renderObject];
       final widget = node.widget;
 
       return {
@@ -256,10 +329,7 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
                 'height': rect.height,
               },
         'widgetProperties': _widgetPropertiesOf(widget),
-        // Render objects are mutable and keep no history, so their properties
-        // could only be read eagerly, for every event, which is what made
-        // passing tests slow.
-        'renderProperties': const <Map<String, String>>[],
+        'renderProperties': renderPropertiesOf(renderObject),
         'children': node.children.map(serialize).toList(growable: false),
       };
     }
@@ -270,39 +340,6 @@ class WidgetTreeSnapshot extends ScopedWidgetTreeSnapshot {
       'root': serialize(origin),
     };
   }
-}
-
-Rect? _boundsInCapture(
-  RenderObject? renderObject, {
-  required RenderObject? captureRenderObject,
-  required Rect? capturePaintBounds,
-}) {
-  if (renderObject is! RenderBox ||
-      captureRenderObject == null ||
-      capturePaintBounds == null ||
-      !renderObject.attached ||
-      !renderObject.hasSize ||
-      !_isDescendantOf(renderObject, captureRenderObject)) {
-    return null;
-  }
-
-  final transform = renderObject.getTransformTo(captureRenderObject);
-  final rect = MatrixUtils.transformRect(
-    transform,
-    Offset.zero & renderObject.size,
-  );
-  return rect.shift(-capturePaintBounds.topLeft);
-}
-
-bool _isDescendantOf(RenderObject node, RenderObject possibleAncestor) {
-  RenderObject? current = node;
-  while (current != null) {
-    if (identical(current, possibleAncestor)) {
-      return true;
-    }
-    current = current.parent;
-  }
-  return false;
 }
 
 /// [widget] with its properties, as `Text("Hello", textAlign: center)`, the
@@ -336,6 +373,104 @@ List<Map<String, String>> _widgetPropertiesOf(Widget widget) {
   return _describe(() => diagnosticPropsOf(widget));
 }
 
+/// The name and value a render object gave one of its diagnostic properties.
+///
+/// Recorded for every render object of every frame an event is added in,
+/// which a passing test never reads. So it is kept as plain as possible, and
+/// only becomes the map a report shows when one is written.
+@immutable
+class RenderProperty {
+  /// Creates the [value] a render object gave its property [name].
+  const RenderProperty({required this.name, required this.value});
+
+  /// The name of the property, like `constraints`.
+  final String name;
+
+  /// What the property said while its frame was current.
+  ///
+  /// `null` for `creator`. It is the one costly property, and
+  /// [WidgetTreeSnapshot.toStructuredData] builds it from the captured widgets.
+  final String? value;
+
+  @override
+  bool operator ==(Object other) {
+    return other is RenderProperty &&
+        other.name == name &&
+        other.value == value;
+  }
+
+  @override
+  int get hashCode => Object.hash(name, value);
+
+  @override
+  String toString() => '$name: $value';
+}
+
+/// What each render object said when it was last described.
+///
+/// Most render objects say the same from one frame to the next. Handing out
+/// the list of the earlier frame again, instead of an equal new one, lets the
+/// frames of a test share it. A long test on a large screen would otherwise
+/// keep several megabytes of descriptions per frame.
+final Expando<List<RenderProperty>> _lastDescribed = Expando();
+
+/// The properties of [renderObject], filled every time they are asked for.
+///
+/// A render object is mutable, so unlike a widget it cannot cache what it
+/// filled in for a snapshot taken earlier.
+List<RenderProperty> _renderPropertiesOf(RenderObject renderObject) {
+  final described = _describeRenderObject(renderObject);
+  final last = _lastDescribed[renderObject];
+  if (listEquals(last, described)) {
+    return last!;
+  }
+  _lastDescribed[renderObject] = described;
+  return described;
+}
+
+List<RenderProperty> _describeRenderObject(RenderObject renderObject) {
+  try {
+    return renderObject
+        .toDiagnosticsNode()
+        .getProperties()
+        .where((it) => it.name != null)
+        .map((it) {
+          return RenderProperty(
+            name: it.name!,
+            value: _isCreator(it) ? null : it.toDescription(),
+          );
+        })
+        .toList(growable: false);
+  } catch (error, stackTrace) {
+    developer.log(
+      'Could not describe the properties of a render object',
+      name: 'spot.widget_tree',
+      error: error,
+      stackTrace: stackTrace,
+    );
+    return const [];
+  }
+}
+
+/// Whether [property] is the `creator` of a render object, the chain of
+/// widgets that led to it.
+///
+/// Describing it names twelve elements, for every render object. That took
+/// longer than all the other properties together, and the captured widgets
+/// say the same at any later time, see [_creatorChains].
+bool _isCreator(DiagnosticsNode property) => property.value is DebugCreator;
+
+/// [described] the way a report lists properties, with [creator] as the value
+/// that was left out when they were recorded.
+List<Map<String, String>> _renderPropertyMaps(
+  List<RenderProperty> described, {
+  required String creator,
+}) {
+  return described
+      .map((it) => {'name': it.name, 'value': it.value ?? creator})
+      .toList(growable: false);
+}
+
 List<Map<String, String>> _describe(
   Iterable<DiagnosticsNode> Function() properties,
 ) {
@@ -358,6 +493,46 @@ List<Map<String, String>> _describe(
     );
     return const [];
   }
+}
+
+/// What `creator` says for each render object below [origin]: the widget that
+/// created it and its ancestors.
+///
+/// The same text as [DebugCreator.toString], which reads it from the live
+/// elements. The captured widgets give the same answer at any later time.
+Map<RenderObject, String> _creatorChains(WidgetTreeNode origin) {
+  final chains = Map<RenderObject, String>.identity();
+  final stack = <WidgetTreeNode>[origin];
+  while (stack.isNotEmpty) {
+    final node = stack.removeLast();
+    final renderObject = node.renderObject;
+    if (renderObject != null) {
+      // Only the element that created the render object, not the widgets
+      // above it that merely show it.
+      if (node.element is RenderObjectElement) {
+        chains[renderObject] = _creatorChain(node);
+      }
+    }
+    stack.addAll(node.children);
+  }
+  return chains;
+}
+
+/// As many widgets as [Element.debugGetCreatorChain] names for a render
+/// object.
+const int _creatorChainLength = 12;
+
+String _creatorChain(WidgetTreeNode creator) {
+  final chain = <String>[];
+  WidgetTreeNode? node = creator;
+  while (chain.length < _creatorChainLength && node != null) {
+    chain.add(node.widget.toStringShort());
+    node = node.parent;
+  }
+  if (node != null) {
+    chain.add('\u22EF');
+  }
+  return chain.join(' \u2190 ');
 }
 
 /// Selector query results cached for one [WidgetTreeSnapshot].

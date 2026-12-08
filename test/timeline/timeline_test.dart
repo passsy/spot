@@ -100,11 +100,15 @@ void main() {
   testWidgets('an event read after later frames shows its own frame', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Center(child: SizedBox(width: 120, child: Text('first frame'))),
-      ),
-    );
+    Widget app({required double width, required String text}) {
+      return MaterialApp(
+        home: Center(
+          child: SizedBox(width: width, child: Text(text)),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(app(width: 120, text: 'first frame'));
     timeline.addEvent(
       details: 'first',
       eventType: 'type',
@@ -112,9 +116,8 @@ void main() {
     );
 
     // The trees are only built once read, long after the first frame is gone.
-    await tester.pumpWidget(
-      MaterialApp(home: Center(child: Text('second frame'))),
-    );
+    // By then the same render objects are laid out for the second frame.
+    await tester.pumpWidget(app(width: 300, text: 'second frame'));
     final event = timeline.events.single;
 
     expect(event.widgetTree, contains('first frame'));
@@ -125,6 +128,36 @@ void main() {
     // Bounds are in the pixels of the screenshot.
     expect(bounds['width'], 120 * tester.view.devicePixelRatio);
     expect(sizedBox['isUserCode'], isTrue);
+    final renderProperties = (sizedBox['renderProperties'] as List)
+        .cast<Map<String, String>>();
+    final constraints = renderProperties.firstWhere(
+      (it) => it['name'] == 'additionalConstraints',
+    );
+    expect(constraints['value'], 'BoxConstraints(w=120.0, 0.0<=h<=Infinity)');
+  });
+
+  testWidgets('a new screenshot of an updated event is measured as well', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(child: SizedBox(width: 120, child: Text('frame'))),
+      ),
+    );
+    final id = timeline.addEvent(details: 'no capture', eventType: 'type');
+    expect(timeline.events.single.structuredWidgetTree['captureWidth'], isNull);
+
+    timeline.updateEvent(id: id, screenshot: timeline.takeScreenshotSync());
+    await tester.pumpWidget(const SizedBox());
+
+    final tree = timeline.events.single.structuredWidgetTree;
+    expect(tree['captureWidth'], isNotNull);
+    final sizedBox = _findStructuredNode(
+      tree['root'] as Map<String, dynamic>,
+      'SizedBox',
+    )!;
+    final bounds = sizedBox['bounds'] as Map<String, dynamic>;
+    expect(bounds['width'], 120 * tester.view.devicePixelRatio);
   });
 
   test('TimelineEventId.equals', () {

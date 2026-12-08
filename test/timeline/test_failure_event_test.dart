@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:spot/src/timeline/html/web/timeline_event.dart';
 
 import '../util/run_test_in_process.dart' as process;
 import 'printed_timeline.dart';
@@ -86,6 +87,36 @@ File _expectLastFailureHasScreenshot() {
   expect(screenshotFile.existsSync(), isTrue);
   expect(screenshotFile.lengthSync(), greaterThan(0));
   return screenshotFile;
+}
+
+/// The widget tree the report shows for the failure event.
+TimelineFrameData _lastFailureFrameData() {
+  final eventsFile = File('build/timeline/failing-test/events.json');
+  final events = jsonDecode(eventsFile.readAsStringSync()) as List<dynamic>;
+  final lastEvent = events.last as Map<String, dynamic>;
+  expect(lastEvent['eventType'], 'Test Failed');
+  return decompressTimelineFrameData(
+    lastEvent['compressedFrameData'] as String,
+  );
+}
+
+/// The first widget of [tree] with a property that reads [value].
+Map<String, dynamic> _widgetWithProperty(
+  Map<String, dynamic> tree,
+  String value,
+) {
+  final stack = <Map<String, dynamic>>[tree['root'] as Map<String, dynamic>];
+  while (stack.isNotEmpty) {
+    final node = stack.removeLast();
+    final properties = (node['widgetProperties'] as List)
+        .cast<Map<String, dynamic>>();
+    if (properties.any((it) => it['value'] == value)) {
+      return node;
+    }
+    final children = (node['children'] as List).cast<Map<String, dynamic>>();
+    stack.addAll(children.reversed);
+  }
+  throw StateError('No widget with a property "$value"');
 }
 
 void main() {
@@ -223,6 +254,20 @@ void main() {
             'The failure screenshot must be from the green failing frame, '
             'not the red frame pumped by teardown.',
       );
+
+      // The widgets of the failing frame as well, with what only its render
+      // objects knew. Teardown has laid them out for another frame since.
+      final frame = _lastFailureFrameData();
+      expect(frame.widgetTree, contains('Counter: 3'));
+      expect(frame.widgetTree, isNot(contains('torn down')));
+      final text = _widgetWithProperty(
+        frame.structuredWidgetTree,
+        '"Counter: 3"',
+      );
+      expect(text['bounds'], isNotNull);
+      final renderProperties = (text['renderProperties'] as List)
+          .cast<Map<String, dynamic>>();
+      expect(renderProperties.map((it) => it['name']), contains('size'));
     },
     timeout: const Timeout(Duration(minutes: 2)),
   );

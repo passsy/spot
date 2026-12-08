@@ -1,5 +1,6 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart' show SelectorToSnapshot, spot;
@@ -172,6 +173,323 @@ void main() {
     await tester.pumpWidget(Center());
     expect(tree.isFromThisFrame, isFalse);
   });
+
+  group('boundsInCapture', () {
+    testWidgets('places every render box where its own transform does', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_TransformedApp());
+      final tree = currentWidgetTreeSnapshot();
+      final capture = tree.origin.renderObject!;
+
+      final bounds = tree.boundsInCapture(
+        captureRenderObject: capture,
+        capturePaintBounds: capture.paintBounds,
+      );
+
+      final boxes = _nodesOf(
+        tree,
+      ).map((node) => node.renderObject).whereType<RenderBox>().toSet();
+      expect(boxes.length, greaterThan(10));
+      for (final box in boxes) {
+        final expected = MatrixUtils.transformRect(
+          box.getTransformTo(capture),
+          Offset.zero & box.size,
+        ).shift(-capture.paintBounds.topLeft);
+        expect(bounds[box], expected, reason: '$box');
+      }
+    });
+
+    testWidgets('measures from the captured repaint boundary', (tester) async {
+      await tester.pumpWidget(_TransformedApp());
+      final tree = currentWidgetTreeSnapshot();
+      final capture = tester.renderObject(find.byKey(_captureKey));
+      final inside = tester.renderObject(find.text('inside'));
+      final outside = tester.renderObject(find.text('outside'));
+
+      final bounds = tree.boundsInCapture(
+        captureRenderObject: capture,
+        capturePaintBounds: capture.paintBounds,
+      );
+
+      // Its own coordinate space, so neither the scale above it nor where the
+      // list scrolled it to shows.
+      expect(bounds[capture], Offset.zero & const Size(50, 25));
+      expect(bounds[inside], const Offset(10, 10) & const Size(30, 5));
+      expect(bounds[outside], isNull);
+    });
+
+    testWidgets('skips what was never laid out', (tester) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Overlay(
+            initialEntries: [
+              // Kept alive below an opaque entry, so it is built but not laid
+              // out. A FittedBox needs its size to say where its child is.
+              OverlayEntry(
+                maintainState: true,
+                builder: (_) => FittedBox(child: Text('hidden')),
+              ),
+              OverlayEntry(opaque: true, builder: (_) => Text('visible')),
+            ],
+          ),
+        ),
+      );
+      final tree = currentWidgetTreeSnapshot();
+      final capture = tree.origin.renderObject!;
+      final hidden = tester.renderObject(
+        find.text('hidden', skipOffstage: false),
+      );
+      final visible = tester.renderObject(find.text('visible'));
+
+      final bounds = tree.boundsInCapture(
+        captureRenderObject: capture,
+        capturePaintBounds: capture.paintBounds,
+      );
+
+      expect(bounds[visible], isNotNull);
+      expect(bounds[hidden], isNull);
+    });
+  });
+
+  group('render objects in structured data', () {
+    testWidgets('what was read in a frame outlives the frame', (tester) async {
+      Widget app({required double width}) {
+        return Center(
+          child: SizedBox(width: width, height: 40, child: Placeholder()),
+        );
+      }
+
+      await tester.pumpWidget(app(width: 120));
+      final tree = currentWidgetTreeSnapshot();
+      final capture = tree.origin.renderObject!;
+      final bounds = tree.boundsInCapture(
+        captureRenderObject: capture,
+        capturePaintBounds: capture.paintBounds,
+      );
+      final renderProperties = tree.describeRenderObjects();
+
+      // The same render objects, laid out differently.
+      await tester.pumpWidget(app(width: 300));
+
+      final data = tree.toStructuredData(
+        capturePaintBounds: capture.paintBounds,
+        bounds: bounds,
+        renderProperties: renderProperties,
+      );
+      final sizedBox = _structuredNode(data, 'SizedBox');
+      final pixelRatio = tester.view.devicePixelRatio;
+      expect((sizedBox['bounds'] as Map)['width'], 120 * pixelRatio);
+      expect(_renderProperty(sizedBox, 'size'), 'Size(120.0, 40.0)');
+    });
+
+    testWidgets('reads the current frame when nothing was read earlier', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_TransformedApp());
+      final tree = currentWidgetTreeSnapshot();
+      final capture = tree.origin.renderObject!;
+
+      final data = tree.toStructuredData(
+        captureRenderObject: capture,
+        capturePaintBounds: capture.paintBounds,
+      );
+
+      expect(
+        data,
+        tree.toStructuredData(
+          capturePaintBounds: capture.paintBounds,
+          bounds: tree.boundsInCapture(
+            captureRenderObject: capture,
+            capturePaintBounds: capture.paintBounds,
+          ),
+          renderProperties: tree.describeRenderObjects(),
+        ),
+      );
+      final padding = _structuredNode(data, 'Padding');
+      expect(padding['bounds'], isNotNull);
+      expect(_renderProperty(padding, 'padding'), 'EdgeInsets.all(10.0)');
+    });
+
+    testWidgets('describes a render object once for all widgets showing it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        Builder(builder: (_) => Builder(builder: (_) => _CountingBox())),
+      );
+      final tree = currentWidgetTreeSnapshot();
+      final box = tester.renderObject<_RenderCountingBox>(
+        find.byType(_CountingBox),
+      );
+      box.described = 0;
+
+      final data = tree.toStructuredData();
+
+      expect(box.described, 1);
+      final builder = _structuredNode(data, 'Builder');
+      expect(_renderProperty(builder, 'counting'), '"yes"');
+    });
+
+    testWidgets('names the creator like the render object does', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_TransformedApp());
+      final tree = currentWidgetTreeSnapshot();
+      final renderProperties = tree.describeRenderObjects();
+      // What the live render objects say, which is what 0.23.0 recorded.
+      final creators = {
+        for (final node in _nodesOf(tree))
+          if (node.element is RenderObjectElement)
+            node: _liveProperty(node.renderObject!, 'creator'),
+      };
+
+      // Built after the tree is gone, from the widgets alone.
+      await tester.pumpWidget(SizedBox());
+      final data = tree.toStructuredData(
+        bounds: const {},
+        renderProperties: renderProperties,
+      );
+
+      // The chains are cut off after twelve widgets. The render view is the
+      // one render object that names no creator.
+      expect(creators.values.nonNulls, hasLength(greaterThan(10)));
+      expect(creators.values.nonNulls, everyElement(endsWith('\u22EF')));
+      expect(creators.values, contains(null));
+      final structured = _structuredNodes(
+        tree.origin,
+        data['root'] as Map<String, dynamic>,
+      );
+      for (final MapEntry(key: node, value: creator) in creators.entries) {
+        expect(
+          _renderProperty(structured[node]!, 'creator'),
+          creator,
+          reason: node.widget.toStringShort(),
+        );
+      }
+    });
+  });
+}
+
+/// Every node of [tree], which `allNodes` only hands out for the current
+/// frame.
+List<WidgetTreeNode> _nodesOf(WidgetTreeSnapshot tree) {
+  final nodes = <WidgetTreeNode>[];
+  final stack = <WidgetTreeNode>[tree.origin];
+  while (stack.isNotEmpty) {
+    final node = stack.removeLast();
+    nodes.add(node);
+    stack.addAll(node.children);
+  }
+  return nodes;
+}
+
+/// The first widget named [name] in [data], depth-first.
+Map<String, dynamic> _structuredNode(Map<String, dynamic> data, String name) {
+  final stack = <Map<String, dynamic>>[data['root'] as Map<String, dynamic>];
+  while (stack.isNotEmpty) {
+    final node = stack.removeLast();
+    if (node['name'] == name) {
+      return node;
+    }
+    final children = (node['children'] as List).cast<Map<String, dynamic>>();
+    stack.addAll(children.reversed);
+  }
+  throw StateError('No widget named "$name"');
+}
+
+/// What the structured data says about [node] and each node below it.
+Map<WidgetTreeNode, Map<String, dynamic>> _structuredNodes(
+  WidgetTreeNode node,
+  Map<String, dynamic> structured,
+) {
+  final children = (structured['children'] as List)
+      .cast<Map<String, dynamic>>();
+  return {
+    node: structured,
+    for (final (index, child) in node.children.indexed)
+      ..._structuredNodes(child, children[index]),
+  };
+}
+
+/// What [renderObject] says [name] is right now.
+String? _liveProperty(RenderObject renderObject, String name) {
+  final properties = renderObject.toDiagnosticsNode().getProperties();
+  return properties.where((it) => it.name == name).firstOrNull?.toDescription();
+}
+
+String? _renderProperty(Map<String, dynamic> node, String name) {
+  final properties = (node['renderProperties'] as List)
+      .cast<Map<String, String>>();
+  return properties.where((it) => it['name'] == name).firstOrNull?['value'];
+}
+
+const _captureKey = ValueKey('capture');
+
+/// Transforms, a scrolled list and a repaint boundary, which all move where a
+/// render box ends up on screen.
+class _TransformedApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 200,
+          height: 300,
+          child: SingleChildScrollView(
+            controller: ScrollController(initialScrollOffset: 30),
+            child: Column(
+              children: [
+                SizedBox(height: 100, child: Text('outside')),
+                Transform.scale(
+                  scale: 2,
+                  alignment: Alignment.topLeft,
+                  child: RepaintBoundary(
+                    key: _captureKey,
+                    child: Padding(
+                      padding: EdgeInsets.all(10),
+                      child: SizedBox(
+                        width: 30,
+                        height: 5,
+                        child: Text('inside'),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 400),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CountingBox extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderCountingBox();
+}
+
+class _RenderCountingBox extends RenderBox {
+  int described = 0;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.smallest;
+
+  @override
+  void performLayout() {
+    size = constraints.smallest;
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    described++;
+    properties.add(StringProperty('counting', 'yes'));
+  }
 }
 
 class _CountingRow extends Row {
