@@ -367,8 +367,8 @@ class Screenshot extends ImageDataRef {
     required super.pixelRatio,
     this.captureRenderObject,
     this.capturePaintBounds,
-  })  : initiator = null,
-        super._lazy(name: '');
+  }) : initiator = null,
+       super._lazy(name: '');
 
   /// Returns the screenshot as File
   ///
@@ -450,9 +450,9 @@ class _LazyScreenshot extends Screenshot {
     required super.pixelRatio,
     super.captureRenderObject,
     super.capturePaintBounds,
-  })  : _givenName = name,
-        _stack = stack,
-        super._lazy();
+  }) : _givenName = name,
+       _stack = stack,
+       super._lazy();
 
   final String? _givenName;
   final StackTrace _stack;
@@ -471,7 +471,8 @@ class _LazyScreenshot extends Screenshot {
     final line = frame?.line;
     // Using ':' in a file name is not portable across all platforms (Windows
     // rejects it), so the line follows an '_'.
-    final n = _givenName ??
+    final n =
+        _givenName ??
         (file == null ? 'unknown' : (line == null ? file : '${file}_$line'));
     // always append a unique id to avoid name collisions
     return '$n-${nanoid(length: 5)}';
@@ -510,11 +511,11 @@ class ImageDataRef {
     required _LazyRaster raster,
     required this.pixelRatio,
     required this.name,
-  })  : _raster = raster,
-        _image = null,
-        _bytes = null,
-        width = raster.width,
-        height = raster.height;
+  }) : _raster = raster,
+       _image = null,
+       _bytes = null,
+       width = raster.width,
+       height = raster.height;
 
   /// The name of the file, without file extension
   final String name;
@@ -795,9 +796,9 @@ _LazyRaster _captureRasterSync(Element element) {
 /// most screenshots are never rasterized at all.
 class _LazyRaster {
   _LazyRaster(OffsetLayer layer, Rect bounds)
-      : width = bounds.width.ceil(),
-        height = bounds.height.ceil(),
-        _scene = _buildScene(layer, bounds) {
+    : width = bounds.width.ceil(),
+      height = bounds.height.ceil(),
+      _scene = _buildScene(layer, bounds) {
     timeline.addTearDown(_dispose);
     if (kIsWeb) {
       // The web engine reuses the layers of a scene for the next frame, which
