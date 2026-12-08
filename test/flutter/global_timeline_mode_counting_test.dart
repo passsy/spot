@@ -1,8 +1,9 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/flutter/frame_clock.dart';
+
+import '../util/test_app.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -15,7 +16,7 @@ void main() {
     // flutter_test renders before the body.
     expect(FrameClock.frameNumberInTest, 1);
 
-    await tester.pumpWidget(const MaterialApp(home: Text('a')));
+    await tester.pumpWidget(const TestApp(home: Text('a')));
     expect(FrameClock.frameNumberInTest, 2);
   });
 }

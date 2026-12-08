@@ -104,7 +104,7 @@ void main() {
         await page.evaluate<String>(
           "document.querySelector('#interactive-inspector').textContent",
         ),
-        contains('Scaffold'),
+        contains('TestApp'),
       );
     }
 
@@ -137,19 +137,22 @@ void main() {
 }
 
 /// A passing widget test that records two assertions on one frame.
-const String _recordedTest = '''
-import 'package:flutter/material.dart';
+final String _recordedTest =
+    '''
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import '${File('test/util/test_app.dart').absolute.uri}';
 
 void main() {
   testWidgets('recorded test', (tester) async {
     timeline.mode = TimelineMode.always;
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: Text('Counter: 3'))),
+      const TestApp(home: Text('Counter: 3')),
     );
     spotText('Counter: 3').existsOnce();
-    spot<Scaffold>().existsOnce();
+    spot<TestApp>().existsOnce();
   });
 }
 ''';

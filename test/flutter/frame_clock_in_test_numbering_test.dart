@@ -1,7 +1,8 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/src/flutter/frame_clock.dart';
+
+import '../util/test_app.dart';
 
 // Two identical tests, because the contract differs between the test that
 // introduces spot to the process and every test after it. Whichever instance
@@ -11,13 +12,13 @@ void main() {
   for (final run in ['one', 'two']) {
     testWidgets('counts from where spot was introduced ($run)', (tester) async {
       // One frame renders before this test touches FrameClock.
-      await tester.pumpWidget(const MaterialApp(home: Text('a')));
+      await tester.pumpWidget(const TestApp(home: Text('a')));
 
       final atFirstTouch = FrameClock.frameNumberInTest;
       if (atFirstTouch == 0) {
         // This instance introduced spot: counting starts at the touch above,
         // so the frame already pumped is not in the number.
-        await tester.pumpWidget(const MaterialApp(home: Text('b')));
+        await tester.pumpWidget(const TestApp(home: Text('b')));
         expect(FrameClock.frameNumberInTest, 1);
 
         // Rendered frames count, not pumps: with no frame scheduled, this
@@ -31,7 +32,7 @@ void main() {
         // the body runs, and a frame that rendered counts.
         expect(atFirstTouch, 2);
 
-        await tester.pumpWidget(const MaterialApp(home: Text('b')));
+        await tester.pumpWidget(const TestApp(home: Text('b')));
         expect(FrameClock.frameNumberInTest, 3);
       }
     });

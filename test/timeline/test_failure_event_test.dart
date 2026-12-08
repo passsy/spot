@@ -14,9 +14,11 @@ import 'printed_timeline.dart';
 /// spot's own teardown, the way a test's own cleanup does.
 String _failingTest({required String failure, String teardown = ''}) {
   return '''
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import '${File('test/util/test_app.dart').absolute.uri}';
 
 void main() {
   testWidgets('failing test', (tester) async {
@@ -25,10 +27,10 @@ void main() {
       $teardown
     });
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          backgroundColor: Colors.green,
-          body: Text('Counter: 3'),
+      const TestApp(
+        home: ColoredBox(
+          color: Color(0xFF4CAF50),
+          child: Text('Counter: 3'),
         ),
       ),
     );
@@ -89,88 +91,104 @@ File _expectLastFailureHasScreenshot() {
 }
 
 void main() {
-  test('a failed expect becomes the last event of the timeline', () async {
-    const failure = "expect(1, 2, reason: 'the counter never moved');";
-    final output = await _outputOfFailingTest(failure: failure);
-    if (output == null) {
-      return;
-    }
+  test(
+    'a failed expect becomes the last event of the timeline',
+    () async {
+      const failure = "expect(1, 2, reason: 'the counter never moved');";
+      final output = await _outputOfFailingTest(failure: failure);
+      if (output == null) {
+        return;
+      }
 
-    expect(output, contains('Event Type: Test Failed'));
-    // The real failure, not the 'Test failed. See exception logs above.'
-    // placeholder that the test framework reports in its place.
-    expect(output, contains('the counter never moved'));
-    expect(output, contains('Expected: <2>'));
-    expect(output, contains('Actual: <1>'));
-    // The line that failed, so the report can point at it.
-    final line = _lineOf(_failingTest(failure: failure), failure);
-    expect(output, contains(RegExp('Caller: at .*temp_test\\.dart:$line:')));
+      expect(output, contains('Event Type: Test Failed'));
+      // The real failure, not the 'Test failed. See exception logs above.'
+      // placeholder that the test framework reports in its place.
+      expect(output, contains('the counter never moved'));
+      expect(output, contains('Expected: <2>'));
+      expect(output, contains('Actual: <1>'));
+      // The line that failed, so the report can point at it.
+      final line = _lineOf(_failingTest(failure: failure), failure);
+      expect(output, contains(RegExp('Caller: at .*temp_test\\.dart:$line:')));
 
-    // Last, and only once.
-    final events = 'Event Type: '.allMatches(output).length;
-    final failures = 'Event Type: Test Failed'.allMatches(output).length;
-    expect(failures, 1);
-    expect(output.lastIndexOf('Event Type: Test Failed'), greaterThan(0));
-    expect(events, greaterThan(failures));
-    _expectLastFailureHasScreenshot();
-  }, timeout: const Timeout(Duration(minutes: 2)));
+      // Last, and only once.
+      final events = 'Event Type: '.allMatches(output).length;
+      final failures = 'Event Type: Test Failed'.allMatches(output).length;
+      expect(failures, 1);
+      expect(output.lastIndexOf('Event Type: Test Failed'), greaterThan(0));
+      expect(events, greaterThan(failures));
+      _expectLastFailureHasScreenshot();
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
-  test('a thrown exception becomes the last event of the timeline', () async {
-    const failure = "throw StateError('the widget is gone');";
-    final output = await _outputOfFailingTest(failure: failure);
-    if (output == null) {
-      return;
-    }
+  test(
+    'a thrown exception becomes the last event of the timeline',
+    () async {
+      const failure = "throw StateError('the widget is gone');";
+      final output = await _outputOfFailingTest(failure: failure);
+      if (output == null) {
+        return;
+      }
 
-    expect(output, contains('Event Type: Test Failed'));
-    expect(output, contains('Bad state: the widget is gone'));
-    final line = _lineOf(_failingTest(failure: failure), failure);
-    expect(output, contains(RegExp('Caller: at .*temp_test\\.dart:$line:')));
-    _expectLastFailureHasScreenshot();
-  }, timeout: const Timeout(Duration(minutes: 2)));
+      expect(output, contains('Event Type: Test Failed'));
+      expect(output, contains('Bad state: the widget is gone'));
+      final line = _lineOf(_failingTest(failure: failure), failure);
+      expect(output, contains(RegExp('Caller: at .*temp_test\\.dart:$line:')));
+      _expectLastFailureHasScreenshot();
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
-  test('an exception the test took is not what failed it', () async {
-    const realFailure = "expect(1, 2, reason: 'the counter never moved');";
-    const failure = '''
+  test(
+    'an exception the test took is not what failed it',
+    () async {
+      const realFailure = "expect(1, 2, reason: 'the counter never moved');";
+      const failure = '''
     FlutterError.reportError(
       FlutterErrorDetails(exception: 'expected and taken'),
     );
     expect(tester.takeException(), 'expected and taken');
     $realFailure''';
-    final output = await _outputOfFailingTest(failure: failure);
-    if (output == null) {
-      return;
-    }
+      final output = await _outputOfFailingTest(failure: failure);
+      if (output == null) {
+        return;
+      }
 
-    final event = _failureEventBlock(output);
-    expect(event, contains('the counter never moved'));
-    expect(event, isNot(contains('expected and taken')));
-    final line = _lineOf(_failingTest(failure: failure), realFailure);
-    expect(event, contains(RegExp('Caller: at .*temp_test\\.dart:$line:')));
-  }, timeout: const Timeout(Duration(minutes: 2)));
+      final event = _failureEventBlock(output);
+      expect(event, contains('the counter never moved'));
+      expect(event, isNot(contains('expected and taken')));
+      final line = _lineOf(_failingTest(failure: failure), realFailure);
+      expect(event, contains(RegExp('Caller: at .*temp_test\\.dart:$line:')));
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
-  test('the first exception stays the failure when more follow', () async {
-    const failure = '''
+  test(
+    'the first exception stays the failure when more follow',
+    () async {
+      const failure = '''
     FlutterError.reportError(
       FlutterErrorDetails(exception: 'the real cause'),
     );
     expect(1, 2, reason: 'only fallout');''';
-    // All of the output, not just the timeline, for what flutter_test printed.
-    final output = await process.runTestInProcessAndCaptureOutPut(
-      shouldFail: true,
-      testFileText: () => _failingTest(failure: failure),
-    );
-    if (output == null) {
-      return;
-    }
+      // All of the output, not just the timeline, for what flutter_test printed.
+      final output = await process.runTestInProcessAndCaptureOutPut(
+        shouldFail: true,
+        testFileText: () => _failingTest(failure: failure),
+      );
+      if (output == null) {
+        return;
+      }
 
-    final event = _failureEventBlock(output);
-    expect(event, contains('the real cause'));
-    expect(event, isNot(contains('only fallout')));
-    // flutter_test still holds both, which it only does when the first one
-    // was never taken away from it.
-    expect(output, contains('Multiple exceptions (2)'));
-  }, timeout: const Timeout(Duration(minutes: 2)));
+      final event = _failureEventBlock(output);
+      expect(event, contains('the real cause'));
+      expect(event, isNot(contains('only fallout')));
+      // flutter_test still holds both, which it only does when the first one
+      // was never taken away from it.
+      expect(output, contains('Multiple exceptions (2)'));
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   test(
     'the failure is captured while the failing frame is still on screen',
@@ -194,10 +212,10 @@ void main() {
         failure: 'expect(1, 2);',
         teardown: '''
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            backgroundColor: Colors.red,
-            body: Text('torn down'),
+        const TestApp(
+          home: ColoredBox(
+            color: Color(0xFFF44336),
+            child: Text('torn down'),
           ),
         ),
       );
