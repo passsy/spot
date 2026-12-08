@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Breaking: The matchers of Material widgets moved to the new package `spot_material`, because Flutter moves Material out of the framework. Add `spot_material` to your `dev_dependencies` and `import 'package:spot_material/spot_material.dart';` where you use them. Moved are the matchers of `CircularProgressIndicator`, `ElevatedButton`, `FloatingActionButton`, `IconButton`, `LinearProgressIndicator`, `ListTile`, `OutlinedButton`, `SelectableText`, `Slider`, `Switch`, `TextButton`, `TextField` and `Tooltip`. The `GridView` matchers stay in spot. #185
+- Breaking: spot no longer imports `package:flutter/material.dart`. Timeline events and screenshot annotations are painted with plain `Color`s of the same values instead of `Colors` from Material, so `TimelineEventType.color == Colors.purple` is now `false`. Compare with `toARGB32()` instead. #185
+- Breaking: The deprecated `spotTexts<SelectableText>()` and `spotSingleText<SelectableText>()` no longer match `SelectableText`. Use `spotText()`, which still finds the text of a `SelectableText`. #185
 - Breaking: spot now requires Dart 3.8 / Flutter 3.32. Jaspr, which renders the timeline report, is updated to 0.23. #157
 - Breaking: `TimelineEvent` has new required constructor parameters (`frameNumber`, `renderedFrameNumber`, `testWorkMicros`, `frameClockStep`, `totalGenerationMicros`, `totalTestWorkMicros`, `wallTime`, `widgetTree`, `structuredWidgetTree`), and `Timeline` has the new member `renderedFrameCount`. This only affects code that creates events or implements `Timeline` itself. #157
 

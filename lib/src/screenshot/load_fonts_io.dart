@@ -64,6 +64,11 @@ Future<void> _loadMaterialFontsFromSdk() async {
   final materialFontsDir = Directory(
     '$root/bin/cache/artifacts/material_fonts/',
   );
+  if (!materialFontsDir.existsSync()) {
+    // Flutter SDKs without Material may not ship its fonts
+    debugPrint('Warning: No Material fonts found in the Flutter SDK');
+    return;
+  }
 
   final fontFormats = ['.ttf', '.otf', '.ttc'];
   final existingFonts = materialFontsDir

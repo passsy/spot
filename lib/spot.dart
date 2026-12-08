@@ -329,7 +329,7 @@ WidgetSelector<W> spotElement<W extends Widget>(
 /// exact characters of a widget, use the raw selectors (`whereRawText` /
 /// `withRawText` / `hasRawText`).
 ///
-/// This method combines finding of [Text], [EditableText] and [SelectableText]
+/// This method combines finding of [Text], [EditableText] and `SelectableText`
 /// widgets. Ultimately, all widgets show text as [RichText] widget.
 ///
 /// For assertions against specific text widgets and their properties, use the
@@ -397,8 +397,8 @@ WidgetSelector<AnyText> spotTextWhere(
 ///
 /// Set [findRichText] to true to also find [RichText] Widgets.
 ///
-/// To find [SelectableText] Widgets, use `spotSingle<SelectableText>(children: [spotTexts('foo')])`
-/// which finds a [SelectableText] Widget that contains an [EditableText] with 'foo'.
+/// To find `SelectableText` Widgets, use `spotSingle<SelectableText>(children: [spotTexts('foo')])`
+/// which finds a `SelectableText` Widget that contains an [EditableText] with 'foo'.
 @Deprecated(
   'Use spotText("Hello") or '
   'spot<Text>().whereText((it) => it.equals("Hello")).first() instead',
@@ -422,9 +422,9 @@ WidgetSelector<W> spotSingleText<W extends Widget>(
 ///
 /// Set [findRichText] to true to also find [RichText] Widgets.
 ///
-/// To find [SelectableText] Widgets, use
+/// To find `SelectableText` Widgets, use
 /// `spotSingle<SelectableText>(children: [spotTexts('foo')])`
-/// which finds a [SelectableText] Widget that contains an [EditableText]
+/// which finds a `SelectableText` Widget that contains an [EditableText]
 /// with 'foo'.
 @Deprecated(
   'Use spotText("Hello") or '

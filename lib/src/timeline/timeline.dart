@@ -5,10 +5,8 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
-// material_ui requires Flutter 3.47, spot still supports Flutter 3.22
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nanoid2/nanoid2.dart';
 import 'package:spot/src/flutter/frame_clock.dart';
@@ -18,6 +16,7 @@ import 'package:spot/src/timeline/html/print_html.dart';
 import 'package:spot/src/timeline/print_console.dart';
 import 'package:spot/src/utils/ci.dart';
 import 'package:spot/src/utils/invoker.dart';
+import 'package:spot/src/utils/spot_colors.dart';
 import 'package:spot/src/utils/stack_trace_frames.dart';
 import 'package:stack_trace/stack_trace.dart';
 
@@ -501,7 +500,7 @@ final class _Timeline extends Timeline {
       // simulated time, which is what `timestamp` already is. This is the one
       // place that wants the time that actually passed.
       wallTime: DateTime.now(),
-      color: color ?? Colors.white,
+      color: color ?? SpotColors.white,
       treeSnapshot: treeSnapshot,
       widgetTree: widgetTree,
       structuredWidgetTree: structuredWidgetTree,
@@ -674,7 +673,7 @@ final class _Timeline extends Timeline {
         timestamp: clock.now(),
         // Deliberately not clock.now(), for the reason given in addEvent.
         wallTime: DateTime.now(),
-        color: Colors.red,
+        color: SpotColors.red,
         treeSnapshot: treeSnapshot,
         // The tree is usually the one the last event already stringified.
         widgetTree: identical(treeSnapshot, lastEvent?.treeSnapshot)
@@ -686,7 +685,7 @@ final class _Timeline extends Timeline {
         ),
         eventType: const TimelineEventType(
           label: 'Test Failed',
-          color: Colors.red,
+          color: SpotColors.red,
         ),
       ),
     );

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
-import '../spot/existence_comparison_test.dart';
 
 const testTextStyle = TextStyle(color: Colors.red);
 const zeroWidthSpace = '\u200B';
@@ -407,24 +406,6 @@ void main() {
       });
     });
     group('SelectableText', () {
-      testWidgets('spotTexts finds SelectableText', (tester) async {
-        await tester.pumpWidget(treeSelectableText);
-
-        spotTexts<SelectableText>('foo').existsOnce();
-
-        // Does not work because SelectableText wraps Text and it always finds 2 Widgets
-        expect(() => spotTexts('foo').existsOnce(), throwsTestFailure);
-      });
-
-      testWidgets('spotSingleText finds SelectableText', (tester) async {
-        await tester.pumpWidget(treeSelectableText);
-
-        spotSingleText<SelectableText>('foo').existsOnce();
-
-        // Does not work because SelectableText wraps Text and it always finds 2 Widgets
-        expect(() => spotSingleText('foo').existsOnce(), throwsTestFailure);
-      });
-
       testWidgets('spotText finds SelectableText', (tester) async {
         await tester.pumpWidget(treeSelectableText);
 

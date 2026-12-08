@@ -158,7 +158,7 @@ void main() {
           ' - Increase the Widget size',
         ),
       );
-      expect(last.eventType.color, Colors.purple);
+      expect(last.eventType.color?.toARGB32(), 0xFF9C27B0);
     },
   );
 

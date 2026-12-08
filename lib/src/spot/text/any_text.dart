@@ -8,7 +8,7 @@ import 'package:spot/src/spot/query_stats.dart';
 /// A union type for any text widget that can be found in the widget tree.
 /// Specifically this includes:
 /// - [Text]
-/// - [SelectableText]
+/// - `SelectableText`
 /// - [RichText]
 /// - [EditableText]
 ///
@@ -120,7 +120,7 @@ class AnyText extends LeafRenderObjectWidget {
   /// Extracts the text from a text widget [element].
   ///
   /// Supports the text widgets spot recognizes: [EditableText] and [RichText],
-  /// which backs [Text] and [SelectableText]. Returns `null` for any other
+  /// which backs [Text] and `SelectableText`. Returns `null` for any other
   /// widget.
   static AnyTextContent? extractText(Element element) {
     final widget = element.widget;
@@ -197,7 +197,7 @@ class AnyText extends LeafRenderObjectWidget {
 
   /// How visual overflow should be handled.
   ///
-  /// Not available for [SelectableText] and [EditableText] https://github.com/flutter/flutter/issues/80434
+  /// Not available for `SelectableText` and [EditableText] https://github.com/flutter/flutter/issues/80434
   final TextOverflow? overflow;
 
   /// Used to select a font when the same Unicode character can
@@ -392,7 +392,7 @@ const _spaceSeparatorCodeUnits = {
 
 /// A [WidgetSelector] that matches any text on the screen, including:
 /// - [Text]
-/// - [SelectableText]
+/// - `SelectableText`
 /// - [RichText]
 /// - [EditableText]
 ///

@@ -1,8 +1,6 @@
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
-// material_ui requires Flutter 3.47, spot still supports Flutter 3.22
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/screenshot/screenshot_annotator.dart';
@@ -10,6 +8,7 @@ import 'package:spot/src/spot/element_extensions.dart';
 import 'package:spot/src/spot/filters/onstage_filter.dart';
 import 'package:spot/src/spot/query_stats.dart';
 import 'package:spot/src/spot/widget_selector.dart';
+import 'package:spot/src/utils/spot_colors.dart';
 
 /// A type alias for a snapshot that can contain multiple widgets.
 @Deprecated('Use WidgetSnapshot')
@@ -464,7 +463,7 @@ extension ValidateQuantity<W extends Widget> on WidgetSnapshot<W> {
             eventType: 'Assertion Failed',
             details: '${error.message}\n${error.significantWidgetTree}',
             screenshot: screenshot,
-            color: Colors.red,
+            color: SpotColors.red,
           );
         }
       }
@@ -525,7 +524,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
       timeline.addEvent(
         eventType: 'Assertion',
         details: '${selector.removeQuantityConstraints()} does not exist.',
-        color: Colors.grey,
+        color: SpotColors.grey,
         screenshot: timeline.takeScreenshotSync(
           annotators: [HighlightAnnotator.elements(discoveredElements)],
         ),
@@ -540,7 +539,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
       timeline.addEvent(
         eventType: 'Assertion',
         details: '${selector.removeQuantityConstraints()} exists once.',
-        color: Colors.grey,
+        color: SpotColors.grey,
         screenshot: timeline.takeScreenshotSync(
           annotators: [HighlightAnnotator.elements(discoveredElements)],
         ),
@@ -557,7 +556,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
         eventType: 'Assertion',
         details:
             '${selector.removeQuantityConstraints()} exists at least once, found ${discovered.length}.',
-        color: Colors.grey,
+        color: SpotColors.grey,
         screenshot: timeline.takeScreenshotSync(
           annotators: [HighlightAnnotator.elements(discoveredElements)],
         ),
@@ -574,7 +573,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
         eventType: 'Assertion',
         details:
             '${selector.removeQuantityConstraints()} exists at most once, found ${discovered.length}.',
-        color: Colors.grey,
+        color: SpotColors.grey,
         screenshot: timeline.takeScreenshotSync(
           annotators: [HighlightAnnotator.elements(discoveredElements)],
         ),
@@ -591,7 +590,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
         eventType: 'Assertion',
         details:
             '${selector.removeQuantityConstraints()} exists exactly $n times, found ${discovered.length}.',
-        color: Colors.grey,
+        color: SpotColors.grey,
         screenshot: timeline.takeScreenshotSync(
           annotators: [HighlightAnnotator.elements(discoveredElements)],
         ),
@@ -608,7 +607,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
         eventType: 'Assertion',
         details:
             '${selector.removeQuantityConstraints()} exists at least $n times, found ${discovered.length}.',
-        color: Colors.grey,
+        color: SpotColors.grey,
         screenshot: timeline.takeScreenshotSync(
           annotators: [HighlightAnnotator.elements(discoveredElements)],
         ),
@@ -625,7 +624,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
         eventType: 'Assertion',
         details:
             '${selector.removeQuantityConstraints()} exists at most $n times, found ${discovered.length}.',
-        color: Colors.grey,
+        color: SpotColors.grey,
         screenshot: timeline.takeScreenshotSync(
           annotators: [HighlightAnnotator.elements(discoveredElements)],
         ),
@@ -692,7 +691,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
           timeline.addEvent(
             eventType: 'Assertion Failed',
             details: errorBuilder.toString(),
-            color: Colors.red,
+            color: SpotColors.red,
             screenshot: timeline.takeScreenshotSync(
               annotators: [HighlightAnnotator.elements(discoveredElements)],
             ),
@@ -724,7 +723,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
             details:
                 '$errorBuilder\n'
                 '$tree',
-            color: Colors.red,
+            color: SpotColors.red,
             screenshot: timeline.takeScreenshotSync(
               annotators: [HighlightAnnotator.elements(discoveredElements)],
             ),
@@ -875,13 +874,13 @@ void _tryMatchingLessSpecificCriteria(
           annotators: [
             HighlightAnnotator.elements(
               lessSpecificSnapshot.discoveredElements,
-              color: Colors.cyan,
+              color: SpotColors.cyan,
             ),
           ],
         );
         timeline.addEvent(
           eventType: 'Assertion Failed',
-          color: Colors.red,
+          color: SpotColors.red,
           screenshot: screenshot,
           details: timelineErrorText,
         );

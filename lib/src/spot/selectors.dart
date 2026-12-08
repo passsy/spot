@@ -1,7 +1,4 @@
 import 'package:dartx/dartx.dart';
-// material_ui requires Flutter 3.47, spot still supports Flutter 3.22
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart' show SelectableText;
 import 'package:flutter/widgets.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/checks/checks_nullability.dart';
@@ -232,7 +229,7 @@ mixin ChainableSelectors<T extends Widget> {
   /// [raw] to `true` to match the exact characters of the widget instead, e.g.
   /// to assert that a non-breaking space is really present.
   ///
-  /// This method combines finding of [Text], [EditableText] and [SelectableText]
+  /// This method combines finding of [Text], [EditableText] and `SelectableText`
   /// widgets. Ultimately, all widgets show text as [RichText] widget.
   ///
   /// For assertions against specific text widgets and their properties, use the
@@ -402,10 +399,6 @@ mixin ChainableSelectors<T extends Widget> {
           predicate: (Element e) {
             if (e.widget is Text) {
               final actual = (e.widget as Text).data;
-              return actual == text;
-            }
-            if (e.widget is SelectableText) {
-              final actual = (e.widget as SelectableText).data;
               return actual == text;
             }
             if (e.widget is EditableText) {
