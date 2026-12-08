@@ -1,22 +1,21 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import '../util/test_app.dart';
 
 void main() {
   group('WidgetSelector', () {
     testWidgets('getWidgetProp', (tester) async {
-      await tester.pumpWidget(const _MyContainer(color: Colors.white54));
+      await tester.pumpWidget(const _MyContainer(color: _white54));
       final color = spot<_MyContainer>().getWidgetProp(
         widgetProp('color', (widget) => widget.color),
       );
-      expect(color, Colors.white54);
+      expect(color, _white54);
     });
 
     testWidgets('getWidgetProp AnyText', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: Text('hello'))),
-      );
+      await tester.pumpWidget(const TestApp(home: Text('hello')));
       final text = spotText(
         'hello',
       ).getWidgetProp(widgetProp('data', (widget) => widget.text));
@@ -24,7 +23,7 @@ void main() {
     });
 
     testWidgets('getElementProp', (tester) async {
-      await tester.pumpWidget(const _MyContainer(color: Colors.white54));
+      await tester.pumpWidget(const _MyContainer(color: _white54));
       final innerValue = spot<_MyContainer>().getElementProp(
         elementProp('innerValue', (el) {
           return ((el as StatefulElement).state as _MyContainerState)
@@ -35,7 +34,7 @@ void main() {
     });
 
     testWidgets('getStateProp', (tester) async {
-      await tester.pumpWidget(const _MyContainer(color: Colors.white54));
+      await tester.pumpWidget(const _MyContainer(color: _white54));
       final innerValue = spot<_MyContainer>().getStateProp(
         stateProp<String, _MyContainerState>('innerValue', (s) => s.innerValue),
       );
@@ -48,7 +47,7 @@ void main() {
     });
 
     testWidgets('getRenderObjectProp', (tester) async {
-      await tester.pumpWidget(const _MyContainer(color: Colors.white54));
+      await tester.pumpWidget(const _MyContainer(color: _white54));
       final size = spot<_MyContainer>().getRenderObjectProp(
         renderObjectProp<Size, RenderBox>('size', (r) => r.size),
       );
@@ -57,28 +56,30 @@ void main() {
 
     testWidgets('getDiagnosticProp', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Tooltip(message: 'Open navigation menu', child: SizedBox()),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Semantics(
+            label: 'Open navigation menu',
+            child: const SizedBox(),
+          ),
         ),
       );
-      final message = spot<Tooltip>().getDiagnosticProp<String>('message');
+      final message = spot<Semantics>().getDiagnosticProp<String>('label');
       expect(message, 'Open navigation menu');
     });
   });
 
   group('WidgetMatcher', () {
     testWidgets('getWidgetProp', (tester) async {
-      await tester.pumpWidget(const _MyContainer(color: Colors.white54));
+      await tester.pumpWidget(const _MyContainer(color: _white54));
       final color = spot<_MyContainer>().existsOnce().getWidgetProp(
         widgetProp('color', (widget) => widget.color),
       );
-      expect(color, Colors.white54);
+      expect(color, _white54);
     });
 
     testWidgets('getWidgetProp AnyText', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: Text('hello'))),
-      );
+      await tester.pumpWidget(const TestApp(home: Text('hello')));
       final text = spotText(
         'hello',
       ).existsOnce().getWidgetProp(widgetProp('data', (widget) => widget.text));
@@ -86,7 +87,7 @@ void main() {
     });
 
     testWidgets('getElementProp', (tester) async {
-      await tester.pumpWidget(const _MyContainer(color: Colors.white54));
+      await tester.pumpWidget(const _MyContainer(color: _white54));
       final innerValue = spot<_MyContainer>().existsOnce().getElementProp(
         elementProp('innerValue', (el) {
           return ((el as StatefulElement).state as _MyContainerState)
@@ -97,7 +98,7 @@ void main() {
     });
 
     testWidgets('getStateProp', (tester) async {
-      await tester.pumpWidget(const _MyContainer(color: Colors.white54));
+      await tester.pumpWidget(const _MyContainer(color: _white54));
       final innerValue = spot<_MyContainer>().existsOnce().getStateProp(
         stateProp<String, _MyContainerState>('innerValue', (s) => s.innerValue),
       );
@@ -111,7 +112,7 @@ void main() {
     });
 
     testWidgets('getRenderObjectProp', (tester) async {
-      await tester.pumpWidget(const _MyContainer(color: Colors.white54));
+      await tester.pumpWidget(const _MyContainer(color: _white54));
       final size = spot<_MyContainer>().existsOnce().getRenderObjectProp(
         renderObjectProp<Size, RenderBox>('size', (r) => r.size),
       );
@@ -119,6 +120,8 @@ void main() {
     });
   });
 }
+
+const _white54 = Color(0x8AFFFFFF);
 
 class _MyContainer extends StatefulWidget {
   const _MyContainer({required this.color});
