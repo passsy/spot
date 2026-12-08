@@ -267,7 +267,10 @@ void main() {
       expect(text['bounds'], isNotNull);
       final renderProperties = (text['renderProperties'] as List)
           .cast<Map<String, dynamic>>();
-      expect(renderProperties.map((it) => it['name']), contains('size'));
+      expect(
+        renderProperties.map((it) => it['name']),
+        containsAll(['size', 'textAlign']),
+      );
     },
     timeout: const Timeout(Duration(minutes: 2)),
   );

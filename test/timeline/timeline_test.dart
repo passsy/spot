@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
+import '../util/wasm_skips.dart';
+
 void main() {
   testWidgets('Add event', (_) async {
     final id = timeline.addEvent(
@@ -94,9 +96,6 @@ void main() {
     expect(timeline.events.map((event) => event.frameNumber), [1, 1, 2]);
   });
 
-  test('TimelineEventId.toString()', () {
-    expect(TimelineEventId('a').toString(), 'a');
-  });
   testWidgets('an event read after later frames shows its own frame', (
     tester,
   ) async {
@@ -127,13 +126,196 @@ void main() {
     final bounds = sizedBox['bounds'] as Map<String, dynamic>;
     // Bounds are in the pixels of the screenshot.
     expect(bounds['width'], 120 * tester.view.devicePixelRatio);
-    expect(sizedBox['isUserCode'], isTrue);
+    if (!noWidgetLocationsOnWasm) {
+      expect(sizedBox['isUserCode'], isTrue);
+    }
     final renderProperties = (sizedBox['renderProperties'] as List)
         .cast<Map<String, String>>();
+    final size = renderProperties.firstWhere((it) => it['name'] == 'size');
+    expect(size['value'], startsWith('Size(120.0, '));
     final constraints = renderProperties.firstWhere(
+      (it) => it['name'] == 'constraints',
+    );
+    expect(constraints['value'], contains('BoxConstraints'));
+    expect(renderProperties.where((it) => it['name'] == 'creator'), isNotEmpty);
+  });
+
+  testWidgets(
+    'an event without a full-screen capture still copies its render objects',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: RepaintBoundary(
+              child: SizedBox(width: 120, child: Text('boxed')),
+            ),
+          ),
+        ),
+      );
+      timeline.addEvent(details: 'no capture', eventType: 'type');
+      // Captures only the RepaintBoundary, so the single walk from the root
+      // does not apply and the render objects are copied on their own.
+      timeline.addEvent(
+        details: 'element capture',
+        eventType: 'type',
+        screenshot: timeline.takeScreenshotSync(selector: spot<SizedBox>()),
+      );
+      await tester.pumpWidget(const SizedBox());
+
+      for (final event in timeline.events) {
+        final root = event.structuredWidgetTree['root'] as Map<String, dynamic>;
+        final sizedBox = _findStructuredNode(root, 'SizedBox')!;
+        final renderProperties = (sizedBox['renderProperties'] as List)
+            .cast<Map<String, String>>();
+        final size = renderProperties.firstWhere((it) => it['name'] == 'size');
+        expect(
+          size['value'],
+          startsWith('Size(120.0, '),
+          reason: event.details,
+        );
+      }
+      final captured = _findStructuredNode(
+        timeline.events.last.structuredWidgetTree['root']
+            as Map<String, dynamic>,
+        'SizedBox',
+      )!;
+      expect(captured['bounds'], isNotNull);
+    },
+  );
+
+  testWidgets('full diagnostics replace a lightweight copy already read', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(child: SizedBox(width: 120, child: Text('frame'))),
+      ),
+    );
+    timeline.addEvent(
+      details: 'lightweight',
+      eventType: 'type',
+      screenshot: timeline.takeScreenshotSync(),
+    );
+    List<String?> renderPropertyNames() {
+      final root =
+          timeline.events.first.structuredWidgetTree['root']
+              as Map<String, dynamic>;
+      final sizedBox = _findStructuredNode(root, 'SizedBox')!;
+      return (sizedBox['renderProperties'] as List)
+          .cast<Map<String, String>>()
+          .map((it) => it['name'])
+          .toList();
+    }
+
+    // Reading it caches the structured tree of the lightweight copy.
+    expect(renderPropertyNames(), isNot(contains('additionalConstraints')));
+
+    // Same frame, now recorded in full.
+    timeline.mode = TimelineMode.always;
+    addTearDown(() => timeline.mode = TimelineMode.off);
+    timeline.addEvent(details: 'full', eventType: 'type');
+
+    expect(renderPropertyNames(), contains('additionalConstraints'));
+  });
+
+  testWidgets('TimelineMode.always records full render-object diagnostics', (
+    tester,
+  ) async {
+    timeline.mode = TimelineMode.always;
+    addTearDown(() => timeline.mode = TimelineMode.off);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(child: SizedBox(width: 120, child: Text('frame'))),
+      ),
+    );
+    timeline.addEvent(
+      details: 'first',
+      eventType: 'type',
+      screenshot: timeline.takeScreenshotSync(),
+    );
+    await tester.pumpWidget(const SizedBox());
+
+    final root =
+        timeline.events.single.structuredWidgetTree['root']
+            as Map<String, dynamic>;
+    final sizedBox = _findStructuredNode(root, 'SizedBox')!;
+    final renderProperties = (sizedBox['renderProperties'] as List)
+        .cast<Map<String, String>>();
+    final additionalConstraints = renderProperties.firstWhere(
       (it) => it['name'] == 'additionalConstraints',
     );
-    expect(constraints['value'], 'BoxConstraints(w=120.0, 0.0<=h<=Infinity)');
+    expect(
+      additionalConstraints['value'],
+      'BoxConstraints(w=120.0, 0.0<=h<=Infinity)',
+    );
+  });
+
+  group('capture in full', () {
+    Future<TextEditingController> pumpTextField(WidgetTester tester) async {
+      final controller = TextEditingController(text: 'first');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: TextField(controller: controller)),
+        ),
+      );
+      return controller;
+    }
+
+    String editableTextOf(TimelineEvent event) {
+      return event.widgetTree
+          .split('\n')
+          .firstWhere((line) => line.trim().startsWith('EditableText'));
+    }
+
+    testWidgets('captureNextFrameInFull shows the controller of that frame', (
+      tester,
+    ) async {
+      final controller = await pumpTextField(tester);
+      timeline.captureNextFrameInFull();
+      timeline.addEvent(details: 'first', eventType: 'type');
+
+      controller.text = 'second';
+      await tester.pump();
+      timeline.addEvent(details: 'second', eventType: 'type');
+
+      controller.text = 'third';
+      await tester.pump();
+
+      final [first, second] = timeline.events;
+      expect(editableTextOf(first), contains('┤first├'));
+      final root = first.structuredWidgetTree['root'] as Map<String, dynamic>;
+      final editableText = _findStructuredNode(root, 'EditableText')!;
+      final properties = (editableText['widgetProperties'] as List)
+          .cast<Map<String, String>>();
+      final controllerProperty = properties.firstWhere(
+        (it) => it['name'] == 'controller',
+      );
+      expect(controllerProperty['value'], contains('┤first├'));
+      // Only the next frame. The second one is described late, with the text
+      // the controller holds by then.
+      expect(editableTextOf(second), contains('┤third├'));
+    });
+
+    testWidgets('captureRemainingFramesInFull shows every frame as it was', (
+      tester,
+    ) async {
+      final controller = await pumpTextField(tester);
+      timeline.captureRemainingFramesInFull();
+      timeline.addEvent(details: 'first', eventType: 'type');
+
+      controller.text = 'second';
+      await tester.pump();
+      timeline.addEvent(details: 'second', eventType: 'type');
+
+      controller.text = 'third';
+      await tester.pump();
+
+      expect(timeline.events.map(editableTextOf), [
+        contains('┤first├'),
+        contains('┤second├'),
+      ]);
+    });
   });
 
   testWidgets('a new screenshot of an updated event is measured as well', (
@@ -160,6 +342,9 @@ void main() {
     expect(bounds['width'], 120 * tester.view.devicePixelRatio);
   });
 
+  test('TimelineEventId.toString()', () {
+    expect(TimelineEventId('a').toString(), 'a');
+  });
   test('TimelineEventId.equals', () {
     expect(TimelineEventId('a'), TimelineEventId('a'));
     expect(TimelineEventId('a'), isNot(TimelineEventId('b')));
