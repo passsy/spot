@@ -140,6 +140,84 @@ void main() {
     expect(renderProperties.where((it) => it['name'] == 'creator'), isNotEmpty);
   });
 
+  testWidgets(
+    'an event without a full-screen capture still copies its render objects',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: RepaintBoundary(
+              child: SizedBox(width: 120, child: Text('boxed')),
+            ),
+          ),
+        ),
+      );
+      timeline.addEvent(details: 'no capture', eventType: 'type');
+      // Captures only the RepaintBoundary, so the single walk from the root
+      // does not apply and the render objects are copied on their own.
+      timeline.addEvent(
+        details: 'element capture',
+        eventType: 'type',
+        screenshot: timeline.takeScreenshotSync(selector: spot<SizedBox>()),
+      );
+      await tester.pumpWidget(const SizedBox());
+
+      for (final event in timeline.events) {
+        final root = event.structuredWidgetTree['root'] as Map<String, dynamic>;
+        final sizedBox = _findStructuredNode(root, 'SizedBox')!;
+        final renderProperties = (sizedBox['renderProperties'] as List)
+            .cast<Map<String, String>>();
+        final size = renderProperties.firstWhere((it) => it['name'] == 'size');
+        expect(
+          size['value'],
+          startsWith('Size(120.0, '),
+          reason: event.details,
+        );
+      }
+      final captured = _findStructuredNode(
+        timeline.events.last.structuredWidgetTree['root']
+            as Map<String, dynamic>,
+        'SizedBox',
+      )!;
+      expect(captured['bounds'], isNotNull);
+    },
+  );
+
+  testWidgets('full diagnostics replace a lightweight copy already read', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(child: SizedBox(width: 120, child: Text('frame'))),
+      ),
+    );
+    timeline.addEvent(
+      details: 'lightweight',
+      eventType: 'type',
+      screenshot: timeline.takeScreenshotSync(),
+    );
+    List<String?> renderPropertyNames() {
+      final root =
+          timeline.events.first.structuredWidgetTree['root']
+              as Map<String, dynamic>;
+      final sizedBox = _findStructuredNode(root, 'SizedBox')!;
+      return (sizedBox['renderProperties'] as List)
+          .cast<Map<String, String>>()
+          .map((it) => it['name'])
+          .toList();
+    }
+
+    // Reading it caches the structured tree of the lightweight copy.
+    expect(renderPropertyNames(), isNot(contains('additionalConstraints')));
+
+    // Same frame, now recorded in full.
+    timeline.mode = TimelineMode.always;
+    addTearDown(() => timeline.mode = TimelineMode.off);
+    timeline.addEvent(details: 'full', eventType: 'type');
+
+    expect(renderPropertyNames(), contains('additionalConstraints'));
+  });
+
   testWidgets('TimelineMode.always records full render-object diagnostics', (
     tester,
   ) async {
