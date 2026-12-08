@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.23.0
+## Unreleased
 
 - New: Every prop layer can select, assert and read with the same checks conditions. #186
   - `withWidgetProp()`, `withElementProp()`, `withStateProp()` and `withRenderObjectProp()` filter a `WidgetSelector`. They are the selector counterparts of `hasWidgetProp()`, `hasElementProp()`, `hasStateProp()` and `hasRenderObjectProp()`.
@@ -21,6 +21,9 @@
   - The effective text matchers and selectors: `Text with "maxLines"` becomes `Text with element prop 'maxLines'`, the same for `textStyle`.
 - Deprecated: `whereWidgetProp()`, `whereElementProp()` and `whereRenderObjectProp()`, which take a `bool` predicate. Use the `with*Prop()` methods with a condition, which also describe it in the failure message. #186
 - Deprecated: `getWidgetProp()`, `getElementProp()`, `getStateProp()`, `getRenderObjectProp()` and `getDiagnosticProp()` on `WidgetSelector`. They hide an `existsOnce()`, call `existsOnce().get*Prop()` instead. #186
+
+## 0.23.0
+
 - Breaking: spot now requires Dart 3.8 / Flutter 3.32. Jaspr, which renders the timeline report, is updated to 0.23. #157
 - Breaking: `TimelineEvent` has new required constructor parameters (`frameNumber`, `renderedFrameNumber`, `testWorkMicros`, `frameClockStep`, `totalGenerationMicros`, `totalTestWorkMicros`, `wallTime`, `widgetTree`, `structuredWidgetTree`). Only affects code that creates events or implements `Timeline`. #157
 - Breaking: `WidgetTreeNode.addChild` throws a `StateError` on nodes of a snapshot. Nodes created with the `WidgetTreeNode` constructor still accept children. #184
