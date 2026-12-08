@@ -31,9 +31,9 @@ extension HideNullableSubject<T> on Subject<T?> {
 /// Like [softCheck] but ignores isNotNull() errors when the actual value is null
 ///
 /// Workaround allowing to use
-/// `hasProp((subject)=> subject.equals(X));`
+/// `hasWidgetProp(prop: prop, match: (it) => it.equals(X));`
 /// instead of
-/// `hasProp((subject)=> subject.isNotNull().equals(X));`
+/// `hasWidgetProp(prop: prop, match: (it) => it.isNotNull().equals(X));`
 ///
 /// when Subject is Subject<T> but the value can actually be null (should be Subject<T?>).
 CheckFailure? softCheckHideNull<T>(T value, Condition<T> condition) {

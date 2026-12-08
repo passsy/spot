@@ -18,6 +18,18 @@ Keep the project's existing test setup and migrate only the tests relevant to th
   Finish with `existsOnce()`, `doesNotExist()`, or `existsExactlyNTimes(n)` according to the expected count.
 - Once the intended widget is identified, assert its properties with `has...` matchers instead of adding more `with...` filters.
   For example, `spot<Tooltip>().existsOnce().hasMessage('Save')` reports the actual message when it differs.
+- For a property without a ready-made matcher, define a prop once and reuse it to select, assert and read.
+  The prop layer is the widget, its `Element`, its `State` or its `RenderObject`:
+  ```dart
+  final count = stateProp('count', (CounterState state) => state.count);
+  spot<Counter>().withStateProp(prop: count, match: (it) => it.isGreaterThan(0)).existsOnce();
+  spot<Counter>().existsOnce().hasStateProp(prop: count, match: (it) => it.equals(3));
+  final width = spot<Counter>().existsOnce().getRenderObjectProp(
+    renderObjectProp('width', (RenderBox box) => box.size.width),
+  );
+  ```
+  Use `withWidgetProp`, `withElementProp`, `withStateProp` and `withRenderObjectProp` with a checks condition.
+  Do not use the deprecated `where*Prop` predicates or the `get*Prop` readers on a selector.
 - Selectors can be reused across frames; a `snapshot()` is a result from one point in time.
   Query again after a state change instead of reusing a snapshot as current state.
 - Selectors search onstage widgets by default.

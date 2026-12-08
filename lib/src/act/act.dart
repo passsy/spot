@@ -29,9 +29,9 @@ class Act {
   /// ```dart
   /// final emailTextField = spot<Form>()
   ///     .spot<TextField>()
-  ///     .whereWidgetProp(
-  ///       widgetProp('labelText', (textField) => textField.decoration?.labelText),
-  ///       (label) => label == 'Email',
+  ///     .withWidgetProp(
+  ///       prop: widgetProp('labelText', (TextField w) => w.decoration?.labelText),
+  ///       match: (it) => it.equals('Email'),
   ///     )..existsOnce();
   /// await act.enterText(emailTextField, 'alfred@phntm.xyz');
   /// ```
