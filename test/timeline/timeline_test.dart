@@ -295,6 +295,9 @@ void main() {
       // Only the next frame. The second one is described late, with the text
       // the controller holds by then.
       expect(editableTextOf(second), contains('┤third├'));
+      // The report shows its hint for frames that were not captured in full.
+      expect(first.structuredWidgetTree['capturedInFull'], isTrue);
+      expect(second.structuredWidgetTree['capturedInFull'], isFalse);
     });
 
     testWidgets('captureRemainingFramesInFull shows every frame as it was', (
@@ -315,6 +318,54 @@ void main() {
         contains('┤first├'),
         contains('┤second├'),
       ]);
+    });
+
+    testWidgets('every capture of a frame in full keeps its values', (
+      tester,
+    ) async {
+      final controller = await pumpTextField(tester);
+      timeline.captureNextFrameInFull();
+      timeline.addEvent(
+        details: 'captured',
+        eventType: 'type',
+        screenshot: timeline.takeScreenshotSync(),
+      );
+      timeline.addEvent(details: 'not captured', eventType: 'type');
+
+      controller.text = 'second';
+      await tester.pump();
+
+      final captured = timeline.events.first.structuredWidgetTree;
+      final root = captured['root'] as Map<String, dynamic>;
+      final editableText = _findStructuredNode(root, 'EditableText')!;
+      final properties = (editableText['widgetProperties'] as List)
+          .cast<Map<String, String>>();
+      final controllerProperty = properties.firstWhere(
+        (it) => it['name'] == 'controller',
+      );
+      expect(controllerProperty['value'], contains('┤first├'));
+      expect(captured['capturedInFull'], isTrue);
+    });
+
+    testWidgets('earlier captures of the frame are captured in full too', (
+      tester,
+    ) async {
+      final controller = await pumpTextField(tester);
+      // The report shows the first screenshot of a frame.
+      timeline.addEvent(
+        details: 'before',
+        eventType: 'type',
+        screenshot: timeline.takeScreenshotSync(),
+      );
+      timeline.captureNextFrameInFull();
+      timeline.addEvent(details: 'captured', eventType: 'type');
+
+      controller.text = 'second';
+      await tester.pump();
+
+      final [before, captured] = timeline.events;
+      expect(before.structuredWidgetTree['capturedInFull'], isTrue);
+      expect(captured.structuredWidgetTree['capturedInFull'], isTrue);
     });
   });
 

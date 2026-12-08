@@ -2029,7 +2029,12 @@ class TimelineAppState extends State<TimelineApp> {
           orientation: 'horizontal',
           label: 'Resize widget tree and widget details',
         ),
-        _widgetProperties(selectedNode),
+        _widgetProperties(
+          selectedNode,
+          capturedInFull:
+              _frameDataFor(event).structuredWidgetTree['capturedInFull'] !=
+              false,
+        ),
       ],
     );
   }
@@ -2270,7 +2275,10 @@ class TimelineAppState extends State<TimelineApp> {
     );
   }
 
-  Component _widgetProperties(Map<String, dynamic>? node) {
+  Component _widgetProperties(
+    Map<String, dynamic>? node, {
+    required bool capturedInFull,
+  }) {
     if (node == null) {
       return const div(classes: 'widget-properties widget-properties--empty', [
         Component.text('Select a widget to inspect its properties.'),
@@ -2294,6 +2302,17 @@ class TimelineAppState extends State<TimelineApp> {
             ),
           ]),
       ]),
+      if (!capturedInFull)
+        const p(classes: 'property-hint', [
+          Component.text(
+            'Controllers and animations show their values from the end of '
+            'the test. Call ',
+          ),
+          code([Component.text('timeline.captureNextFrameInFull()')]),
+          Component.text(' before this step, or '),
+          code([Component.text('timeline.captureRemainingFramesInFull()')]),
+          Component.text(', to record the values of this frame in full.'),
+        ]),
       div(classes: 'properties-scroll', [
         _propertyGroup('Widget properties', widgetProperties),
         _propertyGroup('Render object', renderProperties),
