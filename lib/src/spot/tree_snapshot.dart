@@ -487,6 +487,8 @@ class RenderObjectSnapshot {
     this.flexFit,
     this.sliverPaintOffset,
     this.sliverLayoutOffset,
+    this.sliverIndex,
+    this.keepAlive = false,
     this.scrollOffset,
     this.animatedOpacity,
     this.selection,
@@ -515,6 +517,12 @@ class RenderObjectSnapshot {
 
   /// The layout offset from [SliverLogicalParentData.layoutOffset].
   final double? sliverLayoutOffset;
+
+  /// The child index from [SliverMultiBoxAdaptorParentData.index].
+  final int? sliverIndex;
+
+  /// Whether [KeepAliveParentDataMixin.keepAlive] keeps a sliver child alive.
+  final bool keepAlive;
 
   /// The scroll offset in pixels of a [RenderViewportBase] or [RenderEditable].
   final double? scrollOffset;
@@ -545,8 +553,10 @@ class RenderObjectSnapshot {
       properties.add({'name': 'geometry', 'value': geometry.toString()});
     }
     if (scrollOffset != null) {
+      // Named like the `offset` property of the full diagnostics, which
+      // describes the whole scroll position rather than just its pixels.
       properties.add({
-        'name': 'scrollOffset',
+        'name': 'offset',
         'value': scrollOffset!.toStringAsFixed(1),
       });
     }
@@ -577,7 +587,11 @@ class RenderObjectSnapshot {
       return 'paintOffset=$sliverPaintOffset';
     }
     if (sliverLayoutOffset != null) {
-      return 'layoutOffset=${sliverLayoutOffset!.toStringAsFixed(1)}';
+      // The format of SliverMultiBoxAdaptorParentData.toString().
+      final index = sliverIndex == null ? '' : 'index=$sliverIndex; ';
+      final alive = keepAlive ? 'keepAlive; ' : '';
+      return '$index$alive'
+          'layoutOffset=${sliverLayoutOffset!.toStringAsFixed(1)}';
     }
     return null;
   }
@@ -605,6 +619,8 @@ RenderObjectSnapshot? _snapshotRenderObject(RenderObject renderObject) {
   FlexFit? flexFit;
   Offset? sliverPaintOffset;
   double? sliverLayoutOffset;
+  int? sliverIndex;
+  bool keepAlive = false;
   final parentData = renderObject.parentData;
   if (parentData is BoxParentData) {
     parentOffset = parentData.offset;
@@ -616,6 +632,10 @@ RenderObjectSnapshot? _snapshotRenderObject(RenderObject renderObject) {
     sliverPaintOffset = parentData.paintOffset;
   } else if (parentData is SliverLogicalParentData) {
     sliverLayoutOffset = parentData.layoutOffset;
+    if (parentData is SliverMultiBoxAdaptorParentData) {
+      sliverIndex = parentData.index;
+      keepAlive = parentData.keepAlive;
+    }
   }
 
   double? scrollOffset;
@@ -657,6 +677,8 @@ RenderObjectSnapshot? _snapshotRenderObject(RenderObject renderObject) {
     flexFit: flexFit,
     sliverPaintOffset: sliverPaintOffset,
     sliverLayoutOffset: sliverLayoutOffset,
+    sliverIndex: sliverIndex,
+    keepAlive: keepAlive,
     scrollOffset: scrollOffset,
     animatedOpacity: animatedOpacity,
     selection: selection,

@@ -470,7 +470,7 @@ void main() {
         );
 
         final viewport = _structuredNode(data, 'Viewport');
-        expect(_renderProperty(viewport, 'scrollOffset'), '40.0');
+        expect(_renderProperty(viewport, 'offset'), '40.0');
 
         final sliver = _structuredNode(data, 'SliverList');
         expect(_renderProperty(sliver, 'geometry'), contains('scrollExtent'));
@@ -478,6 +478,21 @@ void main() {
           _renderProperty(sliver, 'constraints'),
           contains('SliverConstraints'),
         );
+
+        // Named and formatted like SliverMultiBoxAdaptorParentData itself.
+        Iterable<Map<String, dynamic>> allNodes(Map<String, dynamic> node) {
+          return [
+            node,
+            for (final child in node['children'] as List<dynamic>)
+              ...allNodes(child as Map<String, dynamic>),
+          ];
+        }
+
+        final sliverChildren = allNodes(data['root'] as Map<String, dynamic>)
+            .map((it) => _renderProperty(it, 'parentData'))
+            .whereType<String>()
+            .where((it) => it.contains('layoutOffset='));
+        expect(sliverChildren, contains(startsWith('index=1; layoutOffset=')));
 
         final fade = _structuredNode(data, 'FadeTransition');
         expect(_renderProperty(fade, 'opacity'), '0.25');
