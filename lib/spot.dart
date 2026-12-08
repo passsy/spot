@@ -5,13 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/spot/selectors.dart' show Spot;
 
-export 'package:checks/checks.dart'
-    hide
-        // it() is an odd API, spot sticks to normal lambdas
-        FutureChecks,
-        // async checks are not useful for spot
-        StreamChecks,
-        WithQueueExtension;
 export 'package:meta/meta.dart' show useResult;
 export 'package:spot/src/act/act.dart' show Act, act;
 export 'package:spot/src/act/act_tap.dart'
@@ -35,6 +28,16 @@ export 'package:spot/src/act/act_tap.dart'
         TapUnknownReason,
         TapWidgetInfo,
         TapZeroSizeReason;
+export 'package:spot/src/expectation/expectation.dart'
+    show
+        BoolExpectation,
+        ComparableExpectation,
+        Expectation,
+        IterableExpectation,
+        NestedExpectation,
+        NumExpectation,
+        ObjectExpectation,
+        StringExpectation;
 export 'package:spot/src/screenshot/load_fonts.dart'
     show loadAppFonts, loadFont;
 export 'package:spot/src/screenshot/screenshot.dart'
@@ -54,7 +57,7 @@ export 'package:spot/src/spot/default_selectors.dart'
 export 'package:spot/src/spot/diagnostic_props.dart'
     show DiagnosticPropWidgetMatcher, DiagnosticPropWidgetSelector;
 export 'package:spot/src/spot/effective/effective_text.dart'
-    show EffectiveTextMatcher, EffectiveTextSelector, TextStyleSubject;
+    show EffectiveTextMatcher, EffectiveTextSelector, TextStyleExpectation;
 export 'package:spot/src/spot/filters/child_filter.dart' show ChildFilter;
 export 'package:spot/src/spot/filters/parent_filter.dart' show ParentFilter;
 export 'package:spot/src/spot/filters/position_filter.dart' show PositionFilter;
@@ -376,7 +379,7 @@ WidgetSelector<AnyText> spotText(
 /// match against the exact characters of the widget instead.
 @useResult
 WidgetSelector<AnyText> spotTextWhere(
-  void Function(Subject<String>) match, {
+  MatchProp<String> match, {
   List<WidgetSelector> parents = const [],
   List<WidgetSelector> children = const [],
   bool raw = false,

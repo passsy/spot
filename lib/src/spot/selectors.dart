@@ -1,12 +1,10 @@
 import 'package:dartx/dartx.dart';
 import 'package:flutter/widgets.dart';
 import 'package:spot/spot.dart';
-import 'package:spot/src/checks/checks_nullability.dart';
+import 'package:spot/src/expectation/expectation.dart';
 import 'package:spot/src/spot/snapshot.dart' as snapshot_file show snapshot;
 import 'package:spot/src/spot/snapshot.dart';
 import 'package:spot/src/spot/text/any_text.dart';
-
-export 'package:checks/context.dart';
 
 /// Root of a [WidgetSelector] chain.
 ///
@@ -316,7 +314,7 @@ mixin ChainableSelectors<T extends Widget> {
   /// `true` to match against the exact characters of the widget instead.
   @useResult
   WidgetSelector<AnyText> spotTextWhere(
-    void Function(Subject<String>) match, {
+    MatchProp<String> match, {
     List<WidgetSelector> parents = const [],
     List<WidgetSelector> children = const [],
     bool raw = false,
@@ -332,7 +330,7 @@ mixin ChainableSelectors<T extends Widget> {
   }
 
   WidgetSelector<AnyText> _spotTextWhere(
-    void Function(Subject<String>) match, {
+    MatchProp<String> match, {
     required List<WidgetSelector> parents,
     required List<WidgetSelector> children,
     required bool raw,
@@ -342,7 +340,7 @@ mixin ChainableSelectors<T extends Widget> {
     final String name =
         description ??
         () {
-          return describe(match).map((it) => it.trim()).toList().join(' ');
+          return describeCondition(match).join(' and ');
         }();
     final selector = AnyTextWidgetSelector(
       stages: [

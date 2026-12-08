@@ -68,28 +68,54 @@ void actTests() {
       );
       final future = act.tap(spot<_Button>());
 
+      Object? error;
       try {
         TestAsyncUtils.guardSync();
         fail('Expected to throw');
       } catch (e) {
-        if (kIsWeb) {
-          check(e).isA<FlutterError>().has((it) => it.message, 'message')
-            ..contains('Guarded function conflict.')
-            ..contains(
-              'You must use "await" with all Future-returning test APIs.',
-            );
-        } else {
-          check(e).isA<FlutterError>().has((it) => it.message, 'message')
-            ..contains(
-              'You must use "await" with all Future-returning test APIs.',
-            )
-            ..contains(
-              'The guarded method "tap" from class Act was called from',
-            )
-            ..contains('act_test.dart');
-        }
+        // expect() is guarded too, check after the tap finished
+        error = e;
       }
       await future;
+      final e = error;
+      if (kIsWeb) {
+        expect(
+          e,
+          isA<FlutterError>()
+              .having(
+                (it) => it.message,
+                'message',
+                contains('Guarded function conflict.'),
+              )
+              .having(
+                (it) => it.message,
+                'message',
+                contains(
+                  'You must use "await" with all Future-returning test APIs.',
+                ),
+              ),
+        );
+      } else {
+        expect(
+          e,
+          isA<FlutterError>()
+              .having(
+                (it) => it.message,
+                'message',
+                contains(
+                  'You must use "await" with all Future-returning test APIs.',
+                ),
+              )
+              .having(
+                (it) => it.message,
+                'message',
+                contains(
+                  'The guarded method "tap" from class Act was called from',
+                ),
+              )
+              .having((it) => it.message, 'message', contains('act_test.dart')),
+        );
+      }
     });
 
     testWidgets('tap throws if widget not in widget tree', (tester) async {
@@ -1503,31 +1529,61 @@ void actTests() {
       );
       final future = act.tapAt(Offset.zero);
 
+      Object? error;
       try {
         TestAsyncUtils.guardSync();
         fail('Expected to throw');
       } catch (e) {
-        if (kIsWeb) {
-        } else {
-          if (kIsWeb) {
-            check(e).isA<FlutterError>().has((it) => it.message, 'message')
-              ..contains('Guarded function conflict.')
-              ..contains(
-                'You must use "await" with all Future-returning test APIs.',
-              );
-          } else {
-            check(e).isA<FlutterError>().has((it) => it.message, 'message')
-              ..contains(
-                'You must use "await" with all Future-returning test APIs.',
-              )
-              ..contains(
-                'The guarded method "tapAt" from class Act was called from',
-              )
-              ..contains('act_test.dart');
-          }
-        }
+        // expect() is guarded too, check after the tap finished
+        error = e;
       }
       await future;
+      final e = error;
+      if (kIsWeb) {
+      } else {
+        if (kIsWeb) {
+          expect(
+            e,
+            isA<FlutterError>()
+                .having(
+                  (it) => it.message,
+                  'message',
+                  contains('Guarded function conflict.'),
+                )
+                .having(
+                  (it) => it.message,
+                  'message',
+                  contains(
+                    'You must use "await" with all Future-returning test APIs.',
+                  ),
+                ),
+          );
+        } else {
+          expect(
+            e,
+            isA<FlutterError>()
+                .having(
+                  (it) => it.message,
+                  'message',
+                  contains(
+                    'You must use "await" with all Future-returning test APIs.',
+                  ),
+                )
+                .having(
+                  (it) => it.message,
+                  'message',
+                  contains(
+                    'The guarded method "tapAt" from class Act was called from',
+                  ),
+                )
+                .having(
+                  (it) => it.message,
+                  'message',
+                  contains('act_test.dart'),
+                ),
+          );
+        }
+      }
     });
     testWidgets(
       'tapAt shows items in the timeline',

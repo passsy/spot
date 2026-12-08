@@ -1,6 +1,6 @@
 name: spot
 description: Flutter widget test toolkit - spot, act, validate. Better selectors, automatic screenshots, chainable.
-version: 0.22.0
+version: 0.23.0
 repository: https://github.com/passsy/spot
 issue_tracker: https://github.com/passsy/spot/issues
 
@@ -10,7 +10,6 @@ environment:
 
 dependencies:
   archive: ^4.0.9
-  checks: ^0.3.0
   ci: ^0.1.0
   clock: ^1.1.0
   dartx: ^1.1.0

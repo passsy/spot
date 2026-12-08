@@ -29,14 +29,16 @@ Keep the project's existing test setup and migrate only the tests relevant to th
     renderObjectProp('width', (RenderBox box) => box.size.width),
   );
   ```
-  Use `withWidgetProp`, `withElementProp`, `withStateProp` and `withRenderObjectProp` with a checks condition.
+  Use `withWidgetProp`, `withElementProp`, `withStateProp` and `withRenderObjectProp` with a condition.
   Do not use the deprecated `where*Prop` predicates or the `get*Prop` readers on a selector.
 - Selectors can be reused across frames; a `snapshot()` is a result from one point in time.
   Query again after a state change instead of reusing a snapshot as current state.
 - Selectors search onstage widgets by default.
   Use `spotOffstage()` or `spotAllWidgets()` only when the test intentionally checks offstage or combined content.
-- For custom text matching, use the checks callback: `spotTextWhere((text) => text.startsWith('Saved'))`.
-  This callback receives a `Subject<String>`, not a string predicate returning a boolean.
+- For custom text matching, use a condition: `spotTextWhere((it) => it.startsWith('Saved'))`.
+  Conditions receive an `Expectation` of the value, not the value itself, and describe themselves in the failure message.
+  A `null` value fails every condition but `equals(null)` and `isNull()`, so don't add `isNotNull()` before another condition.
+  Use `it.satisfies('is even', (v) => v.isEven)` when no condition fits.
 
 ## Interact and advance frames
 

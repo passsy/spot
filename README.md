@@ -98,7 +98,7 @@ View timeline here: file:///var/folders/0j/p0s0zrv91tgd33zrxb98c0440000gn/T/ecsT
 
 You can open the local Timeline report in your browser.
 
-![Timeline](https://github.com/user-attachments/assets/48a1a754-f56a-4c61-a4ef-b6e564ee1282)
+![Timeline](https://github.com/user-attachments/assets/f831224e-44eb-4ebc-af02-8339916101c5)
 
 ## Timeline
 
@@ -133,7 +133,7 @@ timeline.addEvent(
 );
 ```
 
-![Custom Timeline event](https://github.com/user-attachments/assets/fed7b032-76c0-44ab-b8b3-f33b81f420da)
+![Custom Timeline event](https://github.com/user-attachments/assets/80995ab2-3724-4a6e-a5b6-2412aebf000a)
 
 ### Change Timeline mode
 
@@ -471,7 +471,7 @@ View timeline here: file:///var/folders/0j/p0s0zrv91tgd33zrxb88c0440000gn/T/hDEg
 
 Spot was able to find two Icon Widgets in the AppBar (with the wrong icon). They are presented in the Timeline report, highlighted in the screenshot.
 
-![Home Icon is the error](https://github.com/user-attachments/assets/9929d827-e8d0-4d01-aeeb-68eb6912d248)
+![Home Icon is the error](https://github.com/user-attachments/assets/da20d106-4044-4ac5-8c43-cffeeb3a8824)
 
 A picture is worth a thousand lines of code.
 
@@ -623,6 +623,31 @@ final Size buttonSize = spot<ElevatedButton>().existsOnce().getRenderObjectProp(
 
 A widget whose state or render object is of another type does not match a selector and fails a matcher with what was found instead.
 The render object is the widget's own, or, for a widget that doesn't render itself, the nearest one below it.
+
+#### Conditions
+
+Every `match` callback receives an `Expectation` of the value, and its conditions describe themselves in the failure message:
+
+```dart
+spot<Text>().existsOnce().hasMaxLinesWhere((it) => it..isGreaterThan(1)..isLessThan(5));
+spotTextWhere((it) => it.startsWith('Saved'));
+```
+
+`null` is a value like any other.
+`equals(null)` and `isNull()` accept it, every other condition fails on it with `actual: <null>`, so a nullable value needs no `isNotNull()` first.
+
+Read into a value with `has()`, or write a condition of your own with `satisfies()`:
+
+```dart
+extension on Expectation<TextStyle?> {
+  void hasFontSize(double size) => has((style) => style.fontSize, 'fontSize').equals(size);
+}
+
+spot<Counter>().existsOnce().hasStateProp(
+  prop: count,
+  match: (it) => it.satisfies('is even', (count) => count.isEven),
+);
+```
 
 Diagnostic properties, the ones Flutter's widget inspector shows, are read by name:
 
@@ -871,7 +896,7 @@ Please [create an issues](https://github.com/passsy/spot/issues/new) when you mi
 - ✅ Allow defining `WidgetSelector` with parents
 - ✅ Interop with `Finder` API
 - ✅ Match properties of widgets (via `DiagnosticsNode`)
-- ✅ Allow matching of nested properties (with checks API)
+- ✅ Allow matching of nested properties (with `Expectation.has()`)
 - ✅ Generate code for custom properties for Flutter widgets
 - ✅ Allow generating code for properties of 3rd party widgets
 - ✅ Interact with widgets (`act`)
