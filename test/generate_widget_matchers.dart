@@ -2,10 +2,11 @@
 
 import 'dart:io';
 
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import 'util/test_app.dart';
 
 void main() {
   _generateWidget<Text>(
@@ -17,8 +18,8 @@ void main() {
       controller: TextEditingController(),
       focusNode: FocusNode(),
       style: TextStyle(),
-      cursorColor: Colors.black,
-      backgroundCursorColor: Colors.black,
+      cursorColor: Color(0xFF000000),
+      backgroundCursorColor: Color(0xFF000000),
     ),
   );
   _generateWidget<Container>(
@@ -63,15 +64,17 @@ void main() {
         "import 'package:flutter/rendering.dart';\n"
         "import 'package:flutter/widgets.dart';",
   );
-  _generateWidget<Icon>(builder: () => Icon(Icons.add));
+  _generateWidget<Icon>(
+    builder: () => Icon(IconData(0xe047, fontFamily: 'MaterialIcons')),
+  );
   _generateWidget<ConstrainedBox>(
     builder: () => ConstrainedBox(constraints: BoxConstraints.tightFor()),
     imports:
         "import 'package:flutter/rendering.dart';\n"
         "import 'package:flutter/widgets.dart';",
   );
-  _generateWidget<WidgetsApp>(builder: () => _partOfMaterialApp);
-  _generateWidget<Navigator>(builder: () => _partOfMaterialApp);
+  _generateWidget<WidgetsApp>(builder: () => _partOfTestApp);
+  _generateWidget<Navigator>(builder: () => _partOfTestApp);
   _generateWidget<Image>(
     builder: () => Image.file(File('')),
     propNameOverrides: {
@@ -126,11 +129,7 @@ void _generateWidget<W extends Widget>({
     name = name.substring(0, name.indexOf('<'));
   }
   return testWidgets(name, (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Material(child: Center(child: builder())),
-      ),
-    );
+    await tester.pumpWidget(TestApp(home: Center(child: builder())));
     spot<W>().writeMatchersToFile(
       path: 'lib/src/widgets/${name.toLowerCase()}.g.dart',
       propNameOverrides: propNameOverrides,
@@ -140,5 +139,5 @@ void _generateWidget<W extends Widget>({
   });
 }
 
-const _partOfMaterialApp = SizedBox();
+const _partOfTestApp = SizedBox();
 const _child = SizedBox();

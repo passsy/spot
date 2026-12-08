@@ -5,14 +5,14 @@ import 'dart:io';
 
 import 'package:dartx/dartx_io.dart';
 import 'package:flutter/foundation.dart';
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:spot/spot.dart';
 import 'package:spot/src/screenshot/screenshot_annotator.dart';
 
 import '../util/assert_error.dart';
+import '../util/test_app.dart';
 
 void main() {
   testWidgets('Take screenshot of the entire app', (tester) async {
@@ -287,10 +287,10 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Center(
           child: ColoredBox(
-            color: Colors.green,
+            color: const Color(0xFF4CAF50),
             child: Padding(
               padding: const EdgeInsets.all(8.0),
               child: Text('button'),
@@ -340,7 +340,7 @@ void main() {
         child: Banner(
           message: 'Hello',
           location: BannerLocation.topEnd,
-          child: Container(color: Colors.white),
+          child: Container(color: const Color(0xFFFFFFFF)),
         ),
       ),
     );
@@ -401,7 +401,10 @@ void main() {
       final flattenedCoverage = await analyzeImageCoverage(flattened);
       expect(flattenedCoverage.coverage(pink), greaterThan(0.001));
       expect(flattenedCoverage.coverage(red), greaterThan(0.5));
-      expect(flattenedCoverage.coverage(Colors.white), lessThan(0.01));
+      expect(
+        flattenedCoverage.coverage(const Color(0xFFFFFFFF)),
+        lessThan(0.01),
+      );
     });
 
     testWidgets('Take screenshot with tap marker from a selector', (
@@ -434,7 +437,7 @@ void main() {
       final coverage = await analyzeImageCoverage(flattened);
       expect(coverage.coverage(pink), greaterThan(0.0));
       expect(coverage.coverage(red), greaterThan(0.5));
-      expect(coverage.coverage(Colors.white), lessThan(0.01));
+      expect(coverage.coverage(const Color(0xFFFFFFFF)), lessThan(0.01));
     });
 
     testWidgets('Take screenshot with tap marker from a snapshot', (
@@ -468,7 +471,7 @@ void main() {
       final coverage = await analyzeImageCoverage(flattened);
       expect(coverage.coverage(pink), greaterThan(0.0));
       expect(coverage.coverage(red), greaterThan(0.5));
-      expect(coverage.coverage(Colors.white), lessThan(0.01));
+      expect(coverage.coverage(const Color(0xFFFFFFFF)), lessThan(0.01));
     });
 
     testWidgets(
@@ -536,7 +539,7 @@ void main() {
       final coverage = await analyzeImageCoverage(flattened);
       expect(coverage.coverage(pink), greaterThan(0.0));
       expect(coverage.coverage(red), greaterThan(0.5));
-      expect(coverage.coverage(Colors.white), lessThan(0.01));
+      expect(coverage.coverage(const Color(0xFFFFFFFF)), lessThan(0.01));
     });
 
     testWidgets(
