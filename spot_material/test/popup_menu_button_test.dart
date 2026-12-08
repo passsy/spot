@@ -65,7 +65,7 @@ void main() {
         isA<PropertyCheckFailure>().having(
           (e) => e.message,
           'message',
-          'Failed to match widget: Element of PopupMenuButton<String> with '
+          'Failed to match widget: PopupMenuButton<String> with element '
               "prop 'tooltip' that: equals 'Filter', actual: 'Sort'",
         ),
       ),

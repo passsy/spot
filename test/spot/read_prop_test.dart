@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
@@ -36,7 +37,7 @@ void main() {
     testWidgets('getStateProp', (tester) async {
       await tester.pumpWidget(const _MyContainer(color: _white54));
       final innerValue = spot<_MyContainer>().getStateProp(
-        stateProp<String, _MyContainerState>('innerValue', (s) => s.innerValue),
+        stateProp<_MyContainerState, String>('innerValue', (s) => s.innerValue),
       );
       expect(innerValue, 'stateValue');
 
@@ -49,7 +50,7 @@ void main() {
     testWidgets('getRenderObjectProp', (tester) async {
       await tester.pumpWidget(const _MyContainer(color: _white54));
       final size = spot<_MyContainer>().getRenderObjectProp(
-        renderObjectProp<Size, RenderBox>('size', (r) => r.size),
+        renderObjectProp<RenderBox, Size>('size', (r) => r.size),
       );
       expect(size, const Size(800.0, 600.0));
     });
@@ -100,7 +101,7 @@ void main() {
     testWidgets('getStateProp', (tester) async {
       await tester.pumpWidget(const _MyContainer(color: _white54));
       final innerValue = spot<_MyContainer>().existsOnce().getStateProp(
-        stateProp<String, _MyContainerState>('innerValue', (s) => s.innerValue),
+        stateProp<_MyContainerState, String>('innerValue', (s) => s.innerValue),
       );
 
       expect(innerValue, 'stateValue');
@@ -114,11 +115,156 @@ void main() {
     testWidgets('getRenderObjectProp', (tester) async {
       await tester.pumpWidget(const _MyContainer(color: _white54));
       final size = spot<_MyContainer>().existsOnce().getRenderObjectProp(
-        renderObjectProp<Size, RenderBox>('size', (r) => r.size),
+        renderObjectProp<RenderBox, Size>('size', (r) => r.size),
       );
       expect(size, const Size(800.0, 600.0));
     });
   });
+  group('layers', () {
+    final innerValue = stateProp(
+      'innerValue',
+      (_MyContainerState s) => s.innerValue,
+    );
+    final nullableValue = stateProp(
+      'nullableValue',
+      (_MyContainerState s) => s.nullableValue,
+    );
+    final size = renderObjectProp('size', (RenderBox box) => box.size);
+    final paintedText = renderObjectProp(
+      'text',
+      (RenderParagraph paragraph) => paragraph.text.toPlainText(),
+    );
+
+    testWidgets('select by state and render object props', (tester) async {
+      await tester.pumpWidget(_twoContainers());
+
+      spot<_MyContainer>()
+          .withStateProp(
+            prop: innerValue,
+            match: (it) => it.equals('stateValue'),
+          )
+          .existsExactlyNTimes(2);
+      spot<_MyContainer>()
+          .withStateProp(prop: nullableValue, match: (it) => it.isNull())
+          .existsExactlyNTimes(2);
+      spot<SizedBox>()
+          .withRenderObjectProp(
+            prop: size,
+            match: (it) => it.equals(const Size(10, 20)),
+          )
+          .existsOnce();
+      // a widget without a fitting state or render object doesn't match
+      spot<SizedBox>()
+          .withStateProp(prop: innerValue, match: (it) => it.isNotNull())
+          .doesNotExist();
+      spot<SizedBox>()
+          .withRenderObjectProp(
+            prop: paintedText,
+            match: (it) => it.isNotNull(),
+          )
+          .doesNotExist();
+    });
+
+    testWidgets('assert nullable state props', (tester) async {
+      await tester.pumpWidget(_twoContainers());
+
+      spot<_MyContainer>().first().existsOnce().hasStateProp(
+        prop: nullableValue,
+        match: (it) => it.isNull(),
+      );
+    });
+
+    testWidgets('a widget without State fails the check', (tester) async {
+      await tester.pumpWidget(_twoContainers());
+      final sizedBox = spot<SizedBox>().first().existsOnce();
+
+      expect(
+        () => sizedBox.hasStateProp(
+          prop: innerValue,
+          match: (it) => it.isNotNull(),
+        ),
+        throwsA(
+          isA<PropertyCheckFailure>().having(
+            (e) => e.message,
+            'message',
+            "Failed to match widget: SizedBox with state prop 'innerValue' "
+                'that: is not null, actual: a SizedBox without State, '
+                'not a _MyContainerState',
+          ),
+        ),
+      );
+      expect(
+        () => sizedBox.getStateProp(innerValue),
+        throwsA(isA<TestFailure>()),
+      );
+    });
+
+    testWidgets('a render object of another type fails the check', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_twoContainers());
+      final sizedBox = spot<SizedBox>().first().existsOnce();
+
+      expect(
+        () => sizedBox.hasRenderObjectProp(
+          prop: paintedText,
+          match: (it) => it.equals('a'),
+        ),
+        throwsA(
+          isA<PropertyCheckFailure>().having(
+            (e) => e.message,
+            'message',
+            contains(
+              "SizedBox with render object prop 'text' that: equals 'a', "
+              'actual: a RenderConstrainedBox, not a RenderParagraph',
+            ),
+          ),
+        ),
+      );
+      expect(
+        () => sizedBox.getRenderObjectProp(paintedText),
+        throwsA(isA<TestFailure>()),
+      );
+    });
+
+    testWidgets('a throwing getter fails the check', (tester) async {
+      await tester.pumpWidget(_twoContainers());
+      final throwing = widgetProp<SizedBox, double>(
+        'width',
+        (_) => throw StateError('boom'),
+      );
+
+      expect(
+        () => spot<SizedBox>().first().existsOnce().hasWidgetProp(
+          prop: throwing,
+          match: (it) => it.equals(10),
+        ),
+        throwsA(
+          isA<PropertyCheckFailure>().having(
+            (e) => e.message,
+            'message',
+            contains("actual: prop 'width' threw Bad state: boom"),
+          ),
+        ),
+      );
+      spot<SizedBox>()
+          .withWidgetProp(prop: throwing, match: (it) => it.equals(10))
+          .doesNotExist();
+    });
+  });
+}
+
+Widget _twoContainers() {
+  return const Directionality(
+    textDirection: TextDirection.ltr,
+    child: Column(
+      children: [
+        SizedBox(width: 10, height: 20),
+        Expanded(child: _MyContainer(color: Color(0xFF000000))),
+        Expanded(child: _MyContainer(color: Color(0xFFFFFFFF))),
+      ],
+    ),
+  );
 }
 
 const _white54 = Color(0x8AFFFFFF);
@@ -134,6 +280,7 @@ class _MyContainer extends StatefulWidget {
 
 class _MyContainerState extends State<_MyContainer> {
   final innerValue = 'stateValue';
+  final String? nullableValue = null;
   @override
   Widget build(BuildContext context) {
     return Placeholder(color: widget.color);

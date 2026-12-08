@@ -600,13 +600,34 @@ Most `has*` matchers have a `get*` counterpart on `WidgetMatcher`.
 final message = spot<Tooltip>().existsOnce().getMessage();
 ```
 
-Read any property with `getWidgetProp`, `getElementProp`, `getStateProp`, `getRenderObjectProp` or `getDiagnosticProp`, directly on the `WidgetSelector` or on a `WidgetMatcher`.
+#### Custom props
+
+When no matcher exists for a property, define it once as a prop and use it to select, assert and read.
+Props exist for the four layers a widget lives on:
+
+| Layer | Define | Select | Assert | Read |
+| --- | --- | --- | --- | --- |
+| Widget | `widgetProp` | `withWidgetProp` | `hasWidgetProp` | `getWidgetProp` |
+| Element | `elementProp` | `withElementProp` | `hasElementProp` | `getElementProp` |
+| State | `stateProp` | `withStateProp` | `hasStateProp` | `getStateProp` |
+| RenderObject | `renderObjectProp` | `withRenderObjectProp` | `hasRenderObjectProp` | `getRenderObjectProp` |
 
 ```dart
-final size = spot<Tooltip>().getRenderObjectProp(
-  renderObjectProp<Size, RenderBox>('size', (r) => r.size),
-);
-final message = spot<Tooltip>().getDiagnosticProp<String>('message');
+final count = stateProp('count', (_CounterState state) => state.count);
+spot<Counter>().withStateProp(prop: count, match: (it) => it.isGreaterThan(0)).existsOnce();
+spot<Counter>().existsOnce().hasStateProp(prop: count, match: (it) => it.equals(3));
+
+final size = renderObjectProp('size', (RenderBox box) => box.size);
+final Size buttonSize = spot<ElevatedButton>().existsOnce().getRenderObjectProp(size);
+```
+
+A widget whose state or render object is of another type does not match a selector and fails a matcher with what was found instead.
+The render object is the widget's own, or, for a widget that doesn't render itself, the nearest one below it.
+
+Diagnostic properties, the ones Flutter's widget inspector shows, are read by name:
+
+```dart
+final message = spot<Tooltip>().existsOnce().getDiagnosticProp<String>('message');
 ```
 
 ### Material matchers
@@ -754,7 +775,7 @@ expect(inspection.canTap, isFalse);
 ```
 
 `act.inspectTap()` sends no pointer events and pumps no frame, so the app is in the same state afterwards.
-That makes it the way to assert that a widget is *not* tappable, because `act.tap()` proves the same thing by failing the test.
+That makes it the way to assert that a widget is _not_ tappable, because `act.tap()` proves the same thing by failing the test.
 
 `inspection.tapFailure` is `null` when the widget can be tapped, otherwise it carries the reason, with the widgets that explain it.
 The typed getters fail the test with the full diagnostics when the widget turned out to be untappable for a different reason than expected:

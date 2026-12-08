@@ -203,7 +203,7 @@ void main() {
         isA<PropertyCheckFailure>().having(
           (e) => e.message,
           'message',
-          "Failed to match widget: Element of TextField with prop 'text' "
+          "Failed to match widget: TextField with element prop 'text' "
               "that: equals 'bob@example.com', actual: 'alice@example.com'",
         ),
       ),

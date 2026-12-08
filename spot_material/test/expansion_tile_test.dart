@@ -101,7 +101,7 @@ void main() {
         isA<PropertyCheckFailure>().having(
           (e) => e.message,
           'message',
-          "Failed to match widget: Element of ExpansionTile with prop "
+          "Failed to match widget: ExpansionTile with element prop "
               "'expanded' that: is true, actual: <false>",
         ),
       ),

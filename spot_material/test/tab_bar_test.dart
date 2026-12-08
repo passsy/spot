@@ -95,7 +95,7 @@ void main() {
         isA<PropertyCheckFailure>().having(
           (e) => e.message,
           'message',
-          "Failed to match widget: Element of TabBar with prop "
+          "Failed to match widget: TabBar with element prop "
               "'selectedIndex' that: equals <1>, actual: <0>",
         ),
       ),

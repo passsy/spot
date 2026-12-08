@@ -66,11 +66,11 @@ void main() {
     expect(self, isNotNull);
     final WidgetSelector<Center> copyWith = selector.copyWith();
     expect(copyWith, isNotNull);
-    final WidgetSelector<Center> withProp = selector.withProp(
+    final WidgetSelector<Center> withWidgetProp = selector.withWidgetProp(
+      prop: widgetProp('key', (Center w) => w.key),
       match: (it) => it,
-      widgetSelector: (it) => it,
     );
-    expect(withProp, isNotNull);
+    expect(withWidgetProp, isNotNull);
     final WidgetSelector<Center> withDiagnosticProp = selector
         .withDiagnosticProp('a', (it) => it);
     expect(withDiagnosticProp, isNotNull);

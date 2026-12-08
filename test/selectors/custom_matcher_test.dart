@@ -4,7 +4,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
-import 'package:spot/src/checks/checks_nullability.dart';
 
 import '../util/test_app.dart';
 
@@ -26,45 +25,6 @@ void main() {
       home: Center(child: _Checkbox(value: false, dimension: 48)),
     );
     final checkbox = spot<_Checkbox>();
-
-    testWidgets('hasProp elementSelector', (widgetTester) async {
-      await widgetTester.pumpWidget(checkedCheckbox);
-      checkbox.existsOnce().hasProp(
-        elementSelector: (e) => e.context.nest(
-          () => ['_Checkbox', 'value'],
-          (e) => Extracted.value((e.widget as _Checkbox).value),
-        ),
-        match: (it) => it.equals(true),
-      );
-
-      await widgetTester.pumpWidget(uncheckedCheckbox);
-      checkbox.existsOnce().hasProp(
-        elementSelector: (e) => e.context.nest(
-          () => ['_Checkbox', 'value'],
-          (e) => Extracted.value((e.widget as _Checkbox).value),
-        ),
-        match: (it) => it.equals(false),
-      );
-    });
-
-    testWidgets('hasProp widgetSelector', (widgetTester) async {
-      await widgetTester.pumpWidget(checkedCheckbox);
-      checkbox.existsOnce().hasProp(
-        widgetSelector: (widget) => widget.context.nest(
-          () => ['value'],
-          (widget) => Extracted.value(widget.value),
-        ),
-        match: (it) => it.equals(true),
-      );
-      await widgetTester.pumpWidget(uncheckedCheckbox);
-      checkbox.existsOnce().hasProp(
-        widgetSelector: (widget) => widget.context.nest(
-          () => ['value'],
-          (widget) => Extracted.value(widget.value),
-        ),
-        match: (it) => it.equals(false),
-      );
-    });
 
     testWidgets('hasWidgetProp', (widgetTester) async {
       await widgetTester.pumpWidget(checkedCheckbox);
@@ -100,7 +60,7 @@ void main() {
 
     testWidgets('hasRenderObjectProp', (widgetTester) async {
       await widgetTester.pumpWidget(checkedCheckbox);
-      final isComplexProp = renderObjectProp<bool?, RenderCustomPaint>(
+      final isComplexProp = renderObjectProp<RenderCustomPaint, bool?>(
         'isComplex',
         (r) => r.isComplex,
       );
@@ -112,7 +72,7 @@ void main() {
 
     testWidgets('whereRenderObjectProp', (widgetTester) async {
       await widgetTester.pumpWidget(uncheckedCheckbox);
-      final height = renderObjectProp<double, RenderBox>(
+      final height = renderObjectProp<RenderBox, double>(
         'height',
         (r) => r.size.height,
       );
@@ -213,16 +173,17 @@ void main() {
 
 extension on WidgetMatcher<_Checkbox> {
   WidgetMatcher<_Checkbox> hasCheckedValue(bool? checked) {
-    return hasWidgetProp(
+    // a nullable T hands null to the condition
+    return hasWidgetProp<bool?>(
       prop: widgetProp('value', (w) => w.value),
-      match: (it) => it.revealNullability().equals(checked),
+      match: (it) => it.equals(checked),
     );
   }
 
   WidgetMatcher<_Checkbox> hasCheckedValueWhere(MatchProp<bool> match) {
     return hasWidgetProp(
       prop: widgetProp('value', (w) => w.value),
-      match: match.hideNullability(),
+      match: match,
     );
   }
 }

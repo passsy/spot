@@ -64,7 +64,7 @@ void main() {
         isA<PropertyCheckFailure>().having(
           (e) => e.message,
           'message',
-          "Failed to match widget: Element of SelectableText with prop "
+          "Failed to match widget: SelectableText with element prop "
               "'selectedText' that: equals 'Terms and', actual: 'Terms'",
         ),
       ),

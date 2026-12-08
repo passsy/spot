@@ -99,7 +99,7 @@ void main() {
         isA<PropertyCheckFailure>().having(
           (e) => e.message,
           'message',
-          "Failed to match widget: Element of DropdownMenu<String> with prop "
+          "Failed to match widget: DropdownMenu<String> with element prop "
               "'text' that: equals 'Apple', actual: 'Banana'",
         ),
       ),

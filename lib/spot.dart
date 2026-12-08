@@ -12,8 +12,6 @@ export 'package:checks/checks.dart'
         // async checks are not useful for spot
         StreamChecks,
         WithQueueExtension;
-export 'package:checks/context.dart'
-    show Condition, Context, ContextExtension, Extracted, Rejection, Subject;
 export 'package:meta/meta.dart' show useResult;
 export 'package:spot/src/act/act.dart' show Act, act;
 export 'package:spot/src/act/act_tap.dart'
@@ -70,8 +68,6 @@ export 'package:spot/src/spot/matcher_generator.dart' show CreateMatchers;
 export 'package:spot/src/spot/props.dart'
     show
         MatchProp,
-        MatchPropNonNullable,
-        MatchPropNullable,
         NamedElementProp,
         NamedRenderObjectProp,
         NamedStateProp,

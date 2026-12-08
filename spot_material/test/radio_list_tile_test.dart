@@ -103,7 +103,7 @@ void main() {
         isA<PropertyCheckFailure>().having(
           (e) => e.message,
           'message',
-          "Failed to match widget: Element of RadioListTile<String> with prop "
+          "Failed to match widget: RadioListTile<String> with element prop "
               "'selected' that: is true, actual: <false>",
         ),
       ),

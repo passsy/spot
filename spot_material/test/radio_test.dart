@@ -119,7 +119,7 @@ void main() {
         isA<PropertyCheckFailure>().having(
           (e) => e.message,
           'message',
-          "Failed to match widget: Element of Radio<String> with prop "
+          "Failed to match widget: Radio<String> with element prop "
               "'selected' that: is true, actual: <false>",
         ),
       ),
