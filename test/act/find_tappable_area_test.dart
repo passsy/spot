@@ -292,7 +292,7 @@ void main() {
         throwsSpotErrorContaining([
           "RichText can't be interacted with because it has size Size(0.0, 0.0)",
           "SizedBox.shrink forces RichText to have the size Size(0.0, 0.0)",
-          "find_tappable_area_test.dart:",
+          "find_tappable_area_test.dart:315:", // SizedBox.shrink in _CollapsedDestination
         ]),
       );
     },
