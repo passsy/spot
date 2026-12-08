@@ -13,8 +13,8 @@ dependencies:
     sdk: flutter
   flutter_test:
     sdk: flutter
-  # spot 0.23.0 is the first release without these matchers, older versions clash with them
-  spot: ^0.23.0
+  # 0.23.0 is the first spot without these matchers, older versions clash with them
+  spot: ">=0.23.0 <1.0.0"
 
 dev_dependencies:
   lint: ^2.1.0
