@@ -300,6 +300,28 @@ abstract interface class Timeline {
   ///
   /// Use it instead of `addTearDown` from `flutter_test` to ensure that the timeline is rendered before
   void addTearDown(FutureOr<void> Function() tearDown);
+
+  /// Records the frame of the next event in full, for debugging.
+  ///
+  /// To keep passing tests fast, a frame is recorded lightly and its widgets
+  /// are described when the report is written. A widget that holds a
+  /// `TextEditingController`, an `AnimationController` or another mutable
+  /// object then shows that object as it is at the end of the test. Recorded
+  /// in full, every widget and every render object is described while the
+  /// frame is current, so the report shows the values of that frame.
+  ///
+  /// Call it right before the step you are debugging. It slows the test down,
+  /// so remove it once you are done.
+  ///
+  /// See also:
+  /// - [captureRemainingFramesInFull] to record every frame that follows.
+  void captureNextFrameInFull();
+
+  /// Records the frames of all following events in full, for debugging.
+  ///
+  /// Like [captureNextFrameInFull], until the test ends. Every event then
+  /// pays for describing the whole tree, so remove it once you are done.
+  void captureRemainingFramesInFull();
 }
 
 /// The actual implementation of the [Timeline].
@@ -473,12 +495,11 @@ final class _Timeline extends Timeline {
       _currentFrameNumber++;
     }
     final frameTrees = _frameTreesOf(treeSnapshot);
-    // The render objects are the one part of the tree that is gone after this
-    // frame.
-    frameTrees.recordRenderObjects(
-      screenshot,
-      full: _wantsFullRenderProperties,
-    );
+    if (_captureNextFrameInFull || _captureRemainingFramesInFull) {
+      _captureNextFrameInFull = false;
+      frameTrees.inFull = true;
+    }
+    frameTrees.record(screenshot, full: _wantsFullRenderProperties);
     final stack = StackTrace.current;
     final event = _LazyEvent(
       id: id,
@@ -516,6 +537,19 @@ final class _Timeline extends Timeline {
   /// the failing frame.
   bool get _wantsFullRenderProperties =>
       mode == TimelineMode.always || mode == TimelineMode.live;
+
+  bool _captureNextFrameInFull = false;
+  bool _captureRemainingFramesInFull = false;
+
+  @override
+  void captureNextFrameInFull() {
+    _captureNextFrameInFull = true;
+  }
+
+  @override
+  void captureRemainingFramesInFull() {
+    _captureRemainingFramesInFull = true;
+  }
 
   /// The trees of the frame [treeSnapshot] was taken in, shared by all of its
   /// events.
@@ -571,7 +605,7 @@ final class _Timeline extends Timeline {
 
     // Still the same frame, checked above, so the widgets can still be
     // measured in a new screenshot.
-    event.frameTrees.recordRenderObjects(
+    event.frameTrees.record(
       updatedScreenshot,
       full: _wantsFullRenderProperties,
     );
@@ -1122,6 +1156,25 @@ class _FrameTrees {
   final Map<(RenderObject?, Rect?), Map<String, dynamic>> _structuredTrees = {};
 
   String? _widgetTree;
+
+  /// Whether this frame is described in full while it is current, see
+  /// [Timeline.captureNextFrameInFull].
+  bool inFull = false;
+
+  /// Records what a report shows of this frame and is gone after it: the
+  /// render objects and, when [inFull], what the widgets describe.
+  ///
+  /// Call it only while [snapshot] is the current frame. [full] records full
+  /// render-object diagnostics even when not [inFull].
+  void record(Screenshot? screenshot, {required bool full}) {
+    recordRenderObjects(screenshot, full: full || inFull);
+    if (inFull) {
+      // Built while the frame is current, so mutable objects the widgets hold
+      // show their values of this frame.
+      widgetTree;
+      structuredTree(screenshot);
+    }
+  }
 
   /// The tree as text, one widget per line.
   String get widgetTree {

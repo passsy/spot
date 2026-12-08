@@ -250,6 +250,74 @@ void main() {
     );
   });
 
+  group('capture in full', () {
+    Future<TextEditingController> pumpTextField(WidgetTester tester) async {
+      final controller = TextEditingController(text: 'first');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: TextField(controller: controller)),
+        ),
+      );
+      return controller;
+    }
+
+    String editableTextOf(TimelineEvent event) {
+      return event.widgetTree
+          .split('\n')
+          .firstWhere((line) => line.trim().startsWith('EditableText'));
+    }
+
+    testWidgets('captureNextFrameInFull shows the controller of that frame', (
+      tester,
+    ) async {
+      final controller = await pumpTextField(tester);
+      timeline.captureNextFrameInFull();
+      timeline.addEvent(details: 'first', eventType: 'type');
+
+      controller.text = 'second';
+      await tester.pump();
+      timeline.addEvent(details: 'second', eventType: 'type');
+
+      controller.text = 'third';
+      await tester.pump();
+
+      final [first, second] = timeline.events;
+      expect(editableTextOf(first), contains('┤first├'));
+      final root = first.structuredWidgetTree['root'] as Map<String, dynamic>;
+      final editableText = _findStructuredNode(root, 'EditableText')!;
+      final properties = (editableText['widgetProperties'] as List)
+          .cast<Map<String, String>>();
+      final controllerProperty = properties.firstWhere(
+        (it) => it['name'] == 'controller',
+      );
+      expect(controllerProperty['value'], contains('┤first├'));
+      // Only the next frame. The second one is described late, with the text
+      // the controller holds by then.
+      expect(editableTextOf(second), contains('┤third├'));
+    });
+
+    testWidgets('captureRemainingFramesInFull shows every frame as it was', (
+      tester,
+    ) async {
+      final controller = await pumpTextField(tester);
+      timeline.captureRemainingFramesInFull();
+      timeline.addEvent(details: 'first', eventType: 'type');
+
+      controller.text = 'second';
+      await tester.pump();
+      timeline.addEvent(details: 'second', eventType: 'type');
+
+      controller.text = 'third';
+      await tester.pump();
+
+      expect(timeline.events.map(editableTextOf), [
+        contains('┤first├'),
+        contains('┤second├'),
+      ]);
+    });
+  });
+
   testWidgets('a new screenshot of an updated event is measured as well', (
     tester,
   ) async {
