@@ -4,6 +4,11 @@
 
 - Breaking: spot now requires Dart 3.8 / Flutter 3.32. Jaspr, which renders the timeline report, is updated to 0.23. #157
 - Breaking: `TimelineEvent` has new required constructor parameters (`frameNumber`, `renderedFrameNumber`, `testWorkMicros`, `frameClockStep`, `totalGenerationMicros`, `totalTestWorkMicros`, `wallTime`, `widgetTree`, `structuredWidgetTree`), and `Timeline` has the new member `renderedFrameCount`. This only affects code that creates events or implements `Timeline` itself. #157
+- Breaking: `WidgetTreeNode.addChild` throws a `StateError` on a node taken from a snapshot, such as `spot<MyWidget>().snapshot().discovered`. Such a node belongs to the snapshot of the current frame, which every selector in that frame shares, so adding a child to it changed what all of them saw. Nodes you create with the `WidgetTreeNode` constructor still accept children. #184
+
+### Performance
+
+- Improvement: `spot` selectors and `act` gestures are faster on screens with wide widgets, such as a `Column` or `ListView` with many children. Reading the widget tree used to take longer with every additional child of the same parent; it now takes the same time per widget however wide the parent is. #184
 
 ### Timeline
 
