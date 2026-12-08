@@ -618,8 +618,7 @@ final class _Timeline extends Timeline {
 
     // Still the same frame, checked above, so the widgets can still be
     // measured in a new screenshot.
-    _recordFrame(
-      event.frameTrees,
+    event.frameTrees.record(
       updatedScreenshot,
       full: _wantsFullRenderProperties,
     );
@@ -1190,6 +1189,11 @@ class _FrameTrees {
     }
     try {
       widgetTree;
+      // Also the captures of earlier events, which the report may show for
+      // this frame.
+      for (final key in {..._bounds.keys, (null, null)}) {
+        _structuredTreeOf(key);
+      }
       structuredTree(screenshot);
     } catch (error, stackTrace) {
       // Also called from the error handler, where a half laid out tree may not
@@ -1282,10 +1286,13 @@ class _FrameTrees {
 
   /// The tree as structured data, with the bounds measured for [screenshot].
   Map<String, dynamic> structuredTree(Screenshot? screenshot) {
-    final key = (
+    return _structuredTreeOf((
       screenshot?.captureRenderObject,
       screenshot?.capturePaintBounds,
-    );
+    ));
+  }
+
+  Map<String, dynamic> _structuredTreeOf((RenderObject?, Rect?) key) {
     // Whatever was not recorded while the frame was current stays empty. The
     // render objects of a past frame have nothing true left to say.
     // Full diagnostics win over a lightweight snapshot of the same frame.

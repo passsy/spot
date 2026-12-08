@@ -347,23 +347,24 @@ void main() {
       expect(captured['capturedInFull'], isTrue);
     });
 
-    testWidgets('an earlier capture of the frame is not captured in full', (
+    testWidgets('earlier captures of the frame are captured in full too', (
       tester,
     ) async {
       final controller = await pumpTextField(tester);
-      timeline.addEvent(details: 'before', eventType: 'type');
-      timeline.captureNextFrameInFull();
+      // The report shows the first screenshot of a frame.
       timeline.addEvent(
-        details: 'captured',
+        details: 'before',
         eventType: 'type',
         screenshot: timeline.takeScreenshotSync(),
       );
+      timeline.captureNextFrameInFull();
+      timeline.addEvent(details: 'captured', eventType: 'type');
 
       controller.text = 'second';
       await tester.pump();
 
       final [before, captured] = timeline.events;
-      expect(before.structuredWidgetTree['capturedInFull'], isFalse);
+      expect(before.structuredWidgetTree['capturedInFull'], isTrue);
       expect(captured.structuredWidgetTree['capturedInFull'], isTrue);
     });
   });

@@ -11,7 +11,7 @@
 - New: `Timeline.captureNextFrameInFull()` and `Timeline.captureRemainingFramesInFull()` describe every widget while its frame is current, for debugging. #194
   Passing frames describe their widgets when the report is written, so a `TextEditingController` or an `AnimationController` shows its value from the end of the test.
   Code that implements `Timeline` has to add both methods.
-  The widget inspector of the timeline report names both methods on frames that were not captured in full. #196
+  The widget inspector of the timeline report names both methods on frames that were not captured in full, which `TimelineEvent.structuredWidgetTree` tells in its new `capturedInFull` key. #196
 - Improvement: The `widgetTree` and `structuredWidgetTree` parameters of the `TimelineEvent` constructor are optional, which softens the breaking change of 0.23.0. #192
 
 ## 0.23.0
