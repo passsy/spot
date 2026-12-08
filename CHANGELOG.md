@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Breaking: spot no longer depends on `package:checks`, conditions are spot's own `Expectation`. #TBD
+- Breaking: spot no longer depends on `package:checks`, conditions are spot's own `Expectation`. #190
   Calls like `match: (it) => it.equals(3)` don't change, but code that names checks' types does.
   - `Subject<T>` becomes `Expectation<T>`, `TextStyleSubject` becomes `TextStyleExpectation`. `MatchProp<T>` is `void Function(Expectation<T>)`.
   - `null` is part of the value: `equals(null)` and `isNull()` accept it, every other condition fails with `actual: <null>`. `it.isNotNull().isGreaterThan(1)` still works, `it.isGreaterThan(1)` is enough.
