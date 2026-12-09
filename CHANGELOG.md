@@ -1,18 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.24.0
 
-- Fix: Passing tests no longer serialize the widget tree for every timeline event. #192
-  0.23.0 turned the whole tree into text and JSON while each event was added, which made large robot suites in the default `reportOnError` mode several times slower than with `TimelineMode.off`.
-  The text and structured trees are now built only when a report is written.
-  The "Tree text" tab lists the widgets with their properties, like `Text("Hello")`, instead of Flutter's element dump.
-- Improvement: In `reportOnError` mode, passing frames copy only the bounds and core render-object fields (`size`, `constraints`, `geometry`, `parentData`, scroll offset, animated opacity, selection) in one walk of the render tree. #194
-  The failing frame, and every frame in `TimelineMode.always` and `live`, still records the full render-object diagnostics.
-- New: `Timeline.captureNextFrameInFull()` and `Timeline.captureRemainingFramesInFull()` describe every widget while its frame is current, for debugging. #194
-  Passing frames describe their widgets when the report is written, so a `TextEditingController` or an `AnimationController` shows its value from the end of the test.
-  Code that implements `Timeline` has to add both methods.
-  The widget inspector of the timeline report names both methods on frames that were not captured in full, which `TimelineEvent.structuredWidgetTree` tells in its new `capturedInFull` key. #196
-- Improvement: The `widgetTree` and `structuredWidgetTree` parameters of the `TimelineEvent` constructor are optional, which softens the breaking change of 0.23.0. #192
+- Breaking: `Timeline` has two new methods, `captureNextFrameInFull()` and `captureRemainingFramesInFull()`, which custom implementations must add. #194
+- Fix: The timeline is fast again, even faster than before 0.23.0. #192 #194
+  Passing tests no longer serialize the widget tree for every event, only a written report does.
+  The "Tree text" tab now lists widgets with their properties instead of Flutter's element dump.
+- New: `Timeline.captureNextFrameInFull()` and `Timeline.captureRemainingFramesInFull()` record widget properties while the frame is current, e.g. a controller's value at that moment. #194 #196
+- Improvement: The `widgetTree` and `structuredWidgetTree` parameters of `TimelineEvent` are optional again. #192
 
 ## 0.23.0
 
