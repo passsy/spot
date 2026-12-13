@@ -30,6 +30,15 @@
 - Deprecated: `whereWidgetProp()`, `whereElementProp()` and `whereRenderObjectProp()`, which take a `bool` predicate. Use the `with*Prop()` methods with a condition, which also describe it in the failure message. #186
 - Deprecated: `getWidgetProp()`, `getElementProp()`, `getStateProp()`, `getRenderObjectProp()` and `getDiagnosticProp()` on `WidgetSelector`. They hide an `existsOnce()`, call `existsOnce().get*Prop()` instead. #186
 
+## 0.24.0
+
+- Breaking: `Timeline` has two new methods, `captureNextFrameInFull()` and `captureRemainingFramesInFull()`, which custom implementations must add. #194
+- Fix: The timeline is fast again, even faster than before 0.23.0. #192 #194
+  Passing tests no longer serialize the widget tree for every event, only a written report does.
+  The "Tree text" tab now lists widgets with their properties instead of Flutter's element dump.
+- New: `Timeline.captureNextFrameInFull()` and `Timeline.captureRemainingFramesInFull()` record widget properties while the frame is current, e.g. a controller's value at that moment. #194 #196
+- Improvement: The `widgetTree` and `structuredWidgetTree` parameters of `TimelineEvent` are optional again. #192
+
 ## 0.23.0
 
 - Breaking: spot now requires Dart 3.8 / Flutter 3.32. Jaspr, which renders the timeline report, is updated to 0.23. #157
