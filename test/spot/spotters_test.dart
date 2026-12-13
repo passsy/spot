@@ -1,7 +1,6 @@
 // ignore_for_file: deprecated_member_use_from_same_package, unused_result
 
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
@@ -14,9 +13,9 @@ void main() {
     spotTexts('hello').spotTexts('hello'); // deprecated
     spotSingleText('hello').spotSingleText('hello'); // deprecated
 
-    spotIcon(Icons.add).spotIcon(Icons.add);
-    spotIcons(Icons.add).spotIcons(Icons.add); // deprecated
-    spotSingleIcon(Icons.add).spotSingleIcon(Icons.add); // deprecated
+    spotIcon(_add).spotIcon(_add);
+    spotIcons(_add).spotIcons(_add); // deprecated
+    spotSingleIcon(_add).spotSingleIcon(_add); // deprecated
 
     spotWidget(_anyWidget).spotWidget(_anyWidget);
     spotWidgets(_anyWidget).spotWidgets(_anyWidget); // deprecated
@@ -33,3 +32,4 @@ void main() {
 final _anyElement = LeafRenderObjectElement(ErrorWidget('ex'));
 const _anyWidget = Center();
 const _key = ValueKey('key');
+const _add = IconData(0xe047, fontFamily: 'MaterialIcons');

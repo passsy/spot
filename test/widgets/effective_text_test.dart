@@ -1,17 +1,17 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
 import '../util/assert_error.dart';
+import '../util/test_app.dart';
 
 void main() {
   group('maxLines', () {
     testWidgets('effective maxLines success', (widgetTester) async {
       await widgetTester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Column(
             children: [
               Text(''),
@@ -58,7 +58,7 @@ void main() {
     });
 
     testWidgets('error shows actual maxLines count', (widgetTester) async {
-      await widgetTester.pumpWidget(MaterialApp(home: Text('')));
+      await widgetTester.pumpWidget(TestApp(home: Text('')));
       expect(
         () => spot<Text>().existsOnce().hasEffectiveMaxLines(5),
         throwsSpotErrorContaining([
@@ -71,7 +71,7 @@ void main() {
       widgetTester,
     ) async {
       await widgetTester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: DefaultTextStyle(
             style: TextStyle(),
             maxLines: 2,
@@ -91,13 +91,7 @@ void main() {
 
   group('textStyle', () {
     testWidgets('match default TextStyle', (widgetTester) async {
-      await widgetTester.pumpWidget(
-        MaterialApp(
-          themeMode: ThemeMode.dark,
-          theme: ThemeData.dark(),
-          home: Material(child: Text('')),
-        ),
-      );
+      await widgetTester.pumpWidget(TestApp(home: Text('')));
       spot<Text>()
           .existsOnce()
           .hasEffectiveTextStyleWhere((style) => style.fontSize.equals(14))
@@ -124,7 +118,7 @@ void main() {
 
     testWidgets('Read values from DefaultTextStyle', (widgetTester) async {
       await widgetTester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: DefaultTextStyle(
             style: TextStyle(
               fontSize: 20,
@@ -147,7 +141,7 @@ void main() {
 
     testWidgets('Errors show current values', (widgetTester) async {
       await widgetTester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: DefaultTextStyle(style: TextStyle(), child: Text('A')),
         ),
       );
@@ -195,7 +189,7 @@ void main() {
         letterSpacing: 2,
       );
       await widgetTester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: DefaultTextStyle(style: style, child: Text('')),
         ),
       );
@@ -212,7 +206,7 @@ void main() {
           letterSpacing: 2,
         );
         await widgetTester.pumpWidget(
-          MaterialApp(
+          TestApp(
             home: DefaultTextStyle(style: style, child: Text('')),
           ),
         );
@@ -242,7 +236,7 @@ void main() {
       );
 
       await widgetTester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Column(
             children: [
               Text('Great Text', style: TextStyle(fontSize: 20)),
@@ -280,7 +274,7 @@ void main() {
       );
 
       await widgetTester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: DefaultTextStyle(style: style, child: Text('Great Text')),
         ),
       );

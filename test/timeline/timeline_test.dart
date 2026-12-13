@@ -1,23 +1,27 @@
 // ignore_for_file: prefer_const_constructors
 
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
+import '../util/test_app.dart';
 import '../util/wasm_skips.dart';
+
+const _indigo = Color(0xFF3F51B5);
+const _yellow = Color(0xFFFFEB3B);
+const _red = Color(0xFFF44336);
 
 void main() {
   testWidgets('Add event', (_) async {
     final id = timeline.addEvent(
       details: 'details',
       eventType: 'type 1',
-      color: Colors.indigo,
+      color: _indigo,
     );
     final latestEvent = timeline.events.last;
     expect(latestEvent.details, 'details');
     expect(latestEvent.eventType.label, 'type 1');
-    expect(latestEvent.eventType.color, Colors.indigo);
+    expect(latestEvent.eventType.color, _indigo);
     expect(latestEvent.id, id);
   });
 
@@ -46,26 +50,26 @@ void main() {
     final id = timeline.addEvent(
       details: 'a',
       eventType: 'type 1',
-      color: Colors.yellow,
+      color: _yellow,
     );
     final a = timeline.events.first;
     expect(a.id, id);
     expect(a.details, 'a');
     expect(a.eventType.label, 'type 1');
-    expect(a.eventType.color, Colors.yellow);
+    expect(a.eventType.color, _yellow);
 
     timeline.updateEvent(
       id: id,
       details: 'b',
       eventType: 'type 2',
       description: 'asc',
-      color: Colors.red,
+      color: _red,
     );
     final b = timeline.events.first;
     expect(b.id, id);
     expect(b.details, 'b');
     expect(b.eventType.label, 'type 2');
-    expect(b.eventType.color, Colors.red);
+    expect(b.eventType.color, _red);
     expect(timeline.events, hasLength(1));
   });
 
@@ -100,7 +104,7 @@ void main() {
     tester,
   ) async {
     Widget app({required double width, required String text}) {
-      return MaterialApp(
+      return TestApp(
         home: Center(
           child: SizedBox(width: width, child: Text(text)),
         ),
@@ -144,7 +148,7 @@ void main() {
     'an event without a full-screen capture still copies its render objects',
     (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        TestApp(
           home: Center(
             child: RepaintBoundary(
               child: SizedBox(width: 120, child: Text('boxed')),
@@ -187,7 +191,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Center(child: SizedBox(width: 120, child: Text('frame'))),
       ),
     );
@@ -224,7 +228,7 @@ void main() {
     timeline.mode = TimelineMode.always;
     addTearDown(() => timeline.mode = TimelineMode.off);
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Center(child: SizedBox(width: 120, child: Text('frame'))),
       ),
     );
@@ -254,9 +258,17 @@ void main() {
     Future<TextEditingController> pumpTextField(WidgetTester tester) async {
       final controller = TextEditingController(text: 'first');
       addTearDown(controller.dispose);
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(body: TextField(controller: controller)),
+        TestApp(
+          home: EditableText(
+            controller: controller,
+            focusNode: focusNode,
+            style: const TextStyle(fontSize: 14, color: _indigo),
+            cursorColor: _indigo,
+            backgroundCursorColor: _yellow,
+          ),
         ),
       );
       return controller;
@@ -373,7 +385,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Center(child: SizedBox(width: 120, child: Text('frame'))),
       ),
     );

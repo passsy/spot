@@ -1,4 +1,3 @@
-/// @docImport 'package:flutter/material.dart';
 /// Loading fonts for widget tests.
 ///
 /// Fonts are read from disk and from the Flutter SDK, neither of which a
@@ -26,9 +25,9 @@ import 'package:spot/src/screenshot/load_fonts_web.dart'
 ///
 /// ## Why load Roboto by default?
 ///
-/// Widget test run with [TargetPlatform.android] by default. [MaterialApp] sets
+/// Widget test run with [TargetPlatform.android] by default. `MaterialApp` sets
 /// the Roboto fontFamily as default for [TargetPlatform.android] (see
-/// [Typography]). Loading the Roboto fontFamily therefore allows showing text
+/// `Typography`). Loading the Roboto fontFamily therefore allows showing text
 /// in the default scenario of a Flutter app.
 /// Fortunately, Robot is part of the Flutter SDK and can be loaded right away.
 ///

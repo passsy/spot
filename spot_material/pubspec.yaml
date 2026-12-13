@@ -1,0 +1,26 @@
+name: spot_material
+description: Material widget matchers for spot, the Flutter widget test toolkit.
+version: 0.1.0
+repository: https://github.com/passsy/spot/tree/main/spot_material
+issue_tracker: https://github.com/passsy/spot/issues
+
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+  # 3.35 introduced RadioGroup and RawRadio, which the Radio matchers read
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  # 0.23.0 is the first spot without these matchers, older versions clash with them
+  spot: ">=0.23.0 <1.0.0"
+
+dev_dependencies:
+  lint: ^2.1.0
+
+dependency_overrides:
+  # shortcut: develops against the spot in this repository, remove before publishing spot_material
+  spot:
+    path: ../

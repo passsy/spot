@@ -1,37 +1,41 @@
 // ignore_for_file: avoid_unnecessary_containers, prefer_const_constructors
 
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import 'util/test_app.dart';
 
 void main() {
   testWidgets('narrow down search down the tree', (tester) async {
     timeline.mode = TimelineMode.always;
     await loadAppFonts();
     await tester.pumpWidget(
-      MaterialApp(
+      TestApp(
         home: Container(
-          child: Scaffold(
-            appBar: AppBar(
-              title: DefaultTextStyle.merge(maxLines: 2, child: Text('Pepe')),
-              actions: [
-                Wrap(
-                  children: [
-                    Container(
-                      child: Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: IconButton(
-                          icon: const Icon(Icons.home),
-                          onPressed: () {},
+          child: Column(
+            children: [
+              // app bar
+              Row(
+                children: [
+                  DefaultTextStyle.merge(maxLines: 2, child: Text('Pepe')),
+                  Wrap(
+                    children: [
+                      Container(
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: GestureDetector(
+                            onTap: () {},
+                            child: const Icon(_home),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                IconButton(icon: const Icon(Icons.home), onPressed: () {}),
-              ],
-            ),
+                    ],
+                  ),
+                  GestureDetector(onTap: () {}, child: const Icon(_home)),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -39,31 +43,33 @@ void main() {
 
     spot<Text>().first().existsOnce().hasText('Pepe');
 
-    final WidgetSelector<Scaffold> scaffold = spot<MaterialApp>()
-        .spot<Scaffold>();
-    final appBar = scaffold.spot<AppBar>();
+    final WidgetSelector<Column> page = spot<TestApp>().spot<Column>();
+    final appBar = page.spot<Row>();
 
-    final container = scaffold.spot<Container>()..existsOnce();
+    final container = page.spot<Container>()..existsOnce();
 
     appBar
-        .spotIcon(Icons.home, parents: [spot<IconButton>(), container])
+        .spotIcon(_home, parents: [spot<GestureDetector>(), container])
         .existsOnce();
 
     appBar
-        .spot<IconButton>(children: [spotIcon(Icons.settings)])
+        .spot<GestureDetector>(children: [spotIcon(_settings)])
         .doesNotExist();
 
     timeline.addEvent(details: 'myEvent', eventType: 'myEvent');
 
     appBar
-        .spotIcon(Icons.settings, parents: [spot<IconButton>()])
+        .spotIcon(_settings, parents: [spot<GestureDetector>()])
         .doesNotExist();
 
     appBar
-        .spotIcon(Icons.home, parents: [spot<IconButton>()])
+        .spotIcon(_home, parents: [spot<GestureDetector>()])
         .existsExactlyNTimes(2);
 
     // finder alternative
-    // expect(find.byIcon(Icons.settings), findsOneWidget);
+    // expect(find.byIcon(_settings), findsOneWidget);
   });
 }
+
+const _home = IconData(0xe318, fontFamily: 'MaterialIcons');
+const _settings = IconData(0xe57f, fontFamily: 'MaterialIcons');

@@ -1,8 +1,9 @@
 import 'package:flutter/gestures.dart';
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import '../util/test_app.dart';
 
 // Regression for https://github.com/passsy/spot/issues/164
 //
@@ -47,8 +48,8 @@ void main() {
     var taps = 0;
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: ElevatedButton(onPressed: () => taps++, child: const Text('tap')),
+      TestApp(
+        home: GestureDetector(onTap: () => taps++, child: const Text('tap')),
       ),
     );
 
@@ -56,17 +57,17 @@ void main() {
     // the button itself is tappable. tester.tap would auto-allocate id 1,
     // which is poisoned.
     final gesture = await tester.startGesture(
-      tester.getCenter(find.byType(ElevatedButton)),
+      tester.getCenter(find.byType(GestureDetector)),
       pointer: 424242,
     );
     await gesture.up();
     await tester.pump();
     expect(taps, 1, reason: 'precondition: the button must be tappable');
 
-    await act.tap(spot<ElevatedButton>());
+    await act.tap(spot<GestureDetector>());
     expect(taps, 2);
 
-    await act.tapAt(tester.getCenter(find.byType(ElevatedButton)));
+    await act.tapAt(tester.getCenter(find.byType(GestureDetector)));
     expect(taps, 3);
   });
 }

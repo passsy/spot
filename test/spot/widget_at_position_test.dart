@@ -1,17 +1,18 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import '../util/test_app.dart';
 
 void main() {
   testWidgets('atPosition finds widgets on hit-test path', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      const TestApp(
         home: Center(
           child: SizedBox(
             width: 100,
             height: 100,
-            child: ColoredBox(key: ValueKey('target'), color: Colors.green),
+            child: ColoredBox(key: ValueKey('target'), color: _green),
           ),
         ),
       ),
@@ -28,12 +29,12 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      const TestApp(
         home: Center(
           child: SizedBox(
             width: 100,
             height: 100,
-            child: ColoredBox(key: ValueKey('target'), color: Colors.green),
+            child: ColoredBox(key: ValueKey('target'), color: _green),
           ),
         ),
       ),
@@ -51,18 +52,18 @@ void main() {
 
   testWidgets('atPosition filters typed selectors', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      const TestApp(
         home: Row(
           children: [
             SizedBox(
               width: 100,
               height: 100,
-              child: ColoredBox(key: ValueKey('blue'), color: Colors.blue),
+              child: ColoredBox(key: ValueKey('blue'), color: _blue),
             ),
             SizedBox(
               width: 100,
               height: 100,
-              child: ColoredBox(key: ValueKey('green'), color: Colors.green),
+              child: ColoredBox(key: ValueKey('green'), color: _green),
             ),
           ],
         ),
@@ -74,12 +75,12 @@ void main() {
         .atPosition(const Offset(150, 300));
     selector.existsOnce();
     final box = selector.snapshotWidget();
-    expect(box.color, Colors.green);
+    expect(box.color, _green);
   });
 
   testWidgets('atPosition preserves tree order', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      const TestApp(
         home: Center(
           child: SizedBox(
             key: ValueKey('outer'),
@@ -89,7 +90,7 @@ void main() {
               key: ValueKey('inner'),
               width: 100,
               height: 100,
-              child: ColoredBox(color: Colors.green),
+              child: ColoredBox(color: _green),
             ),
           ),
         ),
@@ -109,7 +110,7 @@ void main() {
 
   testWidgets('withParent keeps the order from atPosition', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      const TestApp(
         home: Center(
           child: SizedBox(
             key: ValueKey('outer'),
@@ -119,7 +120,7 @@ void main() {
               key: ValueKey('inner'),
               width: 100,
               height: 100,
-              child: ColoredBox(color: Colors.green),
+              child: ColoredBox(color: _green),
             ),
           ),
         ),
@@ -136,10 +137,11 @@ void main() {
   });
 
   testWidgets('atPosition returns no widgets outside the view', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: ColoredBox(color: Colors.green)),
-    );
+    await tester.pumpWidget(const TestApp(home: ColoredBox(color: _green)));
 
     spot<ColoredBox>().atPosition(const Offset(-1, -1)).doesNotExist();
   });
 }
+
+const _green = Color(0xFF4CAF50);
+const _blue = Color(0xFF2196F3);

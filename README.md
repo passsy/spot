@@ -481,6 +481,7 @@ A picture is worth a thousand lines of code.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+import 'package:spot_material/spot_material.dart';
 
 void main() {
   testWidgets('Widget test with spot', (tester) async {
@@ -547,6 +548,7 @@ To check the presence or absence of a widget without failing the test, use `isPr
 They return a `bool` instead of throwing, allowing test logic to branch on the presence or absence of a widget.
 Quantity constraints are ignored because these methods only check whether at least one widget matches the selector.
 Use `countWidgets()` to read the exact number of matching widgets.
+The `Tooltip` matchers come from [spot_material](#material-matchers).
 
 ```dart
 if (spot<Tooltip>().withMessage('Open navigation menu').isPresent()) {
@@ -566,6 +568,7 @@ final hasAtLeastTwoButtons = spot<ElevatedButton>().countWidgets() >= 2;
 
 The property matchers allow asserting on the properties of the widgets.
 You don't have to use `expect()`, instead you can use the `has*`/`is*` matchers directly.
+The `Tooltip` matchers in these examples come from [spot_material](#material-matchers).
 
 ```dart
 spot<Tooltip>()
@@ -591,7 +594,7 @@ spot<AppBar>().spot<Tooltip>().existsAtLeastOnce()
 #### Property readers
 
 Instead of asserting, read the raw property values to pass them into other functions.
-Each `has*` matcher has a `get*` counterpart on `WidgetMatcher`.
+Most `has*` matchers have a `get*` counterpart on `WidgetMatcher`.
 
 ```dart
 final message = spot<Tooltip>().existsOnce().getMessage();
@@ -652,6 +655,24 @@ Diagnostic properties, the ones Flutter's widget inspector shows, are read by na
 final message = spot<Tooltip>().existsOnce().getDiagnosticProp<String>('message');
 ```
 
+### Material matchers
+
+spot ships matchers for the widgets of `package:flutter/widgets.dart`, like `Text`, `Icon` or `Container`.
+The matchers of Material widgets like `ElevatedButton`, `TextField` or `Tooltip` live in the separate package [spot_material](https://github.com/passsy/spot/tree/main/spot_material), because Flutter moves Material out of the framework.
+
+```yaml
+dev_dependencies:
+  spot: ^0.23.0
+  spot_material: ^0.1.0
+```
+
+```dart
+import 'package:spot_material/spot_material.dart';
+
+spot<Tooltip>().existsOnce().hasMessage('Favorite');
+spot<ElevatedButton>().withEnabled(true).existsOnce();
+```
+
 ### Debug slow selectors
 
 Call `snapshot()` when you need to inspect the widgets a selector found.
@@ -670,7 +691,7 @@ Use it to debug selector caching, compare performance before and after a selecto
 The exact numbers are implementation details and can change between spot versions.
 
 ```dart
-final stats = spot<ListTile>().withText('Settings').snapshot().queryStats;
+final stats = spot<ListTile>(children: [spotText('Settings')]).snapshot().queryStats;
 
 expect(stats.totalChecks, lessThan(1000));
 expect(stats.cacheHits, greaterThan(0));
@@ -682,6 +703,7 @@ print('Cache ratio: ${stats.cacheRatio}');
 It is recommended to use matchers instead of selectors once you have narrowed down the search space to the widget you want to assert on.
 This makes the error messages much clearer.
 Instead of `widget not found` you'll get `Found ToolTip with message 'Settings' but expected 'Favorite'` as error message.
+The `Tooltip` matchers come from [spot_material](#material-matchers).
 
 ```dart
 // DON'T

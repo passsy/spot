@@ -1,5 +1,4 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// A widget designed to simulate hit test limitations on `widgetToCover`
 /// by covering it either entirely or partially with a grid.
@@ -73,10 +72,10 @@ class _PokeTestWidgetState extends State<PokeTestWidget> {
                             width: constraints.maxWidth / widget.columns,
                             height: constraints.maxHeight / widget.rows,
                             color: isPokable
-                                ? Colors.transparent
+                                ? const Color(0x00000000)
                                 : ((row + col).isEven
-                                      ? Colors.white
-                                      : Colors.black),
+                                      ? const Color(0xFFFFFFFF)
+                                      : const Color(0xFF000000)),
                           ),
                         );
                       }),

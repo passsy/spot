@@ -1,6 +1,7 @@
 import 'package:dartx/dartx.dart';
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+
+import '../../util/test_app.dart';
 
 class DragUntilVisibleSingleDirectionTestWidget extends StatelessWidget {
   const DragUntilVisibleSingleDirectionTestWidget({
@@ -24,7 +25,7 @@ class DragUntilVisibleSingleDirectionTestWidget extends StatelessWidget {
         child: Container(
           key: ValueKey('item-$index'),
           height: 100,
-          color: index.isEven ? Colors.red : Colors.blue,
+          color: index.isEven ? _red : _blue,
           child: Center(child: Text('Item at index: $index')),
         ),
       );
@@ -71,20 +72,15 @@ class DragUntilVisibleSingleDirectionTestWidget extends StatelessWidget {
               ? 'Column'
               : 'Row'
         : 'ListView';
-    return MaterialApp(
-      home: Scaffold(
-        appBar: AppBar(title: Text('$direction Scrollable ($childType)')),
-        body: Center(
-          child: SizedBox(
-            height: 800,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 500,
-                  maxHeight: 450,
-                ),
-                child: child,
-              ),
+    return _Page(
+      title: '$direction Scrollable ($childType)',
+      body: Center(
+        child: SizedBox(
+          height: 800,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 500, maxHeight: 450),
+              child: child,
             ),
           ),
         ),
@@ -117,7 +113,7 @@ class NestedScrollDragUntilVisibleTestWidget extends StatelessWidget {
           height: 150,
           decoration: BoxDecoration(
             border: Border.all(),
-            color: index.isEven ? Colors.blueGrey : Colors.white38,
+            color: index.isEven ? _blueGrey : _white38,
           ),
           child: Padding(
             padding: const EdgeInsets.only(bottom: 8.0),
@@ -129,7 +125,7 @@ class NestedScrollDragUntilVisibleTestWidget extends StatelessWidget {
 
     final parents = List.generate(3, (index) {
       return ColoredBox(
-        color: index.isEven ? Colors.blueAccent : Colors.greenAccent,
+        color: index.isEven ? _blueAccent : _greenAccent,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -149,24 +145,18 @@ class NestedScrollDragUntilVisibleTestWidget extends StatelessWidget {
       );
     });
 
-    return MaterialApp(
-      home: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            'Nested Scroll in ${axis == Axis.vertical ? 'Column' : 'Row'}',
-          ),
-        ),
-        body: SizedBox(
-          height: 800,
-          child: SingleChildScrollView(
-            scrollDirection: axis,
-            child: Flex(
-              direction: axis,
-              mainAxisSize: MainAxisSize.min,
-              children: parents.mapIndexed((index, child) {
-                return child;
-              }).toList(),
-            ),
+    return _Page(
+      title: 'Nested Scroll in ${axis == Axis.vertical ? 'Column' : 'Row'}',
+      body: SizedBox(
+        height: 800,
+        child: SingleChildScrollView(
+          scrollDirection: axis,
+          child: Flex(
+            direction: axis,
+            mainAxisSize: MainAxisSize.min,
+            children: parents.mapIndexed((index, child) {
+              return child;
+            }).toList(),
           ),
         ),
       ),
@@ -200,30 +190,25 @@ class DragUntilVisibleTappableTestWidget extends StatelessWidget {
         child: Container(
           width: axis == Axis.horizontal ? mainAxisItemSize : null,
           height: axis == Axis.vertical ? mainAxisItemSize : null,
-          color: index.isEven ? Colors.red : Colors.blue,
+          color: index.isEven ? _red : _blue,
           child: Center(child: Text('Item at index: $index')),
         ),
       );
     });
 
     final direction = axis == Axis.vertical ? 'Vertical' : 'Horizontal';
-    return MaterialApp(
-      home: Scaffold(
-        appBar: AppBar(title: Text('$direction Tappable Scrollable')),
-        body: Center(
-          child: SizedBox(
-            height: 800,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 500,
-                  maxHeight: 450,
-                ),
-                child: ListView.builder(
-                  scrollDirection: axis,
-                  itemCount: items.length,
-                  itemBuilder: (_, index) => items[index],
-                ),
+    return _Page(
+      title: '$direction Tappable Scrollable',
+      body: Center(
+        child: SizedBox(
+          height: 800,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 500, maxHeight: 450),
+              child: ListView.builder(
+                scrollDirection: axis,
+                itemCount: items.length,
+                itemBuilder: (_, index) => items[index],
               ),
             ),
           ),
@@ -271,7 +256,7 @@ class DragInObscuredAreaTestWidget extends StatelessWidget {
       return Container(
         key: ValueKey('item-$index'),
         height: itemHeight,
-        color: index.isEven ? Colors.red : Colors.blue,
+        color: index.isEven ? _red : _blue,
         child: Center(child: Text('Item at index: $index')),
       );
     });
@@ -287,42 +272,40 @@ class DragInObscuredAreaTestWidget extends StatelessWidget {
       );
     }
 
-    return MaterialApp(
-      home: Scaffold(
-        body: Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerDown: onPointerDown,
-          child: Center(
-            child: SizedBox(
-              width: 500,
-              height: scrollableHeight,
-              child: Stack(
-                children: [
-                  ListView.builder(
-                    itemCount: items.length,
-                    itemBuilder: (_, index) => items[index],
+    return _Page(
+      body: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: onPointerDown,
+        child: Center(
+          child: SizedBox(
+            width: 500,
+            height: scrollableHeight,
+            child: Stack(
+              children: [
+                ListView.builder(
+                  itemCount: items.length,
+                  itemBuilder: (_, index) => items[index],
+                ),
+                if (topBannerHeight > 0)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: topBannerHeight,
+                    child: banner(onTap: onTopBannerTap, label: 'TOP BANNER'),
                   ),
-                  if (topBannerHeight > 0)
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: topBannerHeight,
-                      child: banner(onTap: onTopBannerTap, label: 'TOP BANNER'),
+                if (bottomBannerHeight > 0)
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: bottomBannerHeight,
+                    child: banner(
+                      onTap: onBottomBannerTap,
+                      label: 'BOTTOM BANNER',
                     ),
-                  if (bottomBannerHeight > 0)
-                    Positioned(
-                      bottom: 0,
-                      left: 0,
-                      right: 0,
-                      height: bottomBannerHeight,
-                      child: banner(
-                        onTap: onBottomBannerTap,
-                        label: 'BOTTOM BANNER',
-                      ),
-                    ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -388,13 +371,13 @@ class CrossAxisNestedScrollableTestWidgetState
         key: ValueKey('tile-$index'),
         width: widget.innerAxis == Axis.horizontal ? 100 : 400,
         height: widget.innerAxis == Axis.vertical ? 100 : 400,
-        color: index.isEven ? Colors.red : Colors.blue,
+        color: index.isEven ? _red : _blue,
       );
       final avatar = Container(
         key: ValueKey('avatar-$index'),
         width: 40,
         height: 40,
-        color: Colors.amber,
+        color: _amber,
         child: Center(child: Text('$index')),
       );
       return SizedBox(
@@ -460,14 +443,42 @@ class CrossAxisNestedScrollableTestWidgetState
             ],
           );
 
-    return MaterialApp(
-      home: Scaffold(
-        appBar: AppBar(title: const Text('Cross-axis nested')),
-        body: SingleChildScrollView(
-          controller: outerController,
-          scrollDirection: outerAxis,
-          child: outerChild,
-        ),
+    return _Page(
+      title: 'Cross-axis nested',
+      body: SingleChildScrollView(
+        controller: outerController,
+        scrollDirection: outerAxis,
+        child: outerChild,
+      ),
+    );
+  }
+}
+
+const _red = Color(0xFFF44336);
+const _blue = Color(0xFF2196F3);
+const _blueGrey = Color(0xFF607D8B);
+const _white38 = Color(0x62FFFFFF);
+const _blueAccent = Color(0xFF448AFF);
+const _greenAccent = Color(0xFF69F0AE);
+const _amber = Color(0xFFFFC107);
+
+/// A page with an optional title bar as tall as a Material app bar, so the
+/// body is laid out where the tests expect it.
+class _Page extends StatelessWidget {
+  const _Page({this.title, required this.body});
+
+  final String? title;
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = this.title;
+    return TestApp(
+      home: Column(
+        children: [
+          if (title != null) SizedBox(height: 56, child: Text(title)),
+          Expanded(child: body),
+        ],
       ),
     );
   }

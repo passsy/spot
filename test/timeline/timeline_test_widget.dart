@@ -1,7 +1,12 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import '../util/test_app.dart';
+
+const _add = IconData(0xe047, fontFamily: 'MaterialIcons');
+const _remove = IconData(0xe516, fontFamily: 'MaterialIcons');
+const _clear = IconData(0xe168, fontFamily: 'MaterialIcons');
 
 /// Taps the counter up and down, recording [tapCounterEvents].
 ///
@@ -10,23 +15,23 @@ import 'package:spot/spot.dart';
 // ignore: prefer_function_declarations_over_variables
 final Future<void> Function(WidgetTester tester) tapCounter = (tester) async {
   await tester.pumpWidget(const TimelineTestWidget());
-  spotIcon(Icons.add).existsOnce();
+  spotIcon(_add).existsOnce();
   spotText('Counter: 3').existsOnce();
-  await act.tap(spotIcon(Icons.add));
+  await act.tap(spotIcon(_add));
   spotText('Counter: 4').existsOnce();
-  await act.tap(spotIcon(Icons.remove));
+  await act.tap(spotIcon(_remove));
   spotText('Counter: 3').existsOnce();
 };
 
 /// The events [tapCounter] records, `act.tap` asserts its target first.
 final tapCounterEvents = [
-  'Assertion: ${spotIcon(Icons.add).toStringBreadcrumb()} exists once.',
+  'Assertion: ${spotIcon(_add).toStringBreadcrumb()} exists once.',
   'Assertion: ${spotText('Counter: 3')} exists once.',
-  'Assertion: ${spotIcon(Icons.add).toStringBreadcrumb()} exists once.',
-  'Tap Event: Tap ${spotIcon(Icons.add).toStringBreadcrumb()}',
+  'Assertion: ${spotIcon(_add).toStringBreadcrumb()} exists once.',
+  'Tap Event: Tap ${spotIcon(_add).toStringBreadcrumb()}',
   'Assertion: ${spotText('Counter: 4')} exists once.',
-  'Assertion: ${spotIcon(Icons.remove).toStringBreadcrumb()} exists once.',
-  'Tap Event: Tap ${spotIcon(Icons.remove).toStringBreadcrumb()}',
+  'Assertion: ${spotIcon(_remove).toStringBreadcrumb()} exists once.',
+  'Tap Event: Tap ${spotIcon(_remove).toStringBreadcrumb()}',
   'Assertion: ${spotText('Counter: 3')} exists once.',
 ];
 
@@ -42,40 +47,33 @@ class _TimelineTestWidgetState extends State<TimelineTestWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      home: Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.blueAccent,
-          title: const Text('Home'),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.add),
-              onPressed: () {
-                setState(() {
-                  _counter++;
-                });
-              },
+    return TestApp(
+      home: Column(
+        children: [
+          ColoredBox(
+            color: const Color(0xFF448AFF),
+            child: SizedBox(
+              height: 56,
+              child: Row(
+                children: [
+                  const Expanded(child: Text('Home')),
+                  _button(_add, () => _counter++),
+                  _button(_remove, () => _counter--),
+                  _button(_clear, () => _counter = 0),
+                ],
+              ),
             ),
-            IconButton(
-              icon: const Icon(Icons.remove),
-              onPressed: () {
-                setState(() {
-                  _counter--;
-                });
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.clear),
-              onPressed: () {
-                setState(() {
-                  _counter = 0;
-                });
-              },
-            ),
-          ],
-        ),
-        body: Center(child: Text('Counter: $_counter')),
+          ),
+          Expanded(child: Center(child: Text('Counter: $_counter'))),
+        ],
       ),
+    );
+  }
+
+  Widget _button(IconData icon, void Function() onTap) {
+    return GestureDetector(
+      onTap: () => setState(onTap),
+      child: Padding(padding: const EdgeInsets.all(8), child: Icon(icon)),
     );
   }
 }

@@ -2,15 +2,14 @@ import 'dart:async';
 
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
-// material_ui requires Flutter 3.47, spot still supports Flutter 3.22
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/act/act_tap.dart';
 import 'package:spot/src/act/gestures.dart';
 import 'package:spot/src/screenshot/screenshot_annotator.dart';
 import 'package:spot/src/spot/widget_location.dart';
+import 'package:spot/src/utils/spot_colors.dart';
 
 /// Top level entry point to interact with widgets on the screen.
 ///
@@ -133,7 +132,7 @@ class Act {
             eventType: 'Tap Event',
             details: 'Tap ${selector.toStringBreadcrumb()}$partial',
             screenshot: screenshot,
-            color: partialWarning == null ? Colors.blue : Colors.purple,
+            color: partialWarning == null ? SpotColors.blue : SpotColors.purple,
           );
         }
 
@@ -242,7 +241,7 @@ class Act {
                 '\n\n'
                 'Widgets at position: $allWidgets',
             screenshot: screenshot,
-            color: Colors.blue,
+            color: SpotColors.blue,
           );
         }
         // Use a fresh pointer id, see Act.tap for why pointer 0 must not be
@@ -414,7 +413,7 @@ class Act {
               eventType: 'Drag Event',
               details: details,
               screenshot: screenshot,
-              color: Colors.blue,
+              color: SpotColors.blue,
             );
           }
         }
@@ -440,7 +439,7 @@ class Act {
               eventType: 'Drag Error Event',
               details: details,
               screenshot: screenshot,
-              color: Colors.red,
+              color: SpotColors.red,
             );
           }
         }

@@ -1,48 +1,49 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 
+import '../util/test_app.dart';
+
 void main() {
   testWidgets('WidgetMatcher public API', (tester) async {
-    await tester.pumpWidget(const MaterialApp());
-    final app = spot<MaterialApp>();
+    await tester.pumpWidget(const TestApp(home: SizedBox()));
+    final app = spot<TestApp>();
     final snapshot = app.snapshot();
-    final WidgetMatcher<MaterialApp> matcher = snapshot.single;
-    final MaterialApp widget = matcher.widget;
-    expect(widget, isA<MaterialApp>());
+    final WidgetMatcher<TestApp> matcher = snapshot.single;
+    final TestApp widget = matcher.widget;
+    expect(widget, isA<TestApp>());
     final Element element = matcher.element;
     expect(element, isA<Element>());
-    final WidgetSelector<MaterialApp> selector = matcher.selector;
-    expect(selector, isA<WidgetSelector<MaterialApp>>());
-    final WidgetMatcher<MaterialApp> hasWidgetProp = matcher.hasWidgetProp(
+    final WidgetSelector<TestApp> selector = matcher.selector;
+    expect(selector, isA<WidgetSelector<TestApp>>());
+    final WidgetMatcher<TestApp> hasWidgetProp = matcher.hasWidgetProp(
       prop: widgetProp('null', _getNullWidgetProp),
       match: (it) => it.isNull(),
     );
-    expect(hasWidgetProp, isA<WidgetMatcher<MaterialApp>>());
+    expect(hasWidgetProp, isA<WidgetMatcher<TestApp>>());
 
     final Widget? getWidgetProp = matcher.getWidgetProp(
       widgetProp('null', _getNullWidgetProp),
     );
     expect(getWidgetProp, isNull);
 
-    final WidgetMatcher<MaterialApp> hasElementProp = matcher.hasElementProp(
+    final WidgetMatcher<TestApp> hasElementProp = matcher.hasElementProp(
       prop: elementProp('null', _getNullWidgetProp),
       match: (it) => it.isNull(),
     );
-    expect(hasElementProp, isA<WidgetMatcher<MaterialApp>>());
+    expect(hasElementProp, isA<WidgetMatcher<TestApp>>());
 
     final Widget? getElementProp = matcher.getElementProp(
       elementProp('null', _getNullWidgetProp),
     );
     expect(getElementProp, isNull);
 
-    final WidgetMatcher<MaterialApp> hasRenderObjectProp = matcher
+    final WidgetMatcher<TestApp> hasRenderObjectProp = matcher
         .hasRenderObjectProp(
           prop: renderObjectProp('null', _getNullWidgetProp),
           match: (it) => it.isNull(),
         );
-    expect(hasRenderObjectProp, isA<WidgetMatcher<MaterialApp>>());
+    expect(hasRenderObjectProp, isA<WidgetMatcher<TestApp>>());
 
     final Widget? getRenderObjectProp = matcher.getRenderObjectProp(
       renderObjectProp('null', _getNullWidgetProp),
@@ -51,10 +52,10 @@ void main() {
   });
 
   testWidgets('MultiWidgetMatcher public API', (tester) async {
-    await tester.pumpWidget(const MaterialApp());
-    final app = spot<MaterialApp>();
+    await tester.pumpWidget(const TestApp(home: SizedBox()));
+    final app = spot<TestApp>();
     final snapshot = app.snapshot();
-    final MultiWidgetMatcher<MaterialApp> matcher = snapshot.multi;
+    final MultiWidgetMatcher<TestApp> matcher = snapshot.multi;
 
     final List<Widget> widgets = matcher.widgets;
     expect(widgets, isA<List<Widget>>());
@@ -62,31 +63,31 @@ void main() {
     final List<Element> elements = matcher.elements;
     expect(elements, isA<List<Element>>());
     expect(elements, hasLength(1));
-    final WidgetSelector<MaterialApp> selectors = matcher.selector;
-    expect(selectors, isA<WidgetSelector<MaterialApp>>());
-    final List<WidgetMatcher<MaterialApp>> discovered = matcher.discovered;
-    expect(discovered, isA<List<WidgetMatcher<MaterialApp>>>());
+    final WidgetSelector<TestApp> selectors = matcher.selector;
+    expect(selectors, isA<WidgetSelector<TestApp>>());
+    final List<WidgetMatcher<TestApp>> discovered = matcher.discovered;
+    expect(discovered, isA<List<WidgetMatcher<TestApp>>>());
     expect(discovered, hasLength(1));
 
-    final MultiWidgetMatcher<MaterialApp> all = matcher.all((
-      WidgetMatcher<MaterialApp> widget,
+    final MultiWidgetMatcher<TestApp> all = matcher.all((
+      WidgetMatcher<TestApp> widget,
     ) {
       widget.hasWidgetProp(
         prop: widgetProp('null', _getNullWidgetProp),
         match: (it) => it.isNull(),
       );
     });
-    expect(all, isA<MultiWidgetMatcher<MaterialApp>>());
+    expect(all, isA<MultiWidgetMatcher<TestApp>>());
 
-    final MultiWidgetMatcher<MaterialApp> any = matcher.any((
-      WidgetMatcher<MaterialApp> widget,
+    final MultiWidgetMatcher<TestApp> any = matcher.any((
+      WidgetMatcher<TestApp> widget,
     ) {
       widget.hasWidgetProp(
         prop: widgetProp('null', _getNullWidgetProp),
         match: (it) => it.isNull(),
       );
     });
-    expect(any, isA<MultiWidgetMatcher<MaterialApp>>());
+    expect(any, isA<MultiWidgetMatcher<TestApp>>());
   });
 }
 

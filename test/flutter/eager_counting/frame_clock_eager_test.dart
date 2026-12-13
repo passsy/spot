@@ -1,7 +1,8 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/src/flutter/frame_clock.dart';
+
+import '../../util/test_app.dart';
 
 void main() {
   testWidgets('counting before the test counts every frame', (tester) async {
@@ -9,8 +10,8 @@ void main() {
     // flutter_test_config.dart next to this file introduced spot before the
     // test began, so they are in the count anyway, behind the tree-reset
     // frame flutter_test renders before the body.
-    await tester.pumpWidget(const MaterialApp(home: Text('a')));
-    await tester.pumpWidget(const MaterialApp(home: Text('b')));
+    await tester.pumpWidget(const TestApp(home: Text('a')));
+    await tester.pumpWidget(const TestApp(home: Text('b')));
 
     expect(FrameClock.frameNumberInTest, 3);
   });

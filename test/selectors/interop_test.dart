@@ -1,20 +1,21 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import '../util/test_app.dart';
 
 void main() {
   group('finder to spot', () {
     testWidgets('spot with concrete type', (tester) async {
-      await tester.pumpWidget(MaterialApp(home: Text('a')));
+      await tester.pumpWidget(TestApp(home: Text('a')));
 
       find.byType(Text).spot<Text>().existsOnce().hasText('a');
     });
 
     testWidgets('spot with any type', (tester) async {
-      await tester.pumpWidget(MaterialApp(home: Text('a')));
+      await tester.pumpWidget(TestApp(home: Text('a')));
 
       find
           .byType(Text)
@@ -60,24 +61,24 @@ void main() {
 
   group('spot to finder', () {
     testWidgets('multi layer spot', (tester) async {
-      await tester.pumpWidget(MaterialApp(home: Text('a')));
+      await tester.pumpWidget(TestApp(home: Text('a')));
 
-      final text = spot<MaterialApp>().spot<Text>()..existsOnce().hasText('a');
+      final text = spot<TestApp>().spot<Text>()..existsOnce().hasText('a');
       expect(text.finder, findsOneWidget);
     });
   });
 
   group('.spotFinder()', () {
     testWidgets('with any type', (tester) async {
-      await tester.pumpWidget(MaterialApp(home: Text('a')));
+      await tester.pumpWidget(TestApp(home: Text('a')));
 
-      spot<MaterialApp>().spotFinder(find.text('a')).existsOnce();
+      spot<TestApp>().spotFinder(find.text('a')).existsOnce();
     });
 
     testWidgets('with generic type', (tester) async {
-      await tester.pumpWidget(MaterialApp(home: Text('a')));
+      await tester.pumpWidget(TestApp(home: Text('a')));
 
-      spot<MaterialApp>()
+      spot<TestApp>()
           .spotFinder<Text>(find.text('a'))
           .existsOnce()
           .hasText('a');

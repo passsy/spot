@@ -1,7 +1,8 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
+
+import '../util/test_app.dart';
 
 /// How long the panel takes to open.
 ///
@@ -46,18 +47,16 @@ class ExpanderState extends State<Expander>
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      home: Scaffold(
-        body: Center(
-          child: AnimatedBuilder(
-            animation: controller,
-            builder: (context, child) {
-              return Opacity(
-                opacity: controller.value,
-                child: Text(controller.value == 1 ? 'expanded' : 'collapsed'),
-              );
-            },
-          ),
+    return TestApp(
+      home: Center(
+        child: AnimatedBuilder(
+          animation: controller,
+          builder: (context, child) {
+            return Opacity(
+              opacity: controller.value,
+              child: Text(controller.value == 1 ? 'expanded' : 'collapsed'),
+            );
+          },
         ),
       ),
     );
