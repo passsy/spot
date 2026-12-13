@@ -1,12 +1,111 @@
 # Changelog
 
-## Unreleased
+## 0.24.0
 
-- New: `WidgetSelector<AnyText>.whereIsEditable()` and `whereIsNotEditable()` filter text matches by whether they come from an editable text input.
+- Breaking: `Timeline` has two new methods, `captureNextFrameInFull()` and `captureRemainingFramesInFull()`, which custom implementations must add. #194
+- Fix: The timeline is fast again, even faster than before 0.23.0. #192 #194
+  Passing tests no longer serialize the widget tree for every event, only a written report does.
+  The "Tree text" tab now lists widgets with their properties instead of Flutter's element dump.
+- New: `Timeline.captureNextFrameInFull()` and `Timeline.captureRemainingFramesInFull()` record widget properties while the frame is current, e.g. a controller's value at that moment. #194 #196
+- Improvement: The `widgetTree` and `structuredWidgetTree` parameters of `TimelineEvent` are optional again. #192
+
+## 0.23.0
+
+- Breaking: spot now requires Dart 3.8 / Flutter 3.32. Jaspr, which renders the timeline report, is updated to 0.23. #157
+- Breaking: `TimelineEvent` has new required constructor parameters (`frameNumber`, `renderedFrameNumber`, `testWorkMicros`, `frameClockStep`, `totalGenerationMicros`, `totalTestWorkMicros`, `wallTime`, `widgetTree`, `structuredWidgetTree`). Only affects code that creates events or implements `Timeline`. #157
+- Breaking: `WidgetTreeNode.addChild` throws a `StateError` on nodes of a snapshot. Nodes created with the `WidgetTreeNode` constructor still accept children. #184
+
+### Timeline
+
+- New: The HTML timeline report is a workbench: a filmstrip of the recorded frames, the capture with the selected widget outlined, a searchable widget tree, the source of the triggering line and the raw event data. Step through frames and events with the arrow keys. #157
+- New: The timeline counts every rendered frame, not just the recorded ones, and shows the gaps between them. Spot the `pumpAndSettle` that could have been a `pump`. Adds `Timeline.renderedFrameCount` and `TimelineEvent.renderedFrameNumber`. #157
+- New: Whatever failed the test, also a plain `expect` or an exception, is the last event of the timeline, with error message, stack trace and a capture of the screen. The report opens on it. #157
+- Fix: A run that reports nothing deletes the outdated report of an earlier run of the same test. #157
+- Fix: Restore screenshots and interactivity in the hot-restart timeline. #157
+
+### Performance
+
+- Improvement: `spot` and `act` are faster on widgets with many children, such as a long `Column` or `ListView`. #184
+- Improvement: Passing tests no longer pay for the timeline report they never write. Screenshots, callers and widget trees of failed checks are only processed when a report is generated. #181 #182 #183
+
+## 0.22.0
+
+- New: Tests using spot can be compiled to WebAssembly with `flutter test --platform chrome --wasm`, which until now failed to compile for any test importing spot. #168
+- Fix: On the web, timeline events name your test file as their caller again instead of a Dart SDK file or a dependency. #168
+
+## 0.21.0
+
+- Breaking: spot now requires Dart 3.4 / Flutter 3.22. Jaspr, which renders the timeline report, is updated to 0.17.1. #167
+- New: Bundle the `spot-testing` AI agent skill for consumers to install with `dart run skills@ get --package spot`. #172
+- Fix: Timeline reports no longer leave font-change callbacks pending during widget test teardown on Flutter master. #174
+
+## 0.20.1
+
+- Fix: `act.tap()` and `act.tapAt()` now use a fresh pointer id per tap instead of always reusing pointer 0. Previously, when an earlier test left a gesture arena unresolved, the next tap joined that stale arena and was silently swallowed. #165 (thx @peter-trost)
+- Fix: Screenshots taken on Chrome with Flutter 3.47 are named after the test file again. The new DDC stack trace format slipped past the caller detection, naming them after `async_patch.dart` instead. #166
+
+## 0.20.0
+
+### Performance
+
+This release is mostly about speed. Two changes carry it:
+
+- Improvement: Relative queries (`withParent`, `withChild`, chained selectors) are up to **200x** faster on big widget trees. Relationships are now resolved by walking up the tree instead of searching the subtree of every parent. #148
+- Improvement: A frame's screenshot is rasterized **once** and reused by every assertion in that frame, instead of photographing the same unchanged screen over and over. Annotations are reused the same way, per test. On one app's suite, capture time went from 9.7s to 1.9s over 261 screenshots. #160
+
+The rest:
+
+- Improvement: `hasDiagnosticProp`, `getDiagnosticProp` and `withDiagnosticProp` now cache `debugFillProperties`. ~1.5x faster #159
+- Improvement: The source location of a widget is resolved once per widget instead of on every lookup, which speeds up `act.tapAt()` timeline events and the diagnostics behind failing `act.tap()` calls. #154
+- Fix: Assertions like `spotKey(key).existsOnce()` were extremely slow (tens of seconds) when no match was found in a large widget tree. The error output is now limited and match-all selectors are no longer suggested as "less specific" matches. #119
+
+### Tap
+
+- New: `act.inspectTap()` reports whether a widget can be tapped and why not, as a value instead of a thrown error #150
   ```dart
-  spotText('username').whereIsEditable().existsOnce();
-  spotText('Username').whereIsNotEditable().existsOnce();
+  final inspection = act.inspectTap(spot<ElevatedButton>());
+  expect(inspection.canTap, isFalse);
+  // the button is behind a full-screen overlay
+  expect(
+    inspection.tapFailure?.tapCoveredReason.primaryCover?.widget,
+    isA<ColoredBox>(),
+  );
   ```
+  Available reasons: `TapNotFoundReason`, `TapMultipleWidgetsFoundReason`, `TapNoRenderObjectReason`, `TapNonRenderBoxReason`, `TapOutsideViewportReason`, `TapAbsorbedReason`, `TapIgnoredReason`, `TapOffstageReason`, `TapZeroSizeReason`, `TapCoveredReason` and `TapUnknownReason`. Also add `TapInspection`, `TapFailureReason`, `TapWidgetInfo`, `TapHitTestInfo`, `TapHitSample`, `TapSamples` and `TapBlocker`.
+
+  `TapInspection.samples` reports how much of the widget reacts to pointer events and what is in the way, for tappable widgets too. A widget that is tappable but only partially reachable has no failure to assert on, so assert on the samples.
+  ```dart
+  final samples = act.inspectTap(spot<ElevatedButton>()).samples!;
+  print('${samples.hittablePercent}% of the button reacts to taps');
+  for (final blocker in samples.blockers) {
+    print('${blocker.receiver.widgetName} covers ${blocker.percent}%');
+  }
+  ```
+  Sampling hit tests the whole widget on a grid, which costs far more than the rest of the inspection, so it happens on the first read of `samples` instead of up front. An inspection describes the tree of the frame it was created in, so reading `samples` after a pump throws instead of reporting what a different tree does.
+- New: `act.tap()` throws a `TapFailure` that carries the `TapInspection` explaining the failure, so the reason can be asserted without matching on the message. `TapFailure` extends `TestFailure`, existing expectations keep working. #150
+  ```dart
+  await expectLater(
+    () => act.tap(spot<ElevatedButton>()),
+    throwsA(
+      isA<TapFailure>().having(
+        (it) => it.inspection.tapFailure?.reason,
+        'reason',
+        isA<TapCoveredReason>(),
+      ),
+    ),
+  );
+  ```
+- Fix: `act.tap()` now finds an `AbsorbPointer` anywhere above the target. It previously only looked directly below the widget #150
+- Fix: `act.tap()` now reports the outermost `AbsorbPointer` or `IgnorePointer` above the target instead of the closest one #150
+- New: `act.tap()` explains offstage widgets instead of reporting an unknown reason #150
+
+### Scrolling
+
+- Improvement: `act.dragUntilVisible()` can now use any selector that resolves to a `Scrollable` as `dragStart`, so keyed or otherwise untyped scrollable selectors drag from that scrollable directly. #133 (thx @trejdych)
+
+### Selectors and queries
+
+- New: `spotAtPosition` and `WidgetSelector.atPosition` to query widgets on the hit-test path for a global screen position. #28
 - New: `WidgetSelector.isPresent()` and `isAbsent()` return `bool` without failing the test, and `countWidgets()` returns the number of matching widgets. Use them to branch test logic on the presence, absence or quantity of a widget. #30
   ```dart
   if (spot<Tooltip>().withMessage('Open navigation menu').isPresent()) {
@@ -23,6 +122,17 @@
   ```dart
   final message = spot<Tooltip>().getDiagnosticProp<String>('message');
   ```
+- New: `WidgetSelector<AnyText>.whereIsEditable()` and `whereIsNotEditable()` filter text matches by whether they come from an editable text input.
+  ```dart
+  spotText('username').whereIsEditable().existsOnce();
+  spotText('Username').whereIsNotEditable().existsOnce();
+  ```
+- New: `WidgetSnapshot.queryStats` reports how much work the query engine performed to evaluate a selector, useful to debug slow queries. #148
+- Fix: A `WidgetMatcher` now always reports the widget of the frame it matched, not the current widget in the tree #159
+- Improvement: Untyped selectors (`spot`, `spotKey`, `spotWidget`, `spotElement`, `spotTexts`) no longer add a no-op `WidgetTypeFilter<Widget>` at the root.
+- Fix: `WidgetSnapshot.toString()` formatting #116
+
+### Text matching
 
 - New: Text matching ignores invisible and special whitespace, so tests can use regular characters. `spotText`, `spotTextWhere`, `whereText`, `withText` and `hasText` strip invisible characters (zero width space, soft hyphen, word joiner, BOM) and fold every Unicode space separator (`Zs`, e.g. non-breaking space) to a regular space. Meaningful characters (zero width joiner, bidi controls, the `U+FFFC` WidgetSpan placeholder) and line breaks are kept. #138 (thx @MichaelTamm)
   ```dart
@@ -31,19 +141,17 @@
   ```
   To match exact characters, pass `raw: true` to `spotText`/`spotTextWhere`, or use `whereRawText`/`withRawText`/`hasRawText` on `WidgetSelector<AnyText>`. Also exposes `AnyText.normalizeVisibleText`, `AnyText.extractText`, and `AnyTextContent` (`raw`/`normalized`).
 - Deprecated: `spotText(text, exact: true)` is now `spotText(text, whole: true)` — the flag controls whole-string vs. substring matching, not character handling. `exact` still works. #138
-- Improvement: Queries with `withParent`/`withChild` and chained selectors are drastically faster (up to 200x on big widget trees). Relationships are now resolved by walking up the tree instead of searching the subtree of every parent. #148
-- New: `WidgetSnapshot.queryStats` reports how much work the query engine performed to evaluate a selector, useful to debug slow queries. #148
-- Fix: `loadAppFonts()` now also registers a package's own fonts under `packages/<self>/MyFont`, so fonts referenced via `package: '<self>'` render instead of falling back to Ahem. #141
-- Fix: Assertions like `spotKey(key).existsOnce()` were extremely slow (tens of seconds) when no match was found in a large widget tree. The error output is now limited and match-all selectors are no longer suggested as "less specific" matches. #119
-- Improvement: Untyped selectors (`spot`, `spotKey`, `spotWidget`, `spotElement`, `spotTexts`) no longer add a no-op `WidgetTypeFilter<Widget>` at the root.
-- Improvement: `act.dragUntilVisible()` can now use any selector that resolves to a `Scrollable` as `dragStart`, so keyed or otherwise untyped scrollable selectors drag from that scrollable directly. #133 (thx @trejdych)
-- New: `spotAtPosition` and `WidgetSelector.atPosition` to query widgets on the hit-test path for a global screen position. #28
 
-## 0.19.0
+### Screenshots
 
+- New: `ScreenshotAnnotator.cacheKey` (default => `null`) allows caching of annotations #160
+- Fix: Export `ScreenshotAnnotator`, which has already been a parameter of `takeScreenshot(annotators: ...)`
 - Fix: Shorten screenshot filenames to avoid issues on some filesystems #124
 - Fix: Replace colons in screenshot filenames for Windows portability #114
-- Fix: `WidgetSnapshot.toString()` formatting #116
+
+### Fonts
+
+- Fix: `loadAppFonts()` now also registers a package's own fonts under `packages/<self>/MyFont`, so fonts referenced via `package: '<self>'` render instead of falling back to Ahem. #141
 - Fix: Handle whitespaces in dependency font family names #130
 
 ## 0.18.0

@@ -1,5 +1,7 @@
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
+// material_ui requires Flutter 3.47, spot still supports Flutter 3.22
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
@@ -30,11 +32,12 @@ class WidgetSnapshot<W extends Widget> {
     required this.debugCandidates,
     required this.scope,
     QueryStats? queryStats,
-  })  : queryStats = queryStats ?? QueryStats.zero,
-        _widgets = Map.fromEntries(
-          discovered
-              .map((e) => MapEntry(e, selector.mapElementToWidget(e.element))),
-        );
+  }) : queryStats = queryStats ?? QueryStats.zero,
+       _widgets = Map.fromEntries(
+         discovered.map(
+           (e) => MapEntry(e, selector.mapElementToWidget(e.element)),
+         ),
+       );
 
   /// The widgets at the point when the snapshot was taken
   ///
@@ -246,8 +249,8 @@ WidgetSnapshot<W> snapshot<W extends Widget>(
   for (int i = 0; i < stages.length; i++) {
     final stage = stages[i];
     // using unmodifiable copies to prevent accidental modification during filtering
-    final remainingCandidatesFromPreviousStage =
-        stageResults.last.candidates.toUnmodifiable();
+    final remainingCandidatesFromPreviousStage = stageResults.last.candidates
+        .toUnmodifiable();
     final stageCacheKey = _stageCacheKey(prefixCacheKey, stage.cacheKey);
     final cachedStageResult = stageCacheKey == null
         ? null
@@ -278,8 +281,10 @@ WidgetSnapshot<W> snapshot<W extends Widget>(
       }
     }
     prefixCacheKey = stageCacheKey;
-    _snapshotDebugPrint("- Stage $i: $stage, "
-        "output-candidates: ${after.length}");
+    _snapshotDebugPrint(
+      "- Stage $i: $stage, "
+      "output-candidates: ${after.length}",
+    );
     stageResults.add(_StageResult(index: i, filter: stage, candidates: after));
   }
 
@@ -308,10 +313,7 @@ Object? _stageCacheKey(Object? prefixCacheKey, Object? filterCacheKey) {
   if (prefixCacheKey == null || filterCacheKey == null) {
     return null;
   }
-  return SpotCacheKey(
-    _StageCacheKey,
-    [prefixCacheKey, filterCacheKey],
-  );
+  return SpotCacheKey(_StageCacheKey, [prefixCacheKey, filterCacheKey]);
 }
 
 class _StageCacheKey {}
@@ -373,22 +375,22 @@ extension ValidateQuantity<W extends Widget> on WidgetSnapshot<W> {
           _tryMatchingLessSpecificCriteria(this);
 
           if (count == 0) {
-            throw QuantityTestFailure(
+            throw QuantityTestFailure._lazy(
               message:
                   'Could not find ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
                   'expected at least $minimumConstraint.\n'
                   'Check the timeline at the very bottom for more information.',
-              significantWidgetTree: significantWidgetTree(),
+              widgetTree: significantWidgetTree,
               snapshot: this,
             );
           } else {
-            throw QuantityTestFailure(
+            throw QuantityTestFailure._lazy(
               message:
                   'Found $count elements matching ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
                   'expected at least $minimumConstraint.\n'
                   '${discoveredElementsList()}'
                   'Check the timeline at the very bottom for more information.',
-              significantWidgetTree: significantWidgetTree(),
+              widgetTree: significantWidgetTree,
               snapshot: this,
             );
           }
@@ -397,12 +399,12 @@ extension ValidateQuantity<W extends Widget> on WidgetSnapshot<W> {
 
       if (maximumConstraint != null && minimumConstraint == null) {
         if (maximumConstraint < count) {
-          throw QuantityTestFailure(
+          throw QuantityTestFailure._lazy(
             message:
                 'Found $count elements matching ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
                 'expected at most $maximumConstraint.\n'
                 'Check the timeline at the very bottom for more information.',
-            significantWidgetTree: significantWidgetTree(),
+            widgetTree: significantWidgetTree,
             snapshot: this,
           );
         }
@@ -417,35 +419,35 @@ extension ValidateQuantity<W extends Widget> on WidgetSnapshot<W> {
           } else {
             if (count == 0) {
               _tryMatchingLessSpecificCriteria(this);
-              throw QuantityTestFailure(
+              throw QuantityTestFailure._lazy(
                 message:
                     'Could not find ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
                     'expected exactly $exactCount.\n'
                     'Check the timeline at the very bottom for more information.',
-                significantWidgetTree: significantWidgetTree(),
+                widgetTree: significantWidgetTree,
                 snapshot: this,
               );
             } else {
               _tryMatchingLessSpecificCriteria(this);
-              throw QuantityTestFailure(
+              throw QuantityTestFailure._lazy(
                 message:
                     'Found $count elements matching ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
                     'expected exactly $exactCount.\n'
                     '${discoveredElementsList()}'
                     'Check the timeline at the very bottom for more information.',
-                significantWidgetTree: significantWidgetTree(),
+                widgetTree: significantWidgetTree,
                 snapshot: this,
               );
             }
           }
         } else {
           // out of range
-          throw QuantityTestFailure(
+          throw QuantityTestFailure._lazy(
             message:
                 'Found $count elements matching ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
                 'expected between $minimumConstraint and $maximumConstraint.\n'
                 'Check the timeline at the very bottom for more information.',
-            significantWidgetTree: significantWidgetTree(),
+            widgetTree: significantWidgetTree,
             snapshot: this,
           );
         }
@@ -476,16 +478,30 @@ class QuantityTestFailure implements TestFailure {
   /// Creates a new [QuantityTestFailure] based on a snapshot.
   QuantityTestFailure({
     required this.message,
-    required this.significantWidgetTree,
+    required String significantWidgetTree,
     required this.snapshot,
-  });
+  }) : _widgetTree = (() => significantWidgetTree);
+
+  /// Renders the widget tree only when the failure is read.
+  ///
+  /// A test that polls for a widget catches the failures of every attempt,
+  /// and rendering the whole tree as text for each made up most of such a
+  /// test's time. A failure that ends the test is reported right away, before
+  /// the tree changes.
+  QuantityTestFailure._lazy({
+    required this.message,
+    required String Function() widgetTree,
+    required this.snapshot,
+  }) : _widgetTree = widgetTree;
 
   /// A plain-text message describing the failure.
   @override
   final String message;
 
+  final String Function() _widgetTree;
+
   /// A string representation of the relevant widget tree that contains all discovered widgets.
-  final String significantWidgetTree;
+  late final String significantWidgetTree = _widgetTree();
 
   /// The snapshot that caused the failure.
   final WidgetSnapshot snapshot;
@@ -511,9 +527,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
         details: '${selector.removeQuantityConstraints()} does not exist.',
         color: Colors.grey,
         screenshot: timeline.takeScreenshotSync(
-          annotators: [
-            HighlightAnnotator.elements(discoveredElements),
-          ],
+          annotators: [HighlightAnnotator.elements(discoveredElements)],
         ),
       );
     }
@@ -528,9 +542,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
         details: '${selector.removeQuantityConstraints()} exists once.',
         color: Colors.grey,
         screenshot: timeline.takeScreenshotSync(
-          annotators: [
-            HighlightAnnotator.elements(discoveredElements),
-          ],
+          annotators: [HighlightAnnotator.elements(discoveredElements)],
         ),
       );
     }
@@ -547,9 +559,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
             '${selector.removeQuantityConstraints()} exists at least once, found ${discovered.length}.',
         color: Colors.grey,
         screenshot: timeline.takeScreenshotSync(
-          annotators: [
-            HighlightAnnotator.elements(discoveredElements),
-          ],
+          annotators: [HighlightAnnotator.elements(discoveredElements)],
         ),
       );
     }
@@ -566,9 +576,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
             '${selector.removeQuantityConstraints()} exists at most once, found ${discovered.length}.',
         color: Colors.grey,
         screenshot: timeline.takeScreenshotSync(
-          annotators: [
-            HighlightAnnotator.elements(discoveredElements),
-          ],
+          annotators: [HighlightAnnotator.elements(discoveredElements)],
         ),
       );
     }
@@ -585,9 +593,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
             '${selector.removeQuantityConstraints()} exists exactly $n times, found ${discovered.length}.',
         color: Colors.grey,
         screenshot: timeline.takeScreenshotSync(
-          annotators: [
-            HighlightAnnotator.elements(discoveredElements),
-          ],
+          annotators: [HighlightAnnotator.elements(discoveredElements)],
         ),
       );
     }
@@ -604,9 +610,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
             '${selector.removeQuantityConstraints()} exists at least $n times, found ${discovered.length}.',
         color: Colors.grey,
         screenshot: timeline.takeScreenshotSync(
-          annotators: [
-            HighlightAnnotator.elements(discoveredElements),
-          ],
+          annotators: [HighlightAnnotator.elements(discoveredElements)],
         ),
       );
     }
@@ -623,9 +627,7 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
             '${selector.removeQuantityConstraints()} exists at most $n times, found ${discovered.length}.',
         color: Colors.grey,
         screenshot: timeline.takeScreenshotSync(
-          annotators: [
-            HighlightAnnotator.elements(discoveredElements),
-          ],
+          annotators: [HighlightAnnotator.elements(discoveredElements)],
         ),
       );
     }
@@ -692,14 +694,13 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
             details: errorBuilder.toString(),
             color: Colors.red,
             screenshot: timeline.takeScreenshotSync(
-              annotators: [
-                HighlightAnnotator.elements(discoveredElements),
-              ],
+              annotators: [HighlightAnnotator.elements(discoveredElements)],
             ),
           );
         }
         fail(
-            'Could not find ${unconstrainedSelector.toStringBreadcrumb()} in widget tree');
+          'Could not find ${unconstrainedSelector.toStringBreadcrumb()} in widget tree',
+        );
       }
     }
 
@@ -720,13 +721,12 @@ extension MultiWidgetSelectorMatcher<W extends Widget> on WidgetSnapshot<W> {
         if (timeline.mode != TimelineMode.off) {
           timeline.addEvent(
             eventType: 'Assertion Failed',
-            details: '$errorBuilder\n'
+            details:
+                '$errorBuilder\n'
                 '$tree',
             color: Colors.red,
             screenshot: timeline.takeScreenshotSync(
-              annotators: [
-                HighlightAnnotator.elements(discoveredElements),
-              ],
+              annotators: [HighlightAnnotator.elements(discoveredElements)],
             ),
           );
         }
@@ -774,22 +774,25 @@ void _tryMatchingLessSpecificCriteria(
       if (minimumConstraint != null && maximumConstraint == null) {
         if (count == 0) {
           errorBuilder.writeln(
-              'Could not find ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
-              'expected at least $minimumConstraint');
+            'Could not find ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
+            'expected at least $minimumConstraint',
+          );
         }
 
         if (minimumConstraint > count) {
           errorBuilder.writeln(
-              'Found $count elements matching ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
-              'expected at least $minimumConstraint');
+            'Found $count elements matching ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
+            'expected at least $minimumConstraint',
+          );
         }
       }
 
       if (maximumConstraint != null && minimumConstraint == null) {
         if (maximumConstraint < count) {
           errorBuilder.writeln(
-              'Found $count elements matching ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
-              'expected at most $maximumConstraint');
+            'Found $count elements matching ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
+            'expected at most $maximumConstraint',
+          );
         }
       }
 
@@ -798,18 +801,21 @@ void _tryMatchingLessSpecificCriteria(
           final exactCount = minimumConstraint;
           if (count == 0) {
             errorBuilder.writeln(
-                'Could not find ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
-                'expected exactly $exactCount');
+              'Could not find ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
+              'expected exactly $exactCount',
+            );
           } else {
             errorBuilder.writeln(
-                'Found $count elements matching ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
-                'expected exactly $exactCount');
+              'Found $count elements matching ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
+              'expected exactly $exactCount',
+            );
           }
         } else {
           // out of range
           errorBuilder.writeln(
-              'Found $count elements matching ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
-              'expected between $minimumConstraint and $maximumConstraint');
+            'Found $count elements matching ${unconstrainedSelector.toStringBreadcrumb()} in widget tree, '
+            'expected between $minimumConstraint and $maximumConstraint',
+          );
         }
       }
 
@@ -828,11 +834,14 @@ void _tryMatchingLessSpecificCriteria(
           final RegExpMatch? match = dynamicRegexp.firstMatch(typeName);
           if (match != null) {
             errorBuilder.writeln(
-                '\nWARNING: You are using a "dynamic" in your selector (ex: spot<$typeName>), this may be why you got no results:');
+              '\nWARNING: You are using a "dynamic" in your selector (ex: spot<$typeName>), this may be why you got no results:',
+            );
             errorBuilder.writeln(
-                "-> a spot<$typeName>() doesn't match a ${typeName.replaceAll("dynamic", "String")}.");
+              "-> a spot<$typeName>() doesn't match a ${typeName.replaceAll("dynamic", "String")}.",
+            );
             errorBuilder.writeln(
-                "-> \"dynamic\" is used when you don't specify a generic type.\n");
+              "-> \"dynamic\" is used when you don't specify a generic type.\n",
+            );
           }
         }
       }
@@ -855,9 +864,9 @@ void _tryMatchingLessSpecificCriteria(
           break;
         }
       }
-      final significantTree =
-          findCommonAncestor(lessSpecificSnapshot.discoveredElements.toSet())
-              .toStringDeep();
+      final significantTree = findCommonAncestor(
+        lessSpecificSnapshot.discoveredElements.toSet(),
+      ).toStringDeep();
       final timelineErrorText =
           '$errorBuilder\nFound in widget Tree:\n$significantTree';
 
@@ -991,11 +1000,13 @@ Element findCommonAncestor(Iterable<Element> elements) {
   }
 
   // get element with smallest depth to reach common ancestor faster
-  final highestElement =
-      IterableSortedBy(elements).sortedBy((element) => element.depth).first;
+  final highestElement = IterableSortedBy(
+    elements,
+  ).sortedBy((element) => element.depth).first;
   // save all other parents
-  final allOtherParents =
-      elements.exceptElement(highestElement).map((e) => e.parents);
+  final allOtherParents = elements
+      .exceptElement(highestElement)
+      .map((e) => e.parents);
 
   final commonAncestor = highestElement.parents.firstOrNullWhere(
     (parent) => allOtherParents.every((parents) => parents.contains(parent)),

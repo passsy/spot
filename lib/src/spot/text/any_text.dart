@@ -1,6 +1,6 @@
 import 'package:dartx/dartx.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/checks/checks_nullability.dart';
 import 'package:spot/src/spot/query_stats.dart';
@@ -216,8 +216,9 @@ class AnyText extends LeafRenderObjectWidget {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     final rawText = text;
-    final normalizedText =
-        rawText == null ? null : normalizeVisibleText(rawText);
+    final normalizedText = rawText == null
+        ? null
+        : normalizeVisibleText(rawText);
     // 'text' is normalized so matching ignores invisible/special whitespace
     // (see [normalizeVisibleText]), while 'rawText' keeps the exact characters.
     // Both are always added so the generator emits the `text` and `rawText`
@@ -239,11 +240,7 @@ class AnyText extends LeafRenderObjectWidget {
       ),
     );
     properties.add(
-      ColorProperty(
-        'selectionColor',
-        selectionColor,
-        defaultValue: null,
-      ),
+      ColorProperty('selectionColor', selectionColor, defaultValue: null),
     );
     properties.add(
       FlagProperty(
@@ -262,19 +259,23 @@ class AnyText extends LeafRenderObjectWidget {
       ),
     );
     properties.add(IntProperty('maxLines', maxLines, ifNull: 'unlimited'));
-    properties
-        .add(DiagnosticsProperty<Locale>('locale', locale, defaultValue: null));
+    properties.add(
+      DiagnosticsProperty<Locale>('locale', locale, defaultValue: null),
+    );
     properties.add(IntProperty('minLines', minLines, defaultValue: null));
     textStyle?.debugFillProperties(properties, prefix: 'font_');
 
     // set default value for font_size
-    final textSize = properties.properties.firstOrNullWhere((it) {
-      return it.name == 'font_size';
-    }) as DoubleProperty?;
+    final textSize =
+        properties.properties.firstOrNullWhere((it) {
+              return it.name == 'font_size';
+            })
+            as DoubleProperty?;
     if (textSize != null) {
       properties.properties.remove(textSize);
-      properties
-          .add(DoubleProperty('font_size', textSize.value, defaultValue: 14.0));
+      properties.add(
+        DoubleProperty('font_size', textSize.value, defaultValue: 14.0),
+      );
     }
   }
 
@@ -326,12 +327,9 @@ extension AnyTextEditabilitySelector on WidgetSelector<AnyText> {
   /// This includes regular text widgets and disabled or read-only text inputs.
   @useResult
   WidgetSelector<AnyText> whereIsNotEditable() {
-    return whereElement(
-      (element) {
-        return !_isEditableTextElement(element);
-      },
-      description: 'is not editable text',
-    );
+    return whereElement((element) {
+      return !_isEditableTextElement(element);
+    }, description: 'is not editable text');
   }
 }
 
@@ -408,11 +406,49 @@ class AnyTextWidgetSelector extends WidgetSelector<AnyText> {
   /// - `props`: Properties to match widgets.
   /// - `children`: Child selectors to include in the match.
   /// - `parents`: Parent selectors to include in the match.
-  AnyTextWidgetSelector({
-    required super.stages,
-  }) : super(mapElementToWidget: _mapElementToAnyText);
+  AnyTextWidgetSelector({required super.stages})
+    : super(mapElementToWidget: _mapElementToAnyText);
 
+  /// The [AnyText] of [element], the same instance until something it was
+  /// derived from changes.
+  ///
+  /// [AnyText] is synthesized, so without this every caller would get a fresh
+  /// instance — [WidgetMatcher.widget], every `with*` filter and every property
+  /// read. Handing out one instance per element lets callers cache what they
+  /// derive from it, which is what makes the diagnostic property cache in
+  /// `diagnostic_props.dart` work for [spotText].
+  ///
+  /// An [AnyText] copies live state, so it is only good while that state is
+  /// unchanged. [_anyTextVersion] is what changed-or-not is decided on, which
+  /// keeps this exact rather than merely timely: a new instance appears the
+  /// moment the text does, not at the next frame.
   static AnyText _mapElementToAnyText(Element element) {
+    final version = _anyTextVersion(element);
+    final memoized = _anyTextOfElement[element];
+    if (memoized != null && memoized.version == version) {
+      return memoized.anyText;
+    }
+    final anyText = _deriveAnyText(element);
+    _anyTextOfElement[element] = _MemoizedAnyText(version, anyText);
+    return anyText;
+  }
+
+  /// Everything [_deriveAnyText] reads, as a value that compares equal when
+  /// none of it changed.
+  ///
+  /// A [RichText] carries its text, so the widget instance is the whole of it.
+  /// An [EditableText] does not: it keeps its instance while the controller's
+  /// value changes underneath, so that value is part of the version.
+  static Object _anyTextVersion(Element element) {
+    final widget = element.widget;
+    if (widget is EditableText) {
+      final state = (element as StatefulElement).state as EditableTextState;
+      return (widget, state.textEditingValue);
+    }
+    return widget;
+  }
+
+  static AnyText _deriveAnyText(Element element) {
     if (element.widget is RichText) {
       // RichText is used by Text and SelectableText under the hood
       return AnyText.fromRichText(element.widget as RichText);
@@ -426,6 +462,20 @@ class AnyTextWidgetSelector extends WidgetSelector<AnyText> {
       'Widget ${element.widget.toStringShort()} is not supported by AnyText',
     );
   }
+}
+
+/// The [AnyText] synthesized for an [Element], together with the inputs it was
+/// derived from.
+///
+/// An [Expando] because the keys are elements of a tree the test may tear down
+/// at any point, and holding them here must not keep them alive.
+final Expando<_MemoizedAnyText> _anyTextOfElement = Expando();
+
+class _MemoizedAnyText {
+  _MemoizedAnyText(this.version, this.anyText);
+
+  final Object version;
+  final AnyText anyText;
 }
 
 /// Matches text widgets ([EditableText] and [RichText]) on screen.

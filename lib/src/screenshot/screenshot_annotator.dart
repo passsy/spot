@@ -13,6 +13,40 @@ abstract class ScreenshotAnnotator {
 
   /// The name of the annotator.
   String get name;
+
+  /// What identifies the overlay [annotate] draws, or `null` when nothing
+  /// does.
+  ///
+  /// Rendering an annotation and encoding it to PNG costs around 30ms, far
+  /// more than comparing a key, and a test asserting on the same widgets
+  /// repeatedly asks for the same overlay over and over. Two annotators of the
+  /// same type with equal keys are taken to draw the same overlay, so spot
+  /// draws one of them and hands that to both. List the fields the drawing
+  /// reads:
+  ///
+  /// ```dart
+  /// @override
+  /// List<Object?> get cacheKey => [start, end, color];
+  /// ```
+  ///
+  /// Lists go in as they are, compared by their items, so there is no reason
+  /// to implement [operator ==] or [hashCode] for this. A part of the key spot
+  /// cannot compare by value, a `Map` say, only ever costs the reuse and never
+  /// gives a wrong overlay: two annotators holding equal maps read as
+  /// different and are both drawn.
+  ///
+  /// `null`, the default, is no key at all: the annotator cannot be recognised
+  /// again and is drawn for every screenshot. That is the answer for a drawing
+  /// that depends on something no key can name, a counter or a timestamp say,
+  /// where one instance passed to two screenshots would otherwise put its
+  /// first overlay on both. An empty list is the opposite answer, a key every
+  /// instance shares, which is the strongest case for reuse.
+  ///
+  /// The default costs speed and never correctness, so an annotator that has
+  /// not thought about this is drawn every time, as it was before this getter
+  /// existed. Note that only subclasses inherit it: Dart asks a class that
+  /// `implements` this one for every member, default or not.
+  List<Object?>? get cacheKey => null;
 }
 
 /// Annotator that draws a crosshair at a given position.
@@ -25,6 +59,9 @@ class CrosshairAnnotator implements ScreenshotAnnotator {
 
   /// Creates a [CrosshairAnnotator] with a [centerPosition].
   const CrosshairAnnotator({required this.centerPosition});
+
+  @override
+  List<Object?> get cacheKey => [centerPosition];
 
   Offset _translateOffset(ui.Image image) {
     // ignore: deprecated_member_use
@@ -106,11 +143,13 @@ class CrosshairAnnotator implements ScreenshotAnnotator {
 /// Highlights elements on a screenshot.
 class HighlightAnnotator implements ScreenshotAnnotator {
   /// Highlight plain rectangles on the screenshot with optional labels.
-  HighlightAnnotator.rects(
-    this.rects, {
-    this.color,
-    this.labels,
-  }) : assert(labels == null || rects.length == labels.length);
+  ///
+  /// The lists are copied, because they are the [cacheKey] and the annotation
+  /// drawn from them is kept under it for the rest of the test.
+  HighlightAnnotator.rects(List<Rect> rects, {this.color, List<String>? labels})
+    : assert(labels == null || rects.length == labels.length),
+      rects = List.unmodifiable(rects),
+      labels = labels == null ? null : List.unmodifiable(labels);
 
   /// Highlight elements on the screenshot
   factory HighlightAnnotator.elements(List<Element> elements, {Color? color}) {
@@ -127,8 +166,9 @@ class HighlightAnnotator implements ScreenshotAnnotator {
       if (renderObject == null) continue;
       final box = renderObject.size;
       final topLeft = renderObject.localToGlobal(Offset.zero);
-      final bottomRight =
-          renderObject.localToGlobal(box.bottomRight(Offset.zero));
+      final bottomRight = renderObject.localToGlobal(
+        box.bottomRight(Offset.zero),
+      );
       rects.add(
         Rect.fromPoints(
           topLeft * devicePixelRatio,
@@ -159,15 +199,11 @@ class HighlightAnnotator implements ScreenshotAnnotator {
   String get name => 'Highlight Elements Annotator';
 
   @override
+  List<Object?> get cacheKey => [color, rects, labels];
+
+  @override
   Future<ui.Image> annotate(ui.Image image) async {
-    final binding = TestWidgetsFlutterBinding.instance;
-    if (binding is! LiveTestWidgetsFlutterBinding) {
-      final fontLoader = FontLoader('Test-Roboto');
-      final fontBytes =
-          await rootBundle.load('packages/spot/lib/assets/Roboto-Regular.ttf');
-      fontLoader.addFont(Future.sync(() => fontBytes));
-      await fontLoader.load();
-    }
+    await _loadRobotoFont();
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
 
@@ -202,15 +238,12 @@ class HighlightAnnotator implements ScreenshotAnnotator {
           rect.topLeft - Offset(0, textPainter.height + 8),
         );
         // below
-        textPainter.paint(
-          canvas,
-          rect.bottomLeft + const Offset(0, 8),
-        );
+        textPainter.paint(canvas, rect.bottomLeft + const Offset(0, 8));
       }
     }
 
     final picture = recorder.endRecording();
-    return picture.toImage(image.width, image.height);
+    return await picture.toImage(image.width, image.height);
   }
 }
 
@@ -236,6 +269,9 @@ class ArrowAnnotator extends ScreenshotAnnotator {
   String get name => 'Arrow Annotator';
 
   @override
+  List<Object?> get cacheKey => [start, end, color];
+
+  @override
   Future<ui.Image> annotate(ui.Image image) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
@@ -258,10 +294,14 @@ class ArrowAnnotator extends ScreenshotAnnotator {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4.0;
 
-    final adjustedStart =
-        Offset(start.dx * devicePixelRatio, start.dy * devicePixelRatio);
-    final adjustedEnd =
-        Offset(end.dx * devicePixelRatio, end.dy * devicePixelRatio);
+    final adjustedStart = Offset(
+      start.dx * devicePixelRatio,
+      start.dy * devicePixelRatio,
+    );
+    final adjustedEnd = Offset(
+      end.dx * devicePixelRatio,
+      end.dy * devicePixelRatio,
+    );
 
     // Draw shadow arrow path
     final shadowPath = Path();
@@ -339,5 +379,33 @@ class ArrowAnnotator extends ScreenshotAnnotator {
 
     final picture = recorder.endRecording();
     return await picture.toImage(image.width, image.height);
+  }
+}
+
+/// The pending or completed load of the font used by highlight labels.
+///
+/// A font registered with the engine stays registered for the whole isolate,
+/// so it is loaded once and shared by all tests of a file. Loading it again
+/// would not change what is drawn, but every load makes the engine announce a
+/// font change, which schedules a relayout of all text on screen.
+Future<void>? _annotationFontFuture;
+
+Future<void> _loadRobotoFont() async {
+  if (TestWidgetsFlutterBinding.instance is LiveTestWidgetsFlutterBinding) {
+    return;
+  }
+  await (_annotationFontFuture ??= _loadRobotoFontOnce());
+}
+
+Future<void> _loadRobotoFontOnce() async {
+  try {
+    final fontLoader = FontLoader('Test-Roboto')
+      ..addFont(rootBundle.load('packages/spot/lib/assets/Roboto-Regular.ttf'));
+    await fontLoader.load();
+  } catch (error, stackTrace) {
+    // Forget the failed attempt, so the next annotation tries again instead of
+    // rethrowing this error forever.
+    _annotationFontFuture = null;
+    Error.throwWithStackTrace(error, stackTrace);
   }
 }

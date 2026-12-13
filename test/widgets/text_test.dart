@@ -1,5 +1,6 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables, deprecated_member_use_from_same_package
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
@@ -69,13 +70,10 @@ void main() {
         testWidgets('$widgetType whereWidget', (tester) async {
           await tester.pumpWidget(tree.value);
           final checked = [];
-          spotText('foo').whereWidget(
-            (AnyText widget) {
-              checked.add(widget);
-              return widget.maxLines == 3;
-            },
-            description: 'maxlines 3',
-          ).doesNotExist();
+          spotText('foo').whereWidget((AnyText widget) {
+            checked.add(widget);
+            return widget.maxLines == 3;
+          }, description: 'maxlines 3').doesNotExist();
           // found one item, but nothing matched maxlines 3
           expect(checked, hasLength(1));
         });
@@ -185,13 +183,8 @@ void main() {
       await tester.pumpWidget(
         _stage(
           children: [
-            _MyWidget(
-              child: Text('a'),
-            ),
-            RotatedBox(
-              quarterTurns: 2,
-              child: Text('b'),
-            ),
+            _MyWidget(child: Text('a')),
+            RotatedBox(quarterTurns: 2, child: Text('b')),
             Text('a'),
             Text('b'),
           ],
@@ -208,13 +201,7 @@ void main() {
 
   testWidgets('spotText finds multiple text', (tester) async {
     await tester.pumpWidget(
-      _stage(
-        children: [
-          Text('a'),
-          Text('b'),
-          Text('a'),
-        ],
-      ),
+      _stage(children: [Text('a'), Text('b'), Text('a')]),
     );
 
     spotText('a').existsExactlyNTimes(2);
@@ -325,6 +312,75 @@ void main() {
     }
   });
 
+  group('AnyText instances', () {
+    testWidgets('are reused while nothing they read changed', (tester) async {
+      // AnyText is synthesized per call, which makes it useless as a cache key
+      // for anything derived from it. Handing out one instance per element is
+      // what lets callers cache, e.g. the diagnostic properties.
+      await tester.pumpWidget(_stage(children: [Text('foo')]));
+      final selector = spotText('foo');
+      final element = find.byType(RichText).evaluate().first;
+
+      final first = selector.mapElementToWidget(element);
+      expect(identical(selector.mapElementToWidget(element), first), isTrue);
+
+      // A frame that rebuilds nothing changes nothing, so the instance stands.
+      tester.binding.scheduleFrame();
+      await tester.pump();
+      expect(identical(selector.mapElementToWidget(element), first), isTrue);
+    });
+
+    testWidgets('are replaced when the text changes without a rebuild', (
+      tester,
+    ) async {
+      // An EditableText keeps its widget instance while its controller's text
+      // changes, and does not need a frame to do it.
+      final controller = TextEditingController(text: 'before');
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        _stage(
+          children: [
+            EditableText(
+              controller: controller,
+              focusNode: focusNode,
+              style: testTextStyle,
+              cursorColor: Colors.red,
+              backgroundCursorColor: Colors.grey,
+            ),
+          ],
+        ),
+      );
+
+      String readText() => spotTextWhere(
+        (it) => it.isNotEmpty(),
+      ).existsOnce().getDiagnosticProp<String>('text');
+      expect(readText(), 'before');
+
+      controller.text = 'after';
+      // No pump. The widget instance is untouched, only the controller moved.
+      expect(readText(), 'after');
+    });
+
+    testWidgets('do not outlive the widget they were derived from', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_stage(children: [Text('foo')]));
+      expect(
+        spotText('foo').existsOnce().getDiagnosticProp<String>('text'),
+        'foo',
+      );
+
+      // The element is reused, only its RichText is replaced.
+      await tester.pumpWidget(_stage(children: [Text('bar')]));
+      expect(
+        spotText('bar').existsOnce().getDiagnosticProp<String>('text'),
+        'bar',
+      );
+    });
+  });
+
   group('deprecated', () {
     group('Text', () {
       testWidgets('spotTexts finds Text', (tester) async {
@@ -357,10 +413,7 @@ void main() {
         spotTexts<SelectableText>('foo').existsOnce();
 
         // Does not work because SelectableText wraps Text and it always finds 2 Widgets
-        expect(
-          () => spotTexts('foo').existsOnce(),
-          throwsTestFailure,
-        );
+        expect(() => spotTexts('foo').existsOnce(), throwsTestFailure);
       });
 
       testWidgets('spotSingleText finds SelectableText', (tester) async {
@@ -369,10 +422,7 @@ void main() {
         spotSingleText<SelectableText>('foo').existsOnce();
 
         // Does not work because SelectableText wraps Text and it always finds 2 Widgets
-        expect(
-          () => spotSingleText('foo').existsOnce(),
-          throwsTestFailure,
-        );
+        expect(() => spotSingleText('foo').existsOnce(), throwsTestFailure);
       });
 
       testWidgets('spotText finds SelectableText', (tester) async {
@@ -482,17 +532,23 @@ void main() {
   group('visible text normalization', () {
     test('normalizeVisibleText removes invisible characters', () {
       expect(AnyText.normalizeVisibleText('f\u200Bo\u200Bo'), 'foo'); // ZWSP
-      expect(AnyText.normalizeVisibleText('soft\u00ADhyphen'),
-          'softhyphen'); // SHY
       expect(
-          AnyText.normalizeVisibleText('word\u2060joiner'), 'wordjoiner'); // WJ
+        AnyText.normalizeVisibleText('soft\u00ADhyphen'),
+        'softhyphen',
+      ); // SHY
+      expect(
+        AnyText.normalizeVisibleText('word\u2060joiner'),
+        'wordjoiner',
+      ); // WJ
       expect(AnyText.normalizeVisibleText('\uFEFFbom'), 'bom'); // ZWNBSP / BOM
     });
 
     test('normalizeVisibleText folds space separators to a regular space', () {
       expect(AnyText.normalizeVisibleText('foo\u00A0bar'), 'foo bar'); // NBSP
       expect(
-          AnyText.normalizeVisibleText('1\u202F234'), '1 234'); // NARROW NBSP
+        AnyText.normalizeVisibleText('1\u202F234'),
+        '1 234',
+      ); // NARROW NBSP
       expect(AnyText.normalizeVisibleText('thin\u2009space'), 'thin space');
       expect(AnyText.normalizeVisibleText('em\u2003space'), 'em space');
       expect(AnyText.normalizeVisibleText('ogham\u1680mark'), 'ogham mark');
@@ -516,20 +572,23 @@ void main() {
       expect(content.normalized, 'foo bar');
     });
 
-    testWidgets('extractTextContent reads raw and normalized from a widget',
-        (tester) async {
+    testWidgets('extractTextContent reads raw and normalized from a widget', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _stage(children: [Text('foo${nonBreakingSpace}bar')]),
       );
-      final content =
-          AnyText.extractText(tester.element(find.byType(RichText).first));
+      final content = AnyText.extractText(
+        tester.element(find.byType(RichText).first),
+      );
       expect(content, isNotNull);
       expect(content!.raw, 'foo${nonBreakingSpace}bar');
       expect(content.normalized, 'foo bar');
     });
 
-    testWidgets('extractTextContent returns null for non-text widgets',
-        (tester) async {
+    testWidgets('extractTextContent returns null for non-text widgets', (
+      tester,
+    ) async {
       await tester.pumpWidget(_stage(children: [Icon(Icons.add)]));
       expect(
         AnyText.extractText(tester.element(find.byIcon(Icons.add))),
@@ -585,15 +644,14 @@ void main() {
 
     testWidgets('spotText normalizes ZWSP inside Text.rich', (tester) async {
       await tester.pumpWidget(
-        _stage(
-          children: [Text.rich(TextSpan(text: 'He${zeroWidthSpace}llo'))],
-        ),
+        _stage(children: [Text.rich(TextSpan(text: 'He${zeroWidthSpace}llo'))]),
       );
       spotText('Hello').existsOnce();
     });
 
-    testWidgets('whereText/withText/hasText match the normalized text',
-        (tester) async {
+    testWidgets('whereText/withText/hasText match the normalized text', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _stage(children: [Text('foo${nonBreakingSpace}bar')]),
       );
@@ -602,8 +660,9 @@ void main() {
       spotText('foo').existsOnce().hasText('foo bar');
     });
 
-    testWidgets('whereRawText/withRawText/hasRawText match exact characters',
-        (tester) async {
+    testWidgets('whereRawText/withRawText/hasRawText match exact characters', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _stage(children: [Text('foo${nonBreakingSpace}bar')]),
       );
@@ -616,8 +675,9 @@ void main() {
       spotText('foo').existsOnce().hasRawText('foo${nonBreakingSpace}bar');
     });
 
-    testWidgets('spotTextWhere operates on the normalized text',
-        (tester) async {
+    testWidgets('spotTextWhere operates on the normalized text', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _stage(children: [Text('foo${nonBreakingSpace}bar')]),
       );
@@ -625,8 +685,9 @@ void main() {
       spotTextWhere((it) => it.startsWith('foo b')).existsOnce();
     });
 
-    testWidgets('spotText with raw matches the exact characters',
-        (tester) async {
+    testWidgets('spotText with raw matches the exact characters', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _stage(children: [Text('foo${nonBreakingSpace}bar')]),
       );
@@ -636,20 +697,28 @@ void main() {
       // contains by default, whole requires the entire text
       spotText('foo$nonBreakingSpace', raw: true).existsOnce();
       spotText('foo$nonBreakingSpace', raw: true, whole: true).doesNotExist();
-      spotText('foo${nonBreakingSpace}bar', raw: true, whole: true)
-          .existsOnce();
+      spotText(
+        'foo${nonBreakingSpace}bar',
+        raw: true,
+        whole: true,
+      ).existsOnce();
     });
 
-    testWidgets('spotTextWhere with raw operates on the raw text',
-        (tester) async {
+    testWidgets('spotTextWhere with raw operates on the raw text', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _stage(children: [Text('foo${nonBreakingSpace}bar')]),
       );
-      spotTextWhere((it) => it.equals('foo${nonBreakingSpace}bar'), raw: true)
-          .existsOnce();
+      spotTextWhere(
+        (it) => it.equals('foo${nonBreakingSpace}bar'),
+        raw: true,
+      ).existsOnce();
       spotTextWhere((it) => it.equals('foo bar'), raw: true).doesNotExist();
-      spotTextWhere((it) => it.startsWith('foo$nonBreakingSpace'), raw: true)
-          .existsOnce();
+      spotTextWhere(
+        (it) => it.startsWith('foo$nonBreakingSpace'),
+        raw: true,
+      ).existsOnce();
     });
   });
 }
@@ -659,9 +728,7 @@ Widget _stage({required List<Widget> children}) {
     home: Scaffold(
       body: DefaultTextStyle(
         style: testTextStyle,
-        child: Column(
-          children: children,
-        ),
+        child: Column(children: children),
       ),
     ),
   );

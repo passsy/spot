@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_unnecessary_containers, prefer_const_constructors, prefer_const_literals_to_create_immutables, deprecated_member_use_from_same_package
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
@@ -16,9 +17,7 @@ void main() {
             child: Row(
               children: [
                 Container(),
-                Container(
-                  child: Text('Hello'),
-                ),
+                Container(child: Text('Hello')),
               ],
             ),
           ),
@@ -47,17 +46,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            appBar: AppBar(
-              title: Text('Test'),
-              actions: [
-                Text('Option'),
-              ],
-            ),
-            body: Column(
-              children: [
-                AppBar(title: Text('Test')),
-              ],
-            ),
+            appBar: AppBar(title: Text('Test'), actions: [Text('Option')]),
+            body: Column(children: [AppBar(title: Text('Test'))]),
           ),
         ),
       );

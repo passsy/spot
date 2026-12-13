@@ -1,5 +1,6 @@
 // ignore_for_file: prefer_const_constructors
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
@@ -21,12 +22,14 @@ void main() {
     testWidgets('filter with subject', (widgetTester) async {
       await widgetTester.pumpWidget(MaterialApp(home: Wrap()));
 
-      final verticalWrapSpot =
-          spot<Wrap>().whereDirection((it) => it.equals(Axis.vertical));
+      final verticalWrapSpot = spot<Wrap>().whereDirection(
+        (it) => it.equals(Axis.vertical),
+      );
       verticalWrapSpot.doesNotExist();
 
-      final horizontalWrapSpot =
-          spot<Wrap>().whereDirection((it) => it.equals(Axis.horizontal));
+      final horizontalWrapSpot = spot<Wrap>().whereDirection(
+        (it) => it.equals(Axis.horizontal),
+      );
       horizontalWrapSpot.existsOnce();
     });
 

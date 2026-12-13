@@ -36,6 +36,7 @@ visualizes the steps of a widget test as HTML report with automatic screenshots,
   - [Find offstage widgets](#find-offstage-widgets)
 - [act - tap, drag, type](#act---tap-drag-type-click)
   - [tap](#tap)
+  - [inspectTap](#inspecttap)
   - [tapAt](#tapat)
   - [enterText](#entertext)
   - [dragUntilVisible](#draguntilvisible)
@@ -49,6 +50,19 @@ visualizes the steps of a widget test as HTML report with automatic screenshots,
 ```bash
 flutter pub add dev:spot
 ```
+
+### AI agent skill
+
+Spot ships a `spot-testing` skill with guidance for selectors, assertions, interactions, and timeline reports.
+After upgrading to a release that includes it, install the skill from your app's root:
+
+```bash
+dart run skills@ get --package spot
+```
+
+See [package skills](https://dart.dev/ai/package-skills) for CLI setup and supported agents.
+
+### Write a widget test
 
 1\. Replace widget assertions (`find`) with `spot`.<br/>
 2\. Replace interactions like `tester.tap()` with `act.tap()` to interact with widgets.
@@ -84,7 +98,7 @@ View timeline here: file:///var/folders/0j/p0s0zrv91tgd33zrxb98c0440000gn/T/ecsT
 
 You can open the local Timeline report in your browser.
 
-![Timeline](https://github.com/user-attachments/assets/48a1a754-f56a-4c61-a4ef-b6e564ee1282)
+![Timeline](https://github.com/user-attachments/assets/f831224e-44eb-4ebc-af02-8339916101c5)
 
 ## Timeline
 
@@ -119,7 +133,7 @@ timeline.addEvent(
 );
 ```
 
-![Custom Timeline event](https://github.com/user-attachments/assets/fed7b032-76c0-44ab-b8b3-f33b81f420da)
+![Custom Timeline event](https://github.com/user-attachments/assets/80995ab2-3724-4a6e-a5b6-2412aebf000a)
 
 ### Change Timeline mode
 
@@ -457,7 +471,7 @@ View timeline here: file:///var/folders/0j/p0s0zrv91tgd33zrxb88c0440000gn/T/hDEg
 
 Spot was able to find two Icon Widgets in the AppBar (with the wrong icon). They are presented in the Timeline report, highlighted in the screenshot.
 
-![Home Icon is the error](https://github.com/user-attachments/assets/9929d827-e8d0-4d01-aeeb-68eb6912d248)
+![Home Icon is the error](https://github.com/user-attachments/assets/da20d106-4044-4ac5-8c43-cffeeb3a8824)
 
 A picture is worth a thousand lines of code.
 
@@ -706,6 +720,57 @@ Tapping a widget looks almost identical to the `WidgetTester` API but with a few
 - Adds screenshot with crosshair annotation to the Timeline
 - pumps automatically after the tap
 - When multiple widgets are found, it prints a useful error message
+
+### inspectTap
+
+Answers whether a widget can be tapped, and why not, without tapping it.
+
+```dart
+final inspection = act.inspectTap(spot<SubmitButton>());
+
+expect(inspection.canTap, isFalse);
+```
+
+`act.inspectTap()` sends no pointer events and pumps no frame, so the app is in the same state afterwards.
+That makes it the way to assert that a widget is *not* tappable, because `act.tap()` proves the same thing by failing the test.
+
+`inspection.tapFailure` is `null` when the widget can be tapped, otherwise it carries the reason, with the widgets that explain it.
+The typed getters fail the test with the full diagnostics when the widget turned out to be untappable for a different reason than expected:
+
+```dart
+final reason = act.inspectTap(spot<SubmitButton>()).tapFailure!.tapCoveredReason;
+
+expect(reason.primaryCover?.widget, isA<ColoredBox>());
+```
+
+There is one reason per way a tap can fail: `TapNotFoundReason`, `TapMultipleWidgetsFoundReason`, `TapNoRenderObjectReason`, `TapNonRenderBoxReason`, `TapOutsideViewportReason`, `TapAbsorbedReason`, `TapIgnoredReason`, `TapOffstageReason`, `TapZeroSizeReason`, `TapCoveredReason` and `TapUnknownReason`.
+
+A widget that can be tapped may still be partially covered, which no failure can describe.
+`inspection.samples` answers that for tappable and untappable widgets alike:
+
+```dart
+final samples = act.inspectTap(spot<SubmitButton>()).samples!;
+
+print('${samples.hittablePercent}% of the button reacts to taps');
+for (final blocker in samples.blockers) {
+  print(blocker); // ColoredBox (46%)
+}
+```
+
+`act.tap()` throws a `TapFailure` carrying the same inspection, so the reason of a real tap can be asserted the same way:
+
+```dart
+await expectLater(
+  () => act.tap(spot<SubmitButton>()),
+  throwsA(
+    isA<TapFailure>().having(
+      (it) => it.inspection.tapFailure?.reason,
+      'reason',
+      isA<TapCoveredReason>(),
+    ),
+  ),
+);
+```
 
 ### tapAt
 

@@ -1,10 +1,12 @@
 import 'package:dartx/dartx.dart';
+// material_ui requires Flutter 3.47, spot still supports Flutter 3.22
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
-import 'package:spot/src/act/act.dart';
 import 'package:spot/src/checks/checks_nullability.dart';
 import 'package:spot/src/screenshot/screenshot_annotator.dart';
+import 'package:spot/src/spot/widget_location.dart';
 
 export 'package:checks/context.dart';
 
@@ -38,10 +40,8 @@ abstract class WidgetMatcher<W extends Widget> {
 }
 
 class _WidgetMatcherImpl<W extends Widget> implements WidgetMatcher<W> {
-  _WidgetMatcherImpl({
-    required this.element,
-    required this.selector,
-  });
+  _WidgetMatcherImpl({required this.element, required this.selector})
+    : widget = selector.mapElementToWidget(element);
 
   @override
   final Element element;
@@ -49,8 +49,11 @@ class _WidgetMatcherImpl<W extends Widget> implements WidgetMatcher<W> {
   @override
   final WidgetSelector<W> selector;
 
+  /// Captured when this matcher was created, like the widgets a
+  /// [WidgetSnapshot] holds, so everything the matcher reports describes one
+  /// point in time.
   @override
-  W get widget => selector.mapElementToWidget(element);
+  final W widget;
 }
 
 class _WidgetMatcherFromSnapshot<W extends Widget> implements WidgetMatcher<W> {
@@ -332,7 +335,7 @@ class MultiWidgetMatcher<W extends Widget> {
   /// This constructor takes a snapshot of matched widgets and creates a matcher
   /// for handling multiple widgets.
   const MultiWidgetMatcher.fromSnapshot(WidgetSnapshot<W> snapshot)
-      : _snapshot = snapshot;
+    : _snapshot = snapshot;
 
   /// The snapshot of widgets that this matcher is based on.
   ///
@@ -391,8 +394,9 @@ extension MultiWidgetMatcherExtensions<W extends Widget>
         matcher(wm);
         return true;
       } catch (e) {
-        matcherDescription =
-            e is PropertyCheckFailure ? e.matcherDescription : e.toString();
+        matcherDescription = e is PropertyCheckFailure
+            ? e.matcherDescription
+            : e.toString();
         return false;
       }
     });
@@ -431,8 +435,9 @@ extension MultiWidgetMatcherExtensions<W extends Widget>
         matcher(wm);
         return true;
       } catch (e) {
-        matcherDescription =
-            e is PropertyCheckFailure ? e.matcherDescription : e.toString();
+        matcherDescription = e is PropertyCheckFailure
+            ? e.matcherDescription
+            : e.toString();
         return false;
       }
     }).toList();
@@ -500,10 +505,7 @@ void _addAssertionToTimeline(
 /// Extension which throws a [PropertyCheckFailure] when a [CheckFailure] is detected.
 extension ThrowCheckFailure on CheckFailure? {
   /// Throws a [PropertyCheckFailure] if the [CheckFailure] is not `null`.
-  void throwPropertyCheckFailure<T>(
-    Condition<T> condition,
-    Object? actual,
-  ) {
+  void throwPropertyCheckFailure<T>(Condition<T> condition, Object? actual) {
     if (this == null) {
       return;
     }
@@ -523,10 +525,7 @@ extension ThrowCheckFailure on CheckFailure? {
 class PropertyCheckFailure extends TestFailure {
   /// Constructs a [PropertyCheckFailure] with a custom message and
   /// a description of the matcher that caused the failure.
-  PropertyCheckFailure(
-    super.message, {
-    required this.matcherDescription,
-  });
+  PropertyCheckFailure(super.message, {required this.matcherDescription});
 
   /// Description of the matcher that led to this failure.
   final String matcherDescription;

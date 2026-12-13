@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// A widget designed to simulate hit test limitations on `widgetToCover`
@@ -74,8 +75,8 @@ class _PokeTestWidgetState extends State<PokeTestWidget> {
                             color: isPokable
                                 ? Colors.transparent
                                 : ((row + col).isEven
-                                    ? Colors.white
-                                    : Colors.black),
+                                      ? Colors.white
+                                      : Colors.black),
                           ),
                         );
                       }),

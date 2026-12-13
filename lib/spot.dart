@@ -1,7 +1,7 @@
 /// Spot is a library for testing the Widget tree of Flutter apps.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/spot/selectors.dart' show Spot;
 
@@ -16,6 +16,27 @@ export 'package:checks/context.dart'
     show Condition, Context, ContextExtension, Extracted, Rejection, Subject;
 export 'package:meta/meta.dart' show useResult;
 export 'package:spot/src/act/act.dart' show Act, act;
+export 'package:spot/src/act/act_tap.dart'
+    show
+        TapAbsorbedReason,
+        TapBlocker,
+        TapCoveredReason,
+        TapFailure,
+        TapFailureReason,
+        TapHitSample,
+        TapHitTestInfo,
+        TapIgnoredReason,
+        TapInspection,
+        TapMultipleWidgetsFoundReason,
+        TapNoRenderObjectReason,
+        TapNonRenderBoxReason,
+        TapNotFoundReason,
+        TapOffstageReason,
+        TapOutsideViewportReason,
+        TapSamples,
+        TapUnknownReason,
+        TapWidgetInfo,
+        TapZeroSizeReason;
 export 'package:spot/src/screenshot/load_fonts.dart'
     show loadAppFonts, loadFont;
 export 'package:spot/src/screenshot/screenshot.dart'
@@ -28,6 +49,8 @@ export 'package:spot/src/screenshot/screenshot.dart'
         SnapshotScreenshotExtension,
         TimelineSyncScreenshot,
         takeScreenshot;
+export 'package:spot/src/screenshot/screenshot_annotator.dart'
+    show ScreenshotAnnotator;
 export 'package:spot/src/spot/default_selectors.dart'
     show DefaultWidgetMatchers, DefaultWidgetSelectors;
 export 'package:spot/src/spot/diagnostic_props.dart'
@@ -206,10 +229,7 @@ WidgetSelector<W> spotSingle<W extends Widget>({
   List<WidgetSelector> parents = const [],
   List<WidgetSelector> children = const [],
 }) {
-  return _global.spotSingle<W>(
-    parents: parents,
-    children: children,
-  );
+  return _global.spotSingle<W>(parents: parents, children: children);
 }
 
 /// Creates a chainable [WidgetSelector] that matches a all Widgets of
@@ -229,10 +249,7 @@ WidgetSelector<W> spot<W extends Widget>({
   List<WidgetSelector> parents = const [],
   List<WidgetSelector> children = const [],
 }) {
-  return _global.spot<W>(
-    parents: parents,
-    children: children,
-  );
+  return _global.spot<W>(parents: parents, children: children);
 }
 
 /// Creates a [WidgetSelector] that includes only offstage widgets in the selection.
@@ -273,11 +290,7 @@ WidgetSelector<W> spotWidget<W extends Widget>(
   List<WidgetSelector> parents = const [],
   List<WidgetSelector> children = const [],
 }) {
-  return _global.spotWidget<W>(
-    widget,
-    parents: parents,
-    children: children,
-  );
+  return _global.spotWidget<W>(widget, parents: parents, children: children);
 }
 
 /// Creates a chainable [WidgetSelector] that matches a single [Widget] by
@@ -304,11 +317,7 @@ WidgetSelector<W> spotWidgets<W extends Widget>(
   List<WidgetSelector> parents = const [],
   List<WidgetSelector> children = const [],
 }) {
-  return _global.spotWidgets<W>(
-    widget,
-    parents: parents,
-    children: children,
-  );
+  return _global.spotWidgets<W>(widget, parents: parents, children: children);
 }
 
 /// Creates a chainable [WidgetSelector] that finds the widget that is currently
@@ -458,11 +467,7 @@ WidgetSelector<Icon> spotSingleIcon(
   List<WidgetSelector> parents = const [],
   List<WidgetSelector> children = const [],
 }) {
-  return _global.spotSingleIcon(
-    icon,
-    parents: parents,
-    children: children,
-  );
+  return _global.spotSingleIcon(icon, parents: parents, children: children);
 }
 
 /// Creates a chainable [WidgetSelector] that finds a [Icon] based on [IconData]
@@ -473,11 +478,7 @@ WidgetSelector<Icon> spotIcon(
   List<WidgetSelector> parents = const [],
   List<WidgetSelector> children = const [],
 }) {
-  return _global.spotIcon(
-    icon,
-    parents: parents,
-    children: children,
-  );
+  return _global.spotIcon(icon, parents: parents, children: children);
 }
 
 /// Creates a chainable [WidgetSelector] that finds all widgets of type [Icon]
@@ -489,11 +490,7 @@ WidgetSelector<Icon> spotIcons(
   List<WidgetSelector> parents = const [],
   List<WidgetSelector> children = const [],
 }) {
-  return _global.spotIcons(
-    icon,
-    parents: parents,
-    children: children,
-  );
+  return _global.spotIcons(icon, parents: parents, children: children);
 }
 
 /// Creates a chainable [WidgetSelector] that finds a widget with the given [key].
@@ -504,11 +501,7 @@ WidgetSelector<W> spotSingleKey<W extends Widget>(
   List<WidgetSelector> parents = const [],
   List<WidgetSelector> children = const [],
 }) {
-  return _global.spotSingleKey<W>(
-    key,
-    parents: parents,
-    children: children,
-  );
+  return _global.spotSingleKey<W>(key, parents: parents, children: children);
 }
 
 /// Creates a chainable [WidgetSelector] that finds a widget with the given [key].
@@ -518,11 +511,7 @@ WidgetSelector<W> spotKey<W extends Widget>(
   List<WidgetSelector> parents = const [],
   List<WidgetSelector> children = const [],
 }) {
-  return _global.spotKey<W>(
-    key,
-    parents: parents,
-    children: children,
-  );
+  return _global.spotKey<W>(key, parents: parents, children: children);
 }
 
 /// Creates a chainable [WidgetSelector] that finds all widgets with the given
@@ -534,9 +523,5 @@ WidgetSelector<W> spotKeys<W extends Widget>(
   List<WidgetSelector> parents = const [],
   List<WidgetSelector> children = const [],
 }) {
-  return _global.spotKeys<W>(
-    key,
-    parents: parents,
-    children: children,
-  );
+  return _global.spotKeys<W>(key, parents: parents, children: children);
 }
