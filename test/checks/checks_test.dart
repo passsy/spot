@@ -2,6 +2,7 @@ import 'package:spot/src/checks/checks_nullability.dart';
 
 import 'package:checks/context.dart' show softCheck;
 import 'package:spot/spot.dart';
+import 'package:spot/src/spot/props.dart' show MatchPropNullable;
 import 'package:test/test.dart';
 
 void main() {

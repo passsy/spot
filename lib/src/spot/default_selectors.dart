@@ -13,13 +13,7 @@ extension DefaultWidgetMatchers<W extends Widget> on WidgetMatcher<W> {
   }
 
   WidgetMatcher<W> hasKeyWhere(MatchProp<Key> match) {
-    return hasProp(
-      widgetSelector: (subject) => subject.context.nest<Key?>(
-        () => ['has key'],
-        (W widget) => Extracted.value(widget.key),
-      ),
-      match: match.hideNullability(),
-    );
+    return hasWidgetProp(prop: widgetProp('key', (W w) => w.key), match: match);
   }
 
   WidgetMatcher<W> hasKey(Key? value) {
@@ -40,12 +34,9 @@ extension DefaultWidgetSelectors<W extends Widget> on WidgetSelector<W> {
 
   @useResult
   WidgetSelector<W> whereKey(MatchProp<Key> match) {
-    return withProp(
-      widgetSelector: (subject) => subject.context.nest<Key?>(
-        () => ['has key'],
-        (W widget) => Extracted.value(widget.key),
-      ),
-      match: match.hideNullability(),
+    return withWidgetProp(
+      prop: widgetProp('key', (W w) => w.key),
+      match: match,
     );
   }
 

@@ -6,9 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/checks/checks_nullability.dart';
 import 'package:spot/src/screenshot/screenshot_annotator.dart';
+import 'package:spot/src/spot/props.dart'
+    show
+        PropReadFailure,
+        extractProp,
+        matchProp,
+        readElementProp,
+        readRenderObjectProp,
+        readStateProp,
+        readWidgetProp;
 import 'package:spot/src/spot/widget_location.dart';
-
-export 'package:checks/context.dart';
 
 /// A representation of a single [Widget] found by a [WidgetSnapshot]
 /// with direct access to its [element] and the original [selector].
@@ -77,247 +84,163 @@ class _WidgetMatcherFromSnapshot<W extends Widget> implements WidgetMatcher<W> {
 /// These matchers facilitate more specific assertions on widget properties,
 /// element properties, and render object properties.
 extension WidgetMatcherExtensions<W extends Widget> on WidgetMatcher<W> {
-  /// Allows checking for properties of [Element] that are stored in child
-  /// [Widget]s or in the state.
-  /// Use [selector] to extract the actual value and validate it with [match].
+  /// The [prop] of the matched widget.
   ///
-  /// #### Example usage:
+  /// A throwing getter fails with a [TestFailure] that names the prop and
+  /// keeps the getter's stack trace.
+  ///
   /// ```dart
-  /// hasProp(
-  ///   selector: (subject) => subject.context.nest<int?>(
-  ///     () => ['has "maxLines"'],
-  ///     (Element element) => Extracted.value(_extractMaxLines(element)),
-  ///   ),
-  ///   match: (maxLines) => maxLines.equals(1),
+  /// final message = spot<Tooltip>().existsOnce().getWidgetProp(
+  ///   widgetProp('message', (Tooltip widget) => widget.message),
   /// );
-  ///
-  /// int? _extractMaxLines(Element element) {
-  ///   element.requireWidgetType<Text>();
-  ///   // every Text widget has a RichText child where the effective maxLines are set
-  ///   final richTextElement =
-  ///       element.children.firstWhere((e) => e.widget is RichText);
-  ///   final richText = richTextElement.widget as RichText;
-  ///   return richText.maxLines;
-  /// }
   /// ```
-  WidgetMatcher<W> hasProp<T>({
-    Subject<T> Function(Subject<Element>)? elementSelector,
-    Subject<T> Function(Subject<W>)? widgetSelector,
-    required MatchProp<T> match,
-  }) {
-    if (elementSelector == null && widgetSelector == null) {
-      throw ArgumentError(
-        'Either elementSelector (former selector) or widgetSelector must be set',
-      );
-    }
-
-    void widgetSelectorCondition(Subject<Element> subject) {
-      final Subject<W> widgetSubject = subject.context.nest<W>(
-        () => ['widget $W'],
-        (element) {
-          final widget = selector.mapElementToWidget(element);
-          return Extracted.value(widget);
-        },
-      );
-      final value = widgetSelector!(widgetSubject);
-      match(value);
-    }
-
-    void elementSelectorCondition(Subject<Element> subject) {
-      final value = elementSelector!(subject);
-      match(value);
-    }
-
-    final void Function(Subject<Element>) condition = elementSelector != null
-        ? elementSelectorCondition
-        : widgetSelectorCondition;
-
-    final failure = softCheckHideNull(element, condition);
-    _addAssertionToTimeline(failure, condition, element);
-    failure.throwPropertyCheckFailure(condition, element);
-    return this;
-  }
-
-  /// Retrieves a specific property from the matched widget.
-  ///
-  /// Use this method to get a property value directly from the widget for
-  /// further processing or assertions.
   T getWidgetProp<T>(NamedWidgetProp<W, T> prop) {
-    final widget = selector.mapElementToWidget(element);
-    return prop.get(widget);
+    return readWidgetProp(selector, element, prop);
   }
 
-  /// Asserts that a widget's property meets a specific condition.
+  /// Asserts that the [prop] of the matched widget meets [match].
   ///
-  /// This method is useful for making assertions on properties directly
-  /// within the widget.
-  ///
-  /// #### Example usage:
   /// ```dart
   /// spot<Checkbox>().existsOnce().hasWidgetProp(
-  ///   prop: widgetProp('value', (widget) => widget.value),
-  ///   match: (value) => value.isTrue(),
+  ///   prop: widgetProp('value', (Checkbox widget) => widget.value),
+  ///   match: (it) => it.isTrue(),
   /// );
   /// ```
   WidgetMatcher<W> hasWidgetProp<T>({
     required NamedWidgetProp<W, T?> prop,
     required MatchProp<T> match,
   }) {
-    void condition(Subject<Element> subject) {
-      final value = subject.context.nest<T?>(
-        () => ['$W', "with prop '${prop.name}'"],
-        (element) {
-          final value = getWidgetProp(prop);
-          return Extracted.value(value);
-        },
-      ).hideNullability();
-      match(value);
-    }
-
-    final failure = softCheckHideNull(element, condition);
-    _addAssertionToTimeline(failure, condition, element);
-    failure.throwPropertyCheckFailure(condition, element);
-
-    return this;
+    return _hasPropOf(
+      "with prop '${prop.name}'",
+      () => readWidgetProp(selector, element, prop),
+      match,
+    );
   }
 
-  /// Retrieves a specific property from the matched widget's element.
+  /// The [prop] of the matched widget's [Element].
   ///
-  /// Use this method to get a property value directly from the element of
-  /// the widget for further processing or assertions.
+  /// A throwing getter fails with a [TestFailure] that names the prop and
+  /// keeps the getter's stack trace.
   T getElementProp<T>(NamedElementProp<T> prop) {
-    return prop.get(element);
+    return readElementProp(element, prop);
   }
 
-  /// Asserts that an element's property meets a specific condition.
+  /// Asserts that the [prop] of the matched widget's [Element] meets [match].
   ///
-  /// This method is useful for making assertions on properties within the
-  /// element of the widget.
-  ///
-  /// #### Example usage:
-  /// ```dart
-  /// spot<Checkbox>().existsOnce().hasElementProp(
-  ///   prop: elementProp('value', (e) => (e.widget as Checkbox).value),
-  ///   match: (it) => it.equals(true),
-  /// );
-  /// ```
+  /// Use it for values the widget doesn't hold, like inherited widgets or the
+  /// widgets it builds.
   WidgetMatcher<W> hasElementProp<T>({
     required NamedElementProp<T?> prop,
     required MatchProp<T> match,
   }) {
-    void condition(Subject<Element> subject) {
-      final Subject<T> value = subject.context.nest<T?>(
-        () => ['Element of $W', "with prop '${prop.name}'"],
-        (element) {
-          final value = getElementProp(prop);
-          return Extracted.value(value);
-        },
-      ).hideNullability();
-
-      match(value);
-    }
-
-    final failure = softCheckHideNull(element, condition);
-    _addAssertionToTimeline(failure, condition, element);
-    failure.throwPropertyCheckFailure(condition, element);
-
-    return this;
+    return _hasPropOf(
+      "with element prop '${prop.name}'",
+      () => readElementProp(element, prop),
+      match,
+    );
   }
 
-  /// Retrieves a specific property from the matched widget's state.
+  /// The [prop] of the matched widget's [State].
   ///
-  /// Use this method to get a property value directly from the state of
-  /// the widget for further processing or assertions.
-  T getStateProp<T, S extends State>(NamedStateProp<T, S> prop) {
-    if (element is! StatefulElement) {
-      throw Exception('$element is not a StatefulElement');
-    }
-    final e = element as StatefulElement;
-    final state = e.state as S;
-    return prop.get(state);
+  /// Throws a [TestFailure] when the widget has no [State] of type [S], or
+  /// when the getter throws.
+  T getStateProp<S extends State, T>(NamedStateProp<S, T> prop) {
+    return readStateProp(element, prop);
   }
 
-  /// Asserts that a state property meets a specific condition.
+  /// Asserts that the [prop] of the matched widget's [State] meets [match].
   ///
-  /// This method is useful for making assertions on properties within the
-  /// [State] of the widget.
+  /// Fails when the widget has no [State] of type [S].
   ///
-  /// #### Example usage:
   /// ```dart
-  /// spot<Checkbox>().existsOnce().hasStateProp(
-  ///   prop: stateProp('value', (state) => state.value),
-  ///   match: (it) => it.isTrue(),
+  /// spot<Counter>().existsOnce().hasStateProp(
+  ///   prop: stateProp('count', (_CounterState state) => state.count),
+  ///   match: (it) => it.equals(3),
   /// );
   /// ```
-  WidgetMatcher<W> hasStateProp<T, S extends State>({
-    required NamedStateProp<T, S> prop,
+  WidgetMatcher<W> hasStateProp<S extends State, T>({
+    required NamedStateProp<S, T?> prop,
     required MatchProp<T> match,
   }) {
-    void condition(Subject<Element> subject) {
-      final Subject<T> value = subject.context.nest<T?>(
-        () => ['State of $W', "with prop '${prop.name}'"],
-        (element) {
-          final value = getStateProp(prop);
-          return Extracted.value(value);
-        },
-      ).hideNullability();
-
-      match(value);
-    }
-
-    final failure = softCheckHideNull(element, condition);
-    _addAssertionToTimeline(failure, condition, element);
-    failure.throwPropertyCheckFailure(condition, element);
-
-    return this;
+    return _hasPropOf(
+      "with state prop '${prop.name}'",
+      () => readStateProp(element, prop),
+      match,
+    );
   }
 
-  /// Retrieves a specific property from the matched widget's render object.
+  /// The [prop] of the matched widget's [RenderObject].
   ///
-  /// Use this method to get a property value directly from the render object
-  /// of the widget for further processing or assertions.
-  T getRenderObjectProp<T, R extends RenderObject>(
+  /// The render object is [Element.renderObject]: the widget's own, or for a
+  /// widget that doesn't render itself the nearest one below it.
+  /// Throws a [TestFailure] when it is no [R], or when the getter throws.
+  T getRenderObjectProp<R extends RenderObject, T>(
     NamedRenderObjectProp<R, T> prop,
   ) {
-    final renderObject = element.renderObject! as R;
-    return prop.get(renderObject);
+    return readRenderObjectProp(element, prop);
   }
 
-  /// Asserts that a render object's property meets a specific condition.
+  /// Asserts that the [prop] of the matched widget's [RenderObject] meets
+  /// [match].
   ///
-  /// This method is useful for making assertions on properties within the
-  /// render object of the widget.
+  /// The render object is [Element.renderObject]: the widget's own, or for a
+  /// widget that doesn't render itself the nearest one below it.
+  /// Fails when it is no [R].
   ///
-  /// #### Example usage:
   /// ```dart
-  /// final isComplexProp = renderObjectProp<bool?, RenderCustomPaint>(
-  ///   'isComplex',
-  ///   (r) => r.isComplex,
-  /// );
-  /// spot<Checkbox>().spot<CustomPaint>().existsOnce().hasRenderObjectProp(
-  ///   prop: isComplexProp,
-  ///   match: (it) => it.isFalse(),
+  /// spot<SizedBox>().existsOnce().hasRenderObjectProp(
+  ///   prop: renderObjectProp('size', (RenderBox box) => box.size),
+  ///   match: (it) => it.equals(const Size(48, 48)),
   /// );
   /// ```
-  WidgetMatcher<W> hasRenderObjectProp<T, R extends RenderObject>({
+  WidgetMatcher<W> hasRenderObjectProp<R extends RenderObject, T>({
     required NamedRenderObjectProp<R, T?> prop,
     required MatchProp<T> match,
   }) {
+    return _hasPropOf(
+      "with render object prop '${prop.name}'",
+      () => readRenderObjectProp(element, prop),
+      match,
+    );
+  }
+
+  WidgetMatcher<W> _hasPropOf<T>(
+    String label,
+    T? Function() read,
+    MatchProp<T> match,
+  ) {
+    StackTrace? getterTrace;
+    T? readKeepingTrace() {
+      try {
+        return read();
+      } on PropReadFailure catch (e, trace) {
+        if (e.cause != null) {
+          getterTrace = trace;
+        }
+        rethrow;
+      }
+    }
+
     void condition(Subject<Element> subject) {
-      final Subject<T> value = subject.context.nest<T?>(
-        () => ['RenderObject of $W', "with prop '${prop.name}'"],
-        (element) {
-          final value = getRenderObjectProp(prop);
-          return Extracted.value(value);
-        },
-      ).hideNullability();
-      match(value);
+      final value = subject.context.nest<T?>(
+        () => ['$W', label],
+        (_) => extractProp(readKeepingTrace),
+      );
+      matchProp(match, value);
     }
 
     final failure = softCheckHideNull(element, condition);
     _addAssertionToTimeline(failure, condition, element);
-    failure.throwPropertyCheckFailure(condition, element);
-
+    try {
+      failure.throwPropertyCheckFailure(condition, element);
+    } on PropertyCheckFailure catch (e) {
+      final trace = getterTrace;
+      if (trace == null) {
+        rethrow;
+      }
+      // point the failure at the getter that threw, not at spot
+      Error.throwWithStackTrace(e, trace);
+    }
     return this;
   }
 }
