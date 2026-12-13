@@ -60,6 +60,13 @@ jobs:
 
     steps:
       - uses: actions/checkout@v3
+      - name: Ensure unzip is available for Flutter setup
+        shell: bash
+        run: |
+          if ! command -v unzip; then
+            choco install unzip --yes --no-progress
+          fi
+          unzip -v
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
