@@ -17,9 +17,7 @@ void main() {
     expect(selector, isA<WidgetSelector<MaterialApp>>());
     final WidgetMatcher<MaterialApp> hasWidgetProp = matcher.hasWidgetProp(
       prop: widgetProp('null', _getNullWidgetProp),
-      match: (it) => it
-          .has((Widget widget) => widget.toStringDeep(), 'toStringDeep')
-          .isNull(),
+      match: (it) => it.isNull(),
     );
     expect(hasWidgetProp, isA<WidgetMatcher<MaterialApp>>());
 
@@ -30,9 +28,7 @@ void main() {
 
     final WidgetMatcher<MaterialApp> hasElementProp = matcher.hasElementProp(
       prop: elementProp('null', _getNullWidgetProp),
-      match: (it) => it
-          .has((Widget widget) => widget.toStringDeep(), 'toStringDeep')
-          .isNull(),
+      match: (it) => it.isNull(),
     );
     expect(hasElementProp, isA<WidgetMatcher<MaterialApp>>());
 
@@ -44,9 +40,7 @@ void main() {
     final WidgetMatcher<MaterialApp> hasRenderObjectProp = matcher
         .hasRenderObjectProp(
           prop: renderObjectProp('null', _getNullWidgetProp),
-          match: (it) => it
-              .has((Widget widget) => widget.toStringDeep(), 'toStringDeep')
-              .isNull(),
+          match: (it) => it.isNull(),
         );
     expect(hasRenderObjectProp, isA<WidgetMatcher<MaterialApp>>());
 
@@ -79,9 +73,7 @@ void main() {
     ) {
       widget.hasWidgetProp(
         prop: widgetProp('null', _getNullWidgetProp),
-        match: (it) => it
-            .has((Widget widget) => widget.toStringDeep(), 'toStringDeep')
-            .isNull(),
+        match: (it) => it.isNull(),
       );
     });
     expect(all, isA<MultiWidgetMatcher<MaterialApp>>());
@@ -91,9 +83,7 @@ void main() {
     ) {
       widget.hasWidgetProp(
         prop: widgetProp('null', _getNullWidgetProp),
-        match: (it) => it
-            .has((Widget widget) => widget.toStringDeep(), 'toStringDeep')
-            .isNull(),
+        match: (it) => it.isNull(),
       );
     });
     expect(any, isA<MultiWidgetMatcher<MaterialApp>>());

@@ -2,8 +2,7 @@ import 'package:dartx/dartx.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:spot/spot.dart';
-import 'package:spot/src/checks/checks_nullability.dart';
-import 'package:spot/src/spot/props.dart' show MatchPropNullable;
+import 'package:spot/src/expectation/expectation.dart';
 import 'package:spot/src/spot/query_stats.dart';
 
 /// A union type for any text widget that can be found in the widget tree.
@@ -499,8 +498,8 @@ class MatchTextFilter implements ElementFilter {
 
   /// The function that asserts the text content.
   ///
-  /// It receives a `Subject<String>` which contains the text to be asserted.
-  void Function(Subject<String> it) match;
+  /// It receives an [Expectation] of the text.
+  MatchProp<String> match;
 
   @override
   final String description;
@@ -528,8 +527,7 @@ class MatchTextFilter implements ElementFilter {
       return false;
     }
     final actual = normalizeText ? content.normalized : content.raw;
-    final failure = softCheck(actual, match.hideNullability());
-    return failure == null;
+    return checkCondition(actual, match) == null;
   }
 
   @override

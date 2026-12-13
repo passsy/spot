@@ -621,6 +621,31 @@ final Size buttonSize = spot<ElevatedButton>().existsOnce().getRenderObjectProp(
 A widget whose state or render object is of another type does not match a selector and fails a matcher with what was found instead.
 The render object is the widget's own, or, for a widget that doesn't render itself, the nearest one below it.
 
+#### Conditions
+
+Every `match` callback receives an `Expectation` of the value, and its conditions describe themselves in the failure message:
+
+```dart
+spot<Text>().existsOnce().hasMaxLinesWhere((it) => it..isGreaterThan(1)..isLessThan(5));
+spotTextWhere((it) => it.startsWith('Saved'));
+```
+
+`null` is a value like any other.
+`equals(null)` and `isNull()` accept it, every other condition fails on it with `actual: <null>`, so a nullable value needs no `isNotNull()` first.
+
+Read into a value with `has()`, or write a condition of your own with `satisfies()`:
+
+```dart
+extension on Expectation<TextStyle?> {
+  void hasFontSize(double size) => has((style) => style.fontSize, 'fontSize').equals(size);
+}
+
+spot<Counter>().existsOnce().hasStateProp(
+  prop: count,
+  match: (it) => it.satisfies('is even', (count) => count.isEven),
+);
+```
+
 Diagnostic properties, the ones Flutter's widget inspector shows, are read by name:
 
 ```dart
@@ -849,7 +874,7 @@ Please [create an issues](https://github.com/passsy/spot/issues/new) when you mi
 - ✅ Allow defining `WidgetSelector` with parents
 - ✅ Interop with `Finder` API
 - ✅ Match properties of widgets (via `DiagnosticsNode`)
-- ✅ Allow matching of nested properties (with checks API)
+- ✅ Allow matching of nested properties (with `Expectation.has()`)
 - ✅ Generate code for custom properties for Flutter widgets
 - ✅ Allow generating code for properties of 3rd party widgets
 - ✅ Interact with widgets (`act`)

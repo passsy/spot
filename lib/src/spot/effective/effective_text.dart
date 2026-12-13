@@ -1,4 +1,3 @@
-import 'package:checks/context.dart';
 import 'package:flutter/widgets.dart';
 import 'package:spot/spot.dart';
 import 'package:spot/src/spot/element_extensions.dart';
@@ -16,7 +15,7 @@ extension EffectiveTextMatcher on WidgetMatcher<Text> {
   /// #### Example:
   /// ```dart
   /// spot<Text>().withText('foo').existsOnce()
-  ///   .hasEffectiveMaxLinesWhere((it) => it.isNotNull().isGreaterThan(1));
+  ///   .hasEffectiveMaxLinesWhere((it) => it.isGreaterThan(1));
   /// ```
   /// #### See also:
   /// - [hasEffectiveMaxLines], for matching [Text] widgets by performing a
@@ -38,13 +37,7 @@ extension EffectiveTextMatcher on WidgetMatcher<Text> {
   /// - [hasEffectiveMaxLinesWhere], a matcher that performs specific assertions
   /// by applying a custom matcher function to the `maxLines` property.
   WidgetMatcher<Text> hasEffectiveMaxLines(int? value) {
-    return hasEffectiveMaxLinesWhere((it) {
-      if (value == null) {
-        it.isNull();
-      } else {
-        it.equals(value);
-      }
-    });
+    return hasEffectiveMaxLinesWhere((it) => it.equals(value));
   }
 
   /// A [WidgetMatcher] for [Text] widgets that performs specific assertions by
@@ -85,55 +78,41 @@ extension EffectiveTextMatcher on WidgetMatcher<Text> {
   ///   assertions by applying a custom matcher function to [TextStyle]
   ///   properties.
   WidgetMatcher<Text> hasEffectiveTextStyle(TextStyle? value) {
-    return hasEffectiveTextStyleWhere((it) {
-      if (value == null) {
-        it.isNull();
-      } else {
-        it.equals(value);
-      }
-    });
+    return hasEffectiveTextStyleWhere((it) => it.equals(value));
   }
 }
 
-/// Allows accessing various properties of [TextStyle].
-extension TextStyleSubject on Subject<TextStyle> {
-  /// A [Subject<double>] representing the `fontSize` of the [TextStyle].
-  /// If the `fontSize` is not explicitly set, it defaults to 14.
-  Subject<double> get fontSize {
-    return context.nest(
-      () => ['has fontSize'],
-      (it) => Extracted.value(it.fontSize ?? 14),
-    );
+/// Conditions on the parts of a [TextStyle], with the defaults Flutter uses
+/// when a part is not set.
+///
+/// ```dart
+/// spot<Text>().existsOnce().hasEffectiveTextStyleWhere(
+///   (it) => it.fontSize.equals(14),
+/// );
+/// ```
+extension TextStyleExpectation on Expectation<TextStyle?> {
+  /// The `fontSize`, 14 when not set.
+  @useResult
+  Expectation<double> get fontSize {
+    return has((it) => it.fontSize ?? 14, 'fontSize');
   }
 
-  /// A [Subject<FontWeight>] representing the `fontWeight`
-  /// of the [TextStyle]. If the `fontWeight` is not
-  /// explicitly set, it defaults to [FontWeight.normal].
-  Subject<FontWeight> get fontWeight {
-    return context.nest(
-      () => ['has fontWeight'],
-      (it) => Extracted.value(it.fontWeight ?? FontWeight.normal),
-    );
+  /// The `fontWeight`, [FontWeight.normal] when not set.
+  @useResult
+  Expectation<FontWeight> get fontWeight {
+    return has((it) => it.fontWeight ?? FontWeight.normal, 'fontWeight');
   }
 
-  /// A [Subject<FontStyle>] representing the `fontStyle`
-  /// of the [TextStyle]. If the `fontStyle` is not explicitly set,
-  /// it defaults to [FontStyle.normal].
-  Subject<FontStyle> get fontStyle {
-    return context.nest(
-      () => ['has fontStyle'],
-      (it) => Extracted.value(it.fontStyle ?? FontStyle.normal),
-    );
+  /// The `fontStyle`, [FontStyle.normal] when not set.
+  @useResult
+  Expectation<FontStyle> get fontStyle {
+    return has((it) => it.fontStyle ?? FontStyle.normal, 'fontStyle');
   }
 
-  /// Gets a [Subject<double>] representing the `letterSpacing`
-  /// of the [TextStyle]. If the `letterSpacing` is not explicitly set,
-  /// it defaults to 0.
-  Subject<double> get letterSpacing {
-    return context.nest(
-      () => ['has letterSpacing'],
-      (it) => Extracted.value(it.letterSpacing ?? 0),
-    );
+  /// The `letterSpacing`, 0 when not set.
+  @useResult
+  Expectation<double> get letterSpacing {
+    return has((it) => it.letterSpacing ?? 0, 'letterSpacing');
   }
 }
 
@@ -147,7 +126,8 @@ extension EffectiveTextSelector on WidgetSelector<Text> {
   /// #### Example:
   /// ```dart
   /// spot<Text>().withEffectiveMaxLinesMatching(
-  ///             (it) => it.isNotNull().isGreaterThan(1)).existsOnce();
+  ///   (it) => it.isGreaterThan(1),
+  /// ).existsOnce();
   /// ```
   ///
   /// #### See also:
@@ -214,13 +194,7 @@ extension EffectiveTextSelector on WidgetSelector<Text> {
   ///   specified [TextStyle] conditions, as defined by a custom matcher
   ///   function.
   WidgetSelector<Text> withEffectiveTextStyle(TextStyle? value) {
-    return withEffectiveTextStyleMatching((it) {
-      if (value == null) {
-        it.isNull();
-      } else {
-        it.equals(value);
-      }
-    });
+    return withEffectiveTextStyleMatching((it) => it.equals(value));
   }
 }
 
