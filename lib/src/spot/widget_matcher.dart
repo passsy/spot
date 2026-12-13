@@ -380,39 +380,42 @@ void assertMatch<T>({
   required T? Function() read,
   required MatchProp<T> match,
 }) {
-  // described only for a failure or the timeline, so a passing condition
-  // runs once
-  String expected() => describeMatch(label, match);
   final T? value;
   try {
     value = read();
   } on PropReadFailure catch (e, stackTrace) {
-    _addAssertionToTimeline(
-      () => '$widgetName ${expected()}',
-      e.actual,
-      element,
-    );
+    final expected = describeMatch(label, match);
+    _addAssertionToTimeline(() => '$widgetName $expected', e.actual, element);
     _throwPropertyCheckFailure(
       widgetName,
-      expected(),
+      expected,
       e.actual,
       e.cause == null ? null : stackTrace,
     );
   }
   final failure = checkCondition(value, match);
-  _addAssertionToTimeline(
-    () => '$widgetName ${expected()}',
-    failure?.actual,
-    element,
-  );
   if (failure != null) {
+    final failed = failure.clause.isEmpty
+        ? label
+        : '$label that: ${failure.clause}';
+    _addAssertionToTimeline(
+      () => '$widgetName $failed',
+      failure.actual,
+      element,
+    );
     _throwPropertyCheckFailure(
       widgetName,
-      expected(),
+      failed,
       failure.actual,
       failure.stackTrace,
     );
   }
+  // described only for the timeline, so a passing condition runs once
+  _addAssertionToTimeline(
+    () => '$widgetName ${describeMatch(label, match)}',
+    null,
+    element,
+  );
 }
 
 Never _throwPropertyCheckFailure(

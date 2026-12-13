@@ -325,6 +325,22 @@ void main() {
       });
       text.existsOnce().hasText('ab');
     });
+
+    testWidgets('rejects an async condition even with a custom description', (
+      tester,
+    ) async {
+      await tester.pumpWidget(twoTexts());
+      Future<void> asyncMatch(Expectation<String> it) async {
+        await Future<void>.value();
+        it.equals('missing');
+      }
+
+      expect(() {
+        return spot<Column>()
+            .spotTextWhere(asyncMatch, description: 'custom')
+            .snapshot();
+      }, throwsArgumentError);
+    });
   });
 
   testWidgets(
@@ -359,7 +375,8 @@ void main() {
         );
       }, throwsA(isA<PropertyCheckFailure>()));
       final failed = timeline.events.last;
-      expect(failed.details, contains("starts with 'a' and ends with 'z'"));
+      expect(failed.details, contains("that: ends with 'z'"));
+      expect(failed.details, isNot(contains("starts with 'a'")));
       expect(failed.details, contains("Actual: 'ab'"));
       expect(failed.color, isNot(passed.color));
     },
