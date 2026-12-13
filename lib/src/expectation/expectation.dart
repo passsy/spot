@@ -313,14 +313,17 @@ extension StringExpectation on Expectation<String?> {
         return value == pattern;
       }
       if (pattern is RegExp) {
-        // anchored, so the engine backtracks to a match of the whole value
+        // Require the end of the input even when $ matches a line ending.
+        // This lets alternatives backtrack until the whole string matches.
         final whole = RegExp(
-          '^(?:${pattern.pattern})\$',
+          '(?:${pattern.pattern})'
+          r'(?![\s\S])',
+          multiLine: pattern.isMultiLine,
           caseSensitive: pattern.isCaseSensitive,
           unicode: pattern.isUnicode,
           dotAll: pattern.isDotAll,
         );
-        return whole.hasMatch(value);
+        return whole.matchAsPrefix(value) != null;
       }
       return pattern
           .allMatches(value)

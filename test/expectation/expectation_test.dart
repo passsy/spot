@@ -594,6 +594,13 @@ void main() {
       expect(failure?.actual, 'element at 1 <1>');
     });
 
+    test('multiline anchors work inside a whole-string match', () {
+      final lines = RegExp(r'^a$\n^b$', multiLine: true);
+      _passes('a\nb', (it) => it.matchesPattern(lines));
+      _fails('a\nb\nc', (it) => it.matchesPattern(lines));
+      _fails('x\na\nb', (it) => it.matchesPattern(lines));
+    });
+
     test('matchesPattern backtracks to a whole match', () {
       _passes('ab', (it) => it.matchesPattern(RegExp('a|ab')));
       _passes('ab', (it) => it.matchesPattern(RegExp('.*?')));
