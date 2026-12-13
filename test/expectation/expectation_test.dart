@@ -17,8 +17,14 @@ void main() {
 
     test('a nullable value can equal null', () {
       _passes<int?>(null, (it) => it.equals(null));
+      _passes<int>(null, (it) => it.equals(null));
       _fails<int?>(3, (it) => it.equals(null), clause: 'equals <null>');
       _fails<int?>(null, (it) => it.equals(3), actual: '<null>');
+    });
+
+    test('equals is sound when upcast to a supertype expectation', () {
+      void checkAsNum(Expectation<num> it) => it.equals(1.5);
+      _fails<int>(1, checkAsNum, clause: 'equals <1.5>', actual: '<1>');
     });
   });
 
@@ -488,7 +494,10 @@ void main() {
     test('a failed isA skips the conditions that follow', () {
       _fails<Object>(
         1,
-        (it) => it.isA<String>().has((s) => fail('read $s'), 'length'),
+        (it) => it
+            .isA<String>()
+            .has<int>((s) => fail('read $s'), 'length')
+            .equals(0),
         clause: 'is a String',
       );
     });
@@ -558,14 +567,16 @@ void main() {
 
   group('review findings', () {
     test('every reports an iterable that throws while iterating', () {
+      final error = StateError('broken iteration');
       final failure = checkCondition(
-        _broken(),
+        _broken(error),
         (it) => it.every((e) => e.isGreaterThan(0)),
       );
       expect(failure?.clause, 'every element is greater than <0>');
       expect(failure?.actual, contains('element at 1 threw'));
       expect(failure?.actual, contains('broken iteration'));
-      expect(failure?.stackTrace.toString(), contains('_broken'));
+      expect(error.stackTrace, isNotNull);
+      expect(failure?.stackTrace.toString(), error.stackTrace.toString());
     });
 
     test('every reports the clause that failed for the element', () {
@@ -581,6 +592,13 @@ void main() {
         'every element has length that: is greater than <2>',
       );
       expect(failure?.actual, 'element at 1 <1>');
+    });
+
+    test('multiline anchors work inside a whole-string match', () {
+      final lines = RegExp(r'^a$\n^b$', multiLine: true);
+      _passes('a\nb', (it) => it.matchesPattern(lines));
+      _fails('a\nb\nc', (it) => it.matchesPattern(lines));
+      _fails('x\na\nb', (it) => it.matchesPattern(lines));
     });
 
     test('matchesPattern backtracks to a whole match', () {
@@ -604,6 +622,18 @@ void main() {
       expect(() => describeCondition<int>(asyncMatch), throwsArgumentError);
     });
 
+    test('comparisons follow IEEE 754 for NaN and -0.0', () {
+      _fails(double.nan, (it) => it.isGreaterThan(0));
+      _fails(double.nan, (it) => it.isGreaterOrEqual(0));
+      _fails(double.nan, (it) => it.isLessThan(0));
+      _fails(double.nan, (it) => it.isLessOrEqual(0));
+      _fails(0.0, (it) => it.isLessThan(double.nan));
+      _fails(double.nan, (it) => it.isLessOrEqual(double.nan));
+      _fails(-0.0, (it) => it.isLessThan(0.0));
+      _passes(-0.0, (it) => it.isGreaterOrEqual(0.0));
+      _passes(-0.0, (it) => it.isLessOrEqual(0.0));
+    });
+
     test('isCloseTo does not overflow at the int limits', () {
       // ints are doubles on the web, there are no 64 bit limits to cross
       if (!identical(1, 1.0)) {
@@ -611,9 +641,46 @@ void main() {
         final max = int.parse('9223372036854775807');
         _fails(min, (it) => it.isCloseTo(0, 0));
         _fails(min, (it) => it.isCloseTo(max, 1));
+        _fails(min, (it) => it.isCloseTo(max, 1.5));
         _passes(max, (it) => it.isCloseTo(max - 1, 1));
+        _passes(max, (it) => it.isCloseTo(max - 1, 1.5));
       }
       _passes(1.5, (it) => it.isCloseTo(1, 0.5));
+      _fails(10, (it) => it.isCloseTo(10, -1));
+      _fails(10, (it) => it.isCloseTo(10, double.nan));
+      _passes(10, (it) => it.isCloseTo(0, double.infinity));
+    });
+
+    test('every rejects async conditions even on an empty iterable', () {
+      Future<void> asyncElement(Expectation<int> it) async {
+        await Future<void>.value();
+        it.isGreaterThan(0);
+      }
+
+      expect(
+        () => checkCondition(<int>[], (it) => it.every(asyncElement)),
+        throwsArgumentError,
+      );
+    });
+
+    test('every does not swallow bugs thrown outside a clause', () {
+      expect(() {
+        checkCondition([1], (it) {
+          it.every((e) => throw StateError('bug in the test'));
+        });
+      }, throwsStateError);
+    });
+
+    test('deepEquals short-circuits on an endless iterable', () {
+      Iterable<int> guarded() sync* {
+        yield 1;
+        yield 2;
+        yield 3;
+        throw StateError('walked past mismatch');
+      }
+
+      _fails<Object>([1, 2], (it) => it.deepEquals(guarded()));
+      _fails<Object>(guarded(), (it) => it.deepEquals([1, 99]));
     });
 
     test('deepEquals stops at a collection that contains itself', () {
@@ -882,9 +949,9 @@ extension on Expectation<TextStyle?> {
   }
 }
 
-Iterable<int> _broken() sync* {
+Iterable<int> _broken([StateError? error]) sync* {
   yield 1;
-  throw StateError('broken iteration');
+  throw error ?? StateError('broken iteration');
 }
 
 class _StringBomb {

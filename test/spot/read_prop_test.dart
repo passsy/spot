@@ -350,6 +350,37 @@ void main() {
       );
     });
 
+    testWidgets('a cascaded failure reports only the failing clause', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_twoContainers());
+      final size = renderObjectProp('size', (RenderBox box) => box.size);
+
+      expect(
+        () {
+          spot<SizedBox>().existsOnce().hasRenderObjectProp(
+            prop: size,
+            match: (it) {
+              it
+                ..has((s) => s.width, 'width').equals(10)
+                ..has((s) => s.height, 'height').equals(99);
+            },
+          );
+        },
+        throwsA(
+          isA<PropertyCheckFailure>().having(
+            (e) => e.message,
+            'message',
+            allOf(
+              contains('that: has height that: equals <99'),
+              isNot(contains('has width')),
+              contains('actual: <20'),
+            ),
+          ),
+        ),
+      );
+    });
+
     testWidgets('a State of another type fails the check', (tester) async {
       await tester.pumpWidget(_twoContainers());
       final otherState = stateProp('value', (_OtherState s) => s.value);

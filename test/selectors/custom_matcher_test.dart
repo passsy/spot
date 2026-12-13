@@ -173,8 +173,7 @@ void main() {
 
 extension on WidgetMatcher<_Checkbox> {
   WidgetMatcher<_Checkbox> hasCheckedValue(bool? checked) {
-    // a nullable T hands null to the condition
-    return hasWidgetProp<bool?>(
+    return hasWidgetProp(
       prop: widgetProp('value', (w) => w.value),
       match: (it) => it.equals(checked),
     );

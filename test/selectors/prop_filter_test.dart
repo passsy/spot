@@ -173,7 +173,7 @@ void main() {
         .existsOnce()
         .hasText('b');
     spot<Text>()
-        .withWidgetProp<int?>(prop: maxLines, match: (it) => it.equals(null))
+        .withWidgetProp(prop: maxLines, match: (it) => it.equals(null))
         .existsOnce()
         .hasText('b');
   });

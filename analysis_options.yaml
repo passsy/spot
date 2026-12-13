@@ -4,8 +4,6 @@ include: package:lint/package.yaml
 # You might want to exclude auto-generated files from dart analysis
 analyzer:
   exclude:
-    - "lib/src/checks/**.dart"
-    - "test/checks/**.dart"
     - "**/*.g.dart"
     - "counter_app/**.dart"
     - build/**
@@ -17,7 +15,6 @@ linter:
     # Util classes are awesome!
     avoid_classes_with_only_static_members: false
 
-    # Add once we can depend on checks from pub
     sort_pub_dependencies: false
 
     # Documentation is key

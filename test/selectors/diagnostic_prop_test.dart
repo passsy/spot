@@ -143,6 +143,7 @@ void main() {
       final matcher = spot<_Diagnostics>().existsOnce();
 
       matcher.hasDiagnosticProp<Object?>('unset', (it) => it.isNull());
+      expect(matcher.getDiagnosticProp<Object?>('unset'), isNull);
       spot<_Diagnostics>()
           .withDiagnosticProp<Object?>('unset', (it) => it.isNull())
           .existsOnce();

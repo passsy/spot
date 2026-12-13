@@ -145,12 +145,12 @@ final Expando<List<DiagnosticsNode>> _propsCache = Expando();
 
 extension on DiagnosticsNode {
   T? getDefaultValue<T>() {
-    try {
-      if (this is DiagnosticsProperty) {
-        return (this as DiagnosticsProperty).defaultValue as T?;
+    final node = this;
+    if (node is DiagnosticsProperty) {
+      final defaultValue = node.defaultValue;
+      if (defaultValue != kNoDefaultValue && defaultValue is T) {
+        return defaultValue;
       }
-    } catch (_) {
-      return null;
     }
     return null;
   }

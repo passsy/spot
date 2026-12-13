@@ -337,16 +337,14 @@ mixin ChainableSelectors<T extends Widget> {
     required String? description,
     Object? cacheKey,
   }) {
-    final String name =
-        description ??
-        () {
-          return describeCondition(match).join(' and ');
-        }();
+    final name = description ?? describeCondition(match).join(' and ');
     final selector = AnyTextWidgetSelector(
       stages: [
         MatchTextFilter(
-          match: (it) => match(it),
-          description: 'Widget with text $name',
+          match: match,
+          description: name.isEmpty
+              ? 'Widget with text'
+              : 'Widget with text $name',
           normalizeText: !raw,
           cacheKey: cacheKey,
         ),
