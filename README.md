@@ -743,7 +743,7 @@ final reason = act.inspectTap(spot<SubmitButton>()).tapFailure!.tapCoveredReason
 expect(reason.primaryCover?.widget, isA<ColoredBox>());
 ```
 
-There is one reason per way a tap can fail: `TapNotFoundReason`, `TapMultipleWidgetsFoundReason`, `TapNoRenderObjectReason`, `TapNonRenderBoxReason`, `TapOutsideViewportReason`, `TapAbsorbedReason`, `TapIgnoredReason`, `TapOffstageReason`, `TapZeroSizeReason`, `TapCoveredReason` and `TapUnknownReason`.
+There is one reason per way a tap can fail: `TapNotFoundReason`, `TapMultipleWidgetsFoundReason`, `TapNoRenderObjectReason`, `TapNonRenderBoxReason`, `TapOutsideViewportReason`, `TapAbsorbedReason`, `TapIgnoredReason`, `TapOffstageReason`, `TapZeroSizeReason`, `TapCoveredReason`, `TapDeferToChildReason` and `TapUnknownReason`.
 
 A widget that can be tapped may still be partially covered, which no failure can describe.
 `inspection.samples` answers that for tappable and untappable widgets alike:

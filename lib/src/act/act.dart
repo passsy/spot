@@ -177,10 +177,10 @@ class Act {
   /// The reasons are [TapNotFoundReason], [TapMultipleWidgetsFoundReason],
   /// [TapNoRenderObjectReason], [TapNonRenderBoxReason],
   /// [TapOutsideViewportReason], [TapAbsorbedReason], [TapIgnoredReason],
-  /// [TapOffstageReason], [TapZeroSizeReason], [TapCoveredReason] and
-  /// [TapUnknownReason]. Each one carries the widgets that explain it, such as
-  /// the [AbsorbPointer] that swallowed the event or the ancestor that forced
-  /// the target to zero size.
+  /// [TapOffstageReason], [TapZeroSizeReason], [TapCoveredReason],
+  /// [TapDeferToChildReason] and [TapUnknownReason]. Each one carries the widgets
+  /// that explain it, such as the [AbsorbPointer] that swallowed the event or the
+  /// ancestor that forced the target to zero size.
   ///
   /// A widget that can be tapped may still be partially covered, which no
   /// failure can describe. [TapInspection.samples] answers that for tappable

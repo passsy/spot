@@ -392,8 +392,10 @@ TapInspection? _inspectViewBounds({
 /// Works out why a target that was hit tested everywhere received nothing.
 ///
 /// The order is the order the causes take effect in: a widget above the target
-/// swallowing the event beats the target having no size, which beats a sibling
-/// painted on top of it. Whatever is left gets [TapUnknownReason].
+/// swallowing the event beats the target having no size, which beats a target
+/// that defers to a child taking no hits. Such a target lets the event through to
+/// whatever is behind it, so it has to be ruled out before the receiver can be
+/// called a sibling painted on top. Whatever is left gets [TapUnknownReason].
 TapInspection _inspectUntappableTarget({
   required String selectorDescription,
   required TapWidgetInfo target,
@@ -424,6 +426,17 @@ TapInspection _inspectUntappableTarget({
   );
   if (zeroSizeFailure != null) {
     return zeroSizeFailure;
+  }
+
+  final deferToChildFailure = _inspectDeferToChild(
+    selectorDescription: selectorDescription,
+    target: target,
+    renderBox: renderBox,
+    hitTest: probe.hitTest,
+    samples: samples,
+  );
+  if (deferToChildFailure != null) {
+    return deferToChildFailure;
   }
 
   final coveredFailure = _inspectCoveredWidget(
@@ -665,6 +678,52 @@ TapInspection? _inspectCoveredWidget({
   );
 }
 
+/// Reports a target that is only hit when its child is, and whose child isn't.
+///
+/// Hit tests [renderBox] directly, without the widgets around it. Returns `null`
+/// when that reaches [renderBox] anywhere, because then its child does take hits
+/// and something outside of [renderBox] keeps them away.
+TapInspection? _inspectDeferToChild({
+  required String selectorDescription,
+  required TapWidgetInfo target,
+  required RenderBox renderBox,
+  required TapHitTestInfo hitTest,
+  required TapSamples Function() samples,
+}) {
+  if (renderBox is! RenderProxyBoxWithHitTestBehavior) {
+    return null;
+  }
+  if (renderBox.behavior != HitTestBehavior.deferToChild) {
+    return null;
+  }
+  // The child may only take hits in a corner, so the center is not enough.
+  for (int x = 0; x < renderBox.size.width; x += _gridSize) {
+    for (int y = 0; y < renderBox.size.height; y += _gridSize) {
+      final result = BoxHitTestResult();
+      final position = Offset(x.toDouble(), y.toDouble());
+      renderBox.hitTest(result, position: position);
+      if (result.path.any((it) => it.target == renderBox)) {
+        return null;
+      }
+    }
+  }
+
+  return _tapInspectionFailure(
+    selectorDescription: selectorDescription,
+    target: target,
+    reason: TapDeferToChildReason(renderObject: renderBox, hitTest: hitTest),
+    samples: samples,
+    message:
+        "Widget '${target.widgetName}' doesn't receive pointer events, because it is hit tested with HitTestBehavior.deferToChild and no child reacted to hit tests on an $_gridSize px grid.\n"
+        "With HitTestBehavior.deferToChild, the default of a GestureDetector with a child, a widget is only hit where its child is hit. An empty SizedBox, for example, is never hit.\n"
+        "\n"
+        "Possible solutions:\n"
+        " - Use HitTestBehavior.opaque to react to pointer events on the entire area\n"
+        " - Add a child that reacts to hit tests, such as a Text or a ColoredBox\n"
+        " - Check that the child is not wrapped in an IgnorePointer",
+  );
+}
+
 /// Hit tests all of [renderBox] and records what each point reached.
 ///
 /// An order of magnitude more expensive than [findPokablePositions] without
@@ -788,6 +847,9 @@ bool canBePoked({
   return entries.any((it) => it.target == target);
 }
 
+/// Pixel distance between two points when hit testing a whole render box.
+const _gridSize = 8;
+
 /// Attempts to find hittable positions on [renderBox] using an 8 px grid.
 PokablePositions findPokablePositions(
   RenderBox renderBox, {
@@ -798,9 +860,8 @@ PokablePositions findPokablePositions(
   final List<Offset> flops = [];
   final List<Offset> skipped = [];
   final samples = <PokablePositionSample>[];
-  const gridSize = 8;
-  for (int x = 0; x < renderBox.size.width; x += gridSize) {
-    for (int y = 0; y < renderBox.size.height; y += gridSize) {
+  for (int x = 0; x < renderBox.size.width; x += _gridSize) {
+    for (int y = 0; y < renderBox.size.height; y += _gridSize) {
       final localPosition = Offset(x.toDouble(), y.toDouble());
       final globalPosition = renderBox.localToGlobal(localPosition);
       final shouldPoke =
@@ -858,7 +919,7 @@ PokablePositions findPokablePositions(
       flops: flops,
       skipped: skipped,
       target: renderBox,
-      spacing: gridSize,
+      spacing: _gridSize,
       samples: samples,
     );
   }
@@ -892,7 +953,7 @@ PokablePositions findPokablePositions(
     flops: flops,
     skipped: skipped,
     target: renderBox,
-    spacing: gridSize,
+    spacing: _gridSize,
     samples: samples,
     mostCenterHittablePosition: mostCenterPoint,
   );
@@ -1147,6 +1208,11 @@ class TapFailureReason {
   /// Returns the covered reason or throws a [TestFailure].
   TapCoveredReason get tapCoveredReason {
     return _as<TapCoveredReason>();
+  }
+
+  /// Returns the defer-to-child reason or throws a [TestFailure].
+  TapDeferToChildReason get tapDeferToChildReason {
+    return _as<TapDeferToChildReason>();
   }
 
   /// Returns the unknown reason or throws a [TestFailure].
@@ -1582,6 +1648,23 @@ class TapCoveredReason {
     }
     return coverChain.first;
   }
+}
+
+/// The target uses [HitTestBehavior.deferToChild], but no child takes the hit.
+///
+/// This is the default of a [GestureDetector] with a child. Such a widget is
+/// only hit where its child is hit, and an empty [SizedBox], for example, never
+/// is. The child is hit tested on a grid, so one that only reacts between two
+/// grid points is not found.
+class TapDeferToChildReason {
+  /// Creates a defer-to-child tap failure reason.
+  TapDeferToChildReason({required this.renderObject, required this.hitTest});
+
+  /// The render object of the target that defers hit tests to its child.
+  final RenderProxyBoxWithHitTestBehavior renderObject;
+
+  /// Hit-test path at the inspected position.
+  final TapHitTestInfo hitTest;
 }
 
 /// No known reason explains why the target cannot be tapped.
