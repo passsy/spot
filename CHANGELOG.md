@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Improvement: `act.tap()` and `act.inspectTap()` explain when a widget can't be tapped because it uses `HitTestBehavior.deferToChild` and its child takes no hits. `inspectTap()` reports it as `TapDeferToChildReason`. #156
+
 ## 0.24.0
 
 - Breaking: `Timeline` has two new methods, `captureNextFrameInFull()` and `captureRemainingFramesInFull()`, which custom implementations must add. #194

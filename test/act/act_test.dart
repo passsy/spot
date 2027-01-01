@@ -1067,6 +1067,130 @@ void actTests() {
       expect(inspection.samples, same(samples));
     });
 
+    testWidgets(
+      'reports a defer-to-child reason when the child takes no hits',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: GestureDetector(
+                onTap: () {},
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+
+        final inspection = act.inspectTap(spot<GestureDetector>());
+        final reason = inspection.tapFailure!.tapDeferToChildReason;
+
+        expect(inspection.canTap, isFalse);
+        expect(inspection.message, contains("Widget 'GestureDetector'"));
+        expect(inspection.message, contains('HitTestBehavior.deferToChild'));
+        expect(inspection.message, contains('HitTestBehavior.opaque'));
+        expect(inspection.message, isNot(contains('unknown')));
+        expect(inspection.tapPosition, isNull);
+        expect(inspection.samples!.hittable, isEmpty);
+
+        expect(reason.renderObject, same(inspection.target?.renderObject));
+        expect(reason.renderObject.behavior, HitTestBehavior.deferToChild);
+        expect(reason.hitTest.position, inspection.target?.globalRect?.center);
+        expect(reason.hitTest.path, isNotEmpty);
+      },
+    );
+
+    testWidgets('reports a defer-to-child reason when the child ignores hits', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: GestureDetector(
+              onTap: () {},
+              child: const IgnorePointer(child: Text('Save')),
+            ),
+          ),
+        ),
+      );
+
+      // The IgnorePointer is below the target, so it does not block the target
+      // itself. An opaque GestureDetector would be tappable.
+      final inspection = act.inspectTap(spot<GestureDetector>());
+      expect(inspection.tapFailure!.reason, isA<TapDeferToChildReason>());
+    });
+
+    testWidgets('does not mistake the background for a cover', (tester) async {
+      // The GestureDetector lets the hit through to the ColoredBox behind it,
+      // which covers nothing.
+      Widget build({HitTestBehavior? behavior}) {
+        return MaterialApp(
+          home: Stack(
+            fit: StackFit.expand,
+            children: [
+              const ColoredBox(color: Colors.green),
+              GestureDetector(
+                behavior: behavior,
+                onTap: () {},
+                child: const SizedBox.expand(),
+              ),
+            ],
+          ),
+        );
+      }
+
+      await tester.pumpWidget(build());
+      final inspection = act.inspectTap(spot<GestureDetector>());
+      final reason = inspection.tapFailure!.tapDeferToChildReason;
+      expect(reason.hitTest.receiver?.widget, isA<ColoredBox>());
+
+      // Following the advice of the message makes it tappable.
+      await tester.pumpWidget(build(behavior: HitTestBehavior.opaque));
+      expect(act.inspectTap(spot<GestureDetector>()).canTap, isTrue);
+    });
+
+    testWidgets('does not blame deferToChild when the child takes hits', (
+      tester,
+    ) async {
+      // The center of the GestureDetector is empty, but the text in its corner
+      // does take hits. They don't arrive because of the ColoredBox on top.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 200,
+              height: 200,
+              child: Stack(
+                children: [
+                  GestureDetector(
+                    onTap: () {},
+                    child: const Align(
+                      alignment: Alignment.topLeft,
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: ColoredBox(color: Colors.red),
+                      ),
+                    ),
+                  ),
+                  const Positioned(
+                    left: 0,
+                    top: 0,
+                    width: 40,
+                    height: 40,
+                    child: ColoredBox(color: Colors.green),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final inspection = act.inspectTap(spot<GestureDetector>());
+      expect(inspection.canTap, isFalse);
+      expect(inspection.tapFailure!.reason, isA<TapUnknownReason>());
+    });
+
     testWidgets('reports the outermost IgnorePointer, not the closest one', (
       tester,
     ) async {
@@ -1422,6 +1546,14 @@ void actTests() {
         sameMessage: false,
         build: _NonCartesianWidget.new,
         selector: () => spot<_NonCartesianWidget>(),
+      ),
+      _TapParityCase(
+        name: 'defers to a child that takes no hits',
+        canTap: false,
+        build: () => MaterialApp(
+          home: GestureDetector(onTap: () {}, child: const SizedBox.expand()),
+        ),
+        selector: () => spot<GestureDetector>(),
       ),
       _TapParityCase(
         name: 'no known reason',
